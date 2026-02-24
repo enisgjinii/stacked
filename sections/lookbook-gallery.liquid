@@ -1,0 +1,1937 @@
+{%- comment -%}
+  Lookbook Gallery Section
+  - Carousel and Grid view modes
+  - Fullscreen modal with zoom and thumbnail navigation (desktop)
+  - Swipeable fullscreen with progress bar and counter (mobile)
+{%- endcomment -%}
+
+{%- liquid
+  assign title_tag = section.settings.title_tag | default: 'h2'
+  assign counter_tag = section.settings.counter_tag | default: 'span'
+-%}
+
+<section class="lookbook-gallery" data-section-id="{{ section.id }}">
+  
+  {%- comment -%} Header {%- endcomment -%}
+  <div class="lookbook-gallery__header">
+    <{{ title_tag }} class="lookbook-gallery__title {{ title_tag }}">
+      {{ section.settings.title }}
+    </{{ title_tag }}>
+    
+    <div class="lookbook-gallery__view-toggles">
+      <button class="lookbook-gallery__view-btn active" data-view="carousel" aria-label="Carousel view">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="4" width="7" height="16" rx="1"/>
+          <rect x="14" y="4" width="7" height="16" rx="1"/>
+        </svg>
+      </button>
+      <button class="lookbook-gallery__view-btn" data-view="grid" aria-label="Grid view">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  {%- comment -%} Gallery Container {%- endcomment -%}
+  <div class="lookbook-gallery__container" data-view-mode="carousel">
+    
+    {%- comment -%} Carousel View {%- endcomment -%}
+    <div class="lookbook-gallery__carousel">
+      <div class="lookbook-gallery__carousel-track">
+        {% for block in section.blocks %}
+          {% if block.type == 'image' %}
+            <div class="lookbook-gallery__carousel-slide" data-index="{{ forloop.index }}" {{ block.shopify_attributes }}>
+              <div class="lookbook-gallery__image-wrapper" data-lightbox-trigger="{{ forloop.index0 }}"{% if settings.enable_image_preloader and settings.preloader_lookbook_gallery %} data-has-preloader{% endif %}>
+                {% if settings.enable_image_preloader and settings.preloader_lookbook_gallery %}
+                <div class="cs-image-preloader" data-image-preloader>
+                  <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+                </div>
+                {% endif %}
+                {% if block.settings.image != blank %}
+                <img 
+                  src="{{ block.settings.image | image_url: width: 800 }}"
+                  srcset="{{ block.settings.image | image_url: width: 400 }} 400w,
+                          {{ block.settings.image | image_url: width: 600 }} 600w,
+                          {{ block.settings.image | image_url: width: 800 }} 800w,
+                          {{ block.settings.image | image_url: width: 1200 }} 1200w"
+                  sizes="(max-width: 768px) 90vw, 33vw"
+                  alt="{{ block.settings.image.alt | default: block.settings.caption | default: 'Look' | append: ' ' | append: forloop.index }}"
+                  loading="{% if forloop.index <= 3 %}eager{% else %}lazy{% endif %}"
+                  class="lookbook-gallery__image"
+                >
+                {% else %}
+                <img 
+                  src="{{ 'lookbook-default.jpg' | asset_url }}"
+                  alt="Look {{ forloop.index }}"
+                  loading="{% if forloop.index <= 3 %}eager{% else %}lazy{% endif %}"
+                  class="lookbook-gallery__image"
+                >
+                {% endif %}
+                {% if block.settings.caption != blank %}
+                  <span class="lookbook-gallery__caption">{{ block.settings.caption }}</span>
+                {% endif %}
+              </div>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      
+      {%- comment -%} Carousel Navigation {%- endcomment -%}
+      <button class="lookbook-gallery__nav lookbook-gallery__nav--prev" aria-label="Previous">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <button class="lookbook-gallery__nav lookbook-gallery__nav--next" aria-label="Next">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+      
+      {%- comment -%} Progress Bar with Navigation {%- endcomment -%}
+      <div class="lookbook-gallery__progress">
+        <div class="lookbook-gallery__progress-nav">
+          <button class="lookbook-gallery__progress-arrow" data-carousel-prev aria-label="Previous">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <{{ counter_tag }} class="lookbook-gallery__progress-count {{ counter_tag }}">
+            <span class="lookbook-gallery__progress-current">1</span>/<span class="lookbook-gallery__progress-total">{{ section.blocks.size }}</span>
+          </{{ counter_tag }}>
+          <button class="lookbook-gallery__progress-arrow" data-carousel-next aria-label="Next">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+        <div class="lookbook-gallery__progress-bar">
+          <div class="lookbook-gallery__progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    {%- comment -%} Grid View {%- endcomment -%}
+    <div class="lookbook-gallery__grid">
+      {% for block in section.blocks %}
+        {% if block.type == 'image' %}
+          <div class="lookbook-gallery__grid-item" data-lightbox-trigger="{{ forloop.index0 }}" {{ block.shopify_attributes }}{% if settings.enable_image_preloader and settings.preloader_lookbook_gallery %} data-has-preloader{% endif %}>
+            {% if settings.enable_image_preloader and settings.preloader_lookbook_gallery %}
+            <div class="cs-image-preloader" data-image-preloader>
+              <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+            </div>
+            {% endif %}
+            {% if block.settings.image != blank %}
+            <img 
+              src="{{ block.settings.image | image_url: width: 600 }}"
+              srcset="{{ block.settings.image | image_url: width: 300 }} 300w,
+                      {{ block.settings.image | image_url: width: 450 }} 450w,
+                      {{ block.settings.image | image_url: width: 600 }} 600w"
+              sizes="(max-width: 768px) 50vw, 20vw"
+              alt="{{ block.settings.image.alt | default: block.settings.caption | default: 'Look' | append: ' ' | append: forloop.index }}"
+              loading="lazy"
+              class="lookbook-gallery__image"
+            >
+            {% else %}
+            <img 
+              src="{{ 'lookbook-default.jpg' | asset_url }}"
+              alt="Look {{ forloop.index }}"
+              loading="lazy"
+              class="lookbook-gallery__image"
+            >
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  {%- comment -%} Fullscreen Modal {%- endcomment -%}
+  <div class="lg-fullscreen-modal" data-fullscreen-modal>
+    {%- comment -%} Desktop Close Button {%- endcomment -%}
+    <button class="lg-fs-close lg-fs-close--desktop" data-fs-close aria-label="Close fullscreen">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+
+    {%- comment -%} Mobile Drawer Container {%- endcomment -%}
+    <div class="lg-fs-drawer">
+      {%- comment -%} Mobile Close Button {%- endcomment -%}
+      <button class="lg-fs-drawer-close" data-fs-close aria-label="Close fullscreen">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+
+      {%- comment -%} Main Image Area {%- endcomment -%}
+      <div class="lg-fs-main">
+        {%- comment -%} Zoom Controls {%- endcomment -%}
+        <div class="lg-fs-zoom-controls">
+          <button class="lg-fs-zoom-btn" data-zoom-in aria-label="Zoom in">+</button>
+          <{{ counter_tag }} class="lg-fs-zoom-level {{ counter_tag }}" data-zoom-level>0%</{{ counter_tag }}>
+          <button class="lg-fs-zoom-btn" data-zoom-out aria-label="Zoom out">−</button>
+        </div>
+
+        {%- comment -%} Navigation Arrows {%- endcomment -%}
+        <button class="lg-fs-nav lg-fs-prev" data-fs-prev aria-label="Previous image">
+          <svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"></polyline></svg>
+        </button>
+
+        {%- comment -%} Main Image {%- endcomment -%}
+        <div class="lg-fs-image-wrapper" data-fs-image-wrapper>
+          {% for block in section.blocks %}
+            {% if block.type == 'image' %}
+              {% if block.settings.image != blank %}
+              <img 
+                src="{{ block.settings.image | image_url: width: 2000 }}"
+                alt="{{ block.settings.image.alt | default: block.settings.caption | default: 'Look' | append: ' ' | append: forloop.index }}"
+                class="lg-fs-image{% unless forloop.first %} hidden{% endunless %}"
+                data-fs-index="{{ forloop.index0 }}"
+                draggable="false"
+              >
+              {% else %}
+              <img 
+                src="{{ 'lookbook-default.jpg' | asset_url }}"
+                alt="Look {{ forloop.index }}"
+                class="lg-fs-image{% unless forloop.first %} hidden{% endunless %}"
+                data-fs-index="{{ forloop.index0 }}"
+                draggable="false"
+              >
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+        </div>
+
+        <button class="lg-fs-nav lg-fs-next" data-fs-next aria-label="Next image">
+          <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"></polyline></svg>
+        </button>
+      </div>
+
+      {%- comment -%} Mobile Counter with Progress Bar - Under the image {%- endcomment -%}
+      <div class="lg-fs-counter" data-fs-counter>
+        <div class="lg-fs-counter-bar">
+          <div class="lg-fs-counter-fill" data-counter-fill></div>
+        </div>
+        <{{ counter_tag }} class="lg-fs-counter-text {{ counter_tag }}"><span data-fs-current>1</span>/<span data-fs-total>{{ section.blocks.size }}</span></{{ counter_tag }}>
+      </div>
+
+    {%- comment -%} Thumbnail Strip (Desktop only) {%- endcomment -%}
+    <div class="lg-fs-thumbs">
+      <button class="lg-fs-thumb-nav lg-fs-thumb-up" data-thumb-up aria-label="Scroll thumbnails up">
+        <svg viewBox="0 0 24 24"><polyline points="18,15 12,9 6,15"></polyline></svg>
+      </button>
+
+      <div class="lg-fs-thumbs-scroll" data-thumbs-scroll>
+        {% for block in section.blocks %}
+          {% if block.type == 'image' %}
+            {% if block.settings.image != blank %}
+            <img 
+              src="{{ block.settings.image | image_url: width: 200 }}"
+              alt=""
+              class="lg-fs-thumb{% if forloop.first %} active{% endif %}"
+              data-thumb-index="{{ forloop.index0 }}"
+            >
+            {% else %}
+            <img 
+              src="{{ 'lookbook-default.jpg' | asset_url }}"
+              alt=""
+              class="lg-fs-thumb{% if forloop.first %} active{% endif %}"
+              data-thumb-index="{{ forloop.index0 }}"
+            >
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <button class="lg-fs-thumb-nav lg-fs-thumb-down" data-thumb-down aria-label="Scroll thumbnails down">
+        <svg viewBox="0 0 24 24"><polyline points="6,9 12,15 18,9"></polyline></svg>
+      </button>
+    </div>
+    </div>{%- comment -%} End lg-fs-drawer {%- endcomment -%}
+  </div>
+</section>
+
+<style>
+  /* ===== Base Styles ===== */
+  .lookbook-gallery {
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(-50vw + 50%);
+    padding-top: {{ section.settings.padding_top_desktop }}px;
+    padding-bottom: {{ section.settings.padding_bottom_desktop }}px;
+    padding-left: 25px;
+    padding-right: 25px;
+    background: {{ section.settings.bg_color }};
+    box-sizing: border-box;
+  }
+
+  /* ===== Header ===== */
+  .lookbook-gallery__header {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    position: relative;
+    margin-bottom: 15px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .lookbook-gallery .lookbook-gallery__title {
+    font-size: {{ section.settings.title_size }}px;
+    color: {{ section.settings.title_color }};
+    text-align: left;
+    margin: 0;
+    padding: 0;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+
+  /* Font inheritance for title */
+  .lookbook-gallery .lookbook-gallery__title.h1 {
+    font-family: var(--font-h1--family);
+    font-weight: var(--font-h1--weight);
+    font-style: var(--font-h1--style);
+  }
+  .lookbook-gallery .lookbook-gallery__title.h2 {
+    font-family: var(--font-h2--family);
+    font-weight: var(--font-h2--weight);
+    font-style: var(--font-h2--style);
+  }
+  .lookbook-gallery .lookbook-gallery__title.h3 {
+    font-family: var(--font-h3--family);
+    font-weight: var(--font-h3--weight);
+    font-style: var(--font-h3--style);
+  }
+  .lookbook-gallery .lookbook-gallery__title.h4 {
+    font-family: var(--font-h4--family);
+    font-weight: var(--font-h4--weight);
+    font-style: var(--font-h4--style);
+  }
+  .lookbook-gallery .lookbook-gallery__title.h5 {
+    font-family: var(--font-h5--family);
+    font-weight: var(--font-h5--weight);
+    font-style: var(--font-h5--style);
+  }
+  .lookbook-gallery .lookbook-gallery__title.h6 {
+    font-family: var(--font-h6--family);
+    font-weight: var(--font-h6--weight);
+    font-style: var(--font-h6--style);
+  }
+  .lookbook-gallery .lookbook-gallery__title.p {
+    font-family: var(--font-paragraph--family);
+    font-weight: var(--font-paragraph--weight);
+    font-style: var(--font-paragraph--style);
+  }
+  .lookbook-gallery .lookbook-gallery__title.span {
+    font-family: var(--font-span--family);
+    font-weight: var(--font-span--weight);
+    font-style: var(--font-span--style);
+  }
+
+  .lookbook-gallery__view-toggles {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 8px;
+  }
+
+  .lookbook-gallery__view-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    color: {{ section.settings.icon_color }};
+    opacity: 0.4;
+    transition: opacity 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .lookbook-gallery__view-btn:hover,
+  .lookbook-gallery__view-btn.active {
+    opacity: 1;
+  }
+
+  /* ===== Container ===== */
+  .lookbook-gallery__container {
+    width: 100%;
+  }
+
+  .lookbook-gallery__container[data-view-mode="carousel"] .lookbook-gallery__carousel {
+    display: block;
+  }
+
+  .lookbook-gallery__container[data-view-mode="carousel"] .lookbook-gallery__grid {
+    display: none;
+  }
+
+  .lookbook-gallery__container[data-view-mode="grid"] .lookbook-gallery__carousel {
+    display: none;
+  }
+
+  .lookbook-gallery__container[data-view-mode="grid"] .lookbook-gallery__grid {
+    display: grid;
+  }
+
+  /* ===== Carousel ===== */
+  .lookbook-gallery__carousel {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .lookbook-gallery__carousel-track {
+    display: flex;
+    gap: {{ section.settings.gap }}px;
+    transition: transform 0.25s ease-out;
+    cursor: grab;
+  }
+
+  .lookbook-gallery__carousel-track:active {
+    cursor: grabbing;
+  }
+
+  .lookbook-gallery__carousel-slide {
+    flex: 0 0 calc((100% - {{ section.settings.gap | times: 2 }}px) / 3);
+    min-width: calc((100% - {{ section.settings.gap | times: 2 }}px) / 3);
+    display: flex;
+  }
+
+  .lookbook-gallery__image-wrapper {
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lookbook-gallery__image {
+    width: 100%;
+    height: 45vw;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.4s ease;
+  }
+
+  .lookbook-gallery__image-wrapper:hover .lookbook-gallery__image {
+    transform: scale(1.02);
+  }
+
+  .lookbook-gallery__caption {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    font-size: 12px;
+    color: #ffffff;
+    background: rgba(0,0,0,0.5);
+    padding: 4px 10px;
+  }
+
+  /* ===== Image Preloader ===== */
+  {% if settings.enable_image_preloader and settings.preloader_lookbook_gallery %}
+  .lookbook-gallery__image-wrapper .cs-image-preloader,
+  .lookbook-gallery__grid-item .cs-image-preloader {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: {{ settings.image_preloader_bg | default: '#f5f5f5' }};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+  
+  .lookbook-gallery__image-wrapper .cs-image-preloader.loaded,
+  .lookbook-gallery__grid-item .cs-image-preloader.loaded {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  
+  .lookbook-gallery__image-wrapper .cs-image-preloader-text,
+  .lookbook-gallery__grid-item .cs-image-preloader-text {
+    font-family: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--family);
+    font-weight: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--weight);
+    font-style: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--style);
+    font-size: {{ settings.image_preloader_size | default: 14 }}px;
+    color: {{ settings.image_preloader_color | default: '#000000' }};
+    {% if settings.image_preloader_uppercase %}
+    text-transform: uppercase;
+    {% endif %}
+    letter-spacing: {{ settings.image_preloader_spacing | default: 2 }}px;
+    animation: lookbook-preloader-pulse 1.5s ease-in-out infinite;
+  }
+  
+  @keyframes lookbook-preloader-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  {% endif %}
+
+  /* Carousel Navigation - Hidden, using progress bar arrows instead */
+  .lookbook-gallery__nav {
+    display: none;
+  }
+
+  /* Progress */
+  .lookbook-gallery__progress {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 15px;
+    padding: 0;
+  }
+
+  .lookbook-gallery__progress-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .lookbook-gallery .lookbook-gallery__progress-count {
+    font-size: {{ section.settings.counter_size }}px;
+    color: {{ section.settings.counter_color }};
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+  }
+
+  /* Font inheritance for counter */
+  .lookbook-gallery .lookbook-gallery__progress-count.h1 {
+    font-family: var(--font-h1--family);
+    font-weight: var(--font-h1--weight);
+    font-style: var(--font-h1--style);
+  }
+  .lookbook-gallery .lookbook-gallery__progress-count.h2 {
+    font-family: var(--font-h2--family);
+    font-weight: var(--font-h2--weight);
+    font-style: var(--font-h2--style);
+  }
+  .lookbook-gallery .lookbook-gallery__progress-count.h3 {
+    font-family: var(--font-h3--family);
+    font-weight: var(--font-h3--weight);
+    font-style: var(--font-h3--style);
+  }
+  .lookbook-gallery .lookbook-gallery__progress-count.h4 {
+    font-family: var(--font-h4--family);
+    font-weight: var(--font-h4--weight);
+    font-style: var(--font-h4--style);
+  }
+  .lookbook-gallery .lookbook-gallery__progress-count.h5 {
+    font-family: var(--font-h5--family);
+    font-weight: var(--font-h5--weight);
+    font-style: var(--font-h5--style);
+  }
+  .lookbook-gallery .lookbook-gallery__progress-count.h6 {
+    font-family: var(--font-h6--family);
+    font-weight: var(--font-h6--weight);
+    font-style: var(--font-h6--style);
+  }
+  .lookbook-gallery .lookbook-gallery__progress-count.p {
+    font-family: var(--font-paragraph--family);
+    font-weight: var(--font-paragraph--weight);
+    font-style: var(--font-paragraph--style);
+  }
+  .lookbook-gallery .lookbook-gallery__progress-count.span {
+    font-family: var(--font-span--family);
+    font-weight: var(--font-span--weight);
+    font-style: var(--font-span--style);
+  }
+
+  .lookbook-gallery__progress-arrow {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    color: {{ section.settings.icon_color }};
+    opacity: 0.6;
+    transition: opacity 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .lookbook-gallery__progress-arrow:hover {
+    opacity: 1;
+  }
+
+  .lookbook-gallery__progress-arrow svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .lookbook-gallery__progress-bar {
+    flex: 1;
+    height: 2px;
+    background: rgba(0,0,0,0.1);
+    position: relative;
+  }
+
+  .lookbook-gallery__progress-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    background: {{ section.settings.progress_bar_color }};
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  /* ===== Grid ===== */
+  .lookbook-gallery__grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: {{ section.settings.gap }}px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .lookbook-gallery__grid-item {
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    aspect-ratio: 3 / 4;
+  }
+
+  .lookbook-gallery__grid-item .lookbook-gallery__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .lookbook-gallery__grid-item:hover .lookbook-gallery__image {
+    transform: scale(1.02);
+  }
+
+  /* ===== FULLSCREEN MODAL ===== */
+  .lg-fullscreen-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    background: #f5f5f5;
+    z-index: 9999;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .lg-fullscreen-modal.active {
+    display: block;
+    opacity: 1;
+  }
+
+  /* Main Image Area */
+  .lg-fs-main {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 200px 40px 40px;
+    overflow: hidden;
+  }
+
+  .lg-fs-image-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .lg-fs-image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transition: transform 0.3s ease;
+    cursor: zoom-in;
+  }
+
+  .lg-fs-image.zoomed {
+    cursor: grab;
+  }
+
+  .lg-fs-image.zoomed:active {
+    cursor: grabbing;
+  }
+
+  .lg-fs-image.hidden {
+    display: none;
+  }
+
+  /* Zoom Controls - Left Side */
+  .lg-fs-zoom-controls {
+    position: absolute;
+    left: 60px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
+  }
+
+  .lg-fs-zoom-btn {
+    width: 36px;
+    height: 36px;
+    border: 1px solid #333333;
+    background: #f5f5f5;
+    color: #333333;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .lg-fs-zoom-btn:hover {
+    border-color: #333333;
+    opacity: 0.7;
+  }
+
+  .lg-fs-zoom-level {
+    font-size: {{ section.settings.counter_size }}px;
+    color: {{ section.settings.counter_color }};
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+  }
+
+  /* Font inheritance for zoom level */
+  .lg-fs-zoom-level.h1 {
+    font-family: var(--font-h1--family);
+    font-weight: var(--font-h1--weight);
+    font-style: var(--font-h1--style);
+  }
+  .lg-fs-zoom-level.h2 {
+    font-family: var(--font-h2--family);
+    font-weight: var(--font-h2--weight);
+    font-style: var(--font-h2--style);
+  }
+  .lg-fs-zoom-level.h3 {
+    font-family: var(--font-h3--family);
+    font-weight: var(--font-h3--weight);
+    font-style: var(--font-h3--style);
+  }
+  .lg-fs-zoom-level.h4 {
+    font-family: var(--font-h4--family);
+    font-weight: var(--font-h4--weight);
+    font-style: var(--font-h4--style);
+  }
+  .lg-fs-zoom-level.h5 {
+    font-family: var(--font-h5--family);
+    font-weight: var(--font-h5--weight);
+    font-style: var(--font-h5--style);
+  }
+  .lg-fs-zoom-level.h6 {
+    font-family: var(--font-h6--family);
+    font-weight: var(--font-h6--weight);
+    font-style: var(--font-h6--style);
+  }
+  .lg-fs-zoom-level.p {
+    font-family: var(--font-paragraph--family);
+    font-weight: var(--font-paragraph--weight);
+    font-style: var(--font-paragraph--style);
+  }
+  .lg-fs-zoom-level.span {
+    font-family: var(--font-span--family);
+    font-weight: var(--font-span--weight);
+    font-style: var(--font-span--style);
+  }
+
+  /* Navigation Arrows */
+  .lg-fs-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    opacity: 0.6;
+    transition: opacity 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .lg-fs-nav:hover {
+    opacity: 1;
+  }
+
+  .lg-fs-nav svg {
+    width: 24px;
+    height: 24px;
+    stroke: #333333;
+    stroke-width: 1.5;
+    fill: none;
+  }
+
+  .lg-fs-prev {
+    left: 120px;
+  }
+
+  .lg-fs-next {
+    right: 220px;
+  }
+
+  /* Close Button */
+  .lg-fs-close {
+    position: absolute;
+    top: 20px;
+    right: 30px;
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0.6;
+    transition: opacity 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .lg-fs-close:hover {
+    opacity: 1;
+  }
+
+  .lg-fs-close svg {
+    width: 20px;
+    height: 20px;
+    stroke: #333333;
+    stroke-width: 1.5;
+  }
+
+  /* Mobile Counter - Hidden on Desktop */
+  .lg-fs-counter {
+    display: none;
+  }
+
+  /* Mobile Drawer - Pass-through on Desktop */
+  .lg-fs-drawer {
+    display: contents;
+  }
+
+  /* Mobile Drawer Close - Hidden on Desktop */
+  .lg-fs-drawer-close {
+    display: none;
+  }
+
+  /* Desktop Close Button */
+  .lg-fs-close--desktop {
+    display: flex;
+  }
+
+  /* Thumbnail Strip - Right Side */
+  .lg-fs-thumbs {
+    position: absolute;
+    right: 80px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 100px;
+    max-height: 70vh;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .lg-fs-thumbs-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 70vh;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .lg-fs-thumbs-scroll::-webkit-scrollbar {
+    width: 0;
+    display: none;
+  }
+
+  .lg-fs-thumb {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: opacity 0.2s ease;
+    border: 1px solid transparent;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .lg-fs-thumb:hover {
+    opacity: 0.8;
+  }
+
+  .lg-fs-thumb.active {
+    opacity: 1;
+    border-color: #333333;
+  }
+
+  /* Thumb Scroll Arrows */
+  .lg-fs-thumb-nav {
+    width: 30px;
+    height: 30px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.5;
+    transition: opacity 0.2s ease;
+    flex-shrink: 0;
+    margin: 0 auto;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .lg-fs-thumb-nav:hover {
+    opacity: 1;
+  }
+
+  .lg-fs-thumb-nav svg {
+    width: 16px;
+    height: 16px;
+    stroke: #333333;
+    stroke-width: 1.5;
+    fill: none;
+  }
+
+  .lg-fs-thumb-up {
+    margin-bottom: 5px;
+  }
+
+  .lg-fs-thumb-down {
+    margin-top: 5px;
+  }
+
+  .lg-fs-thumbs.has-scroll .lg-fs-thumb-nav {
+    display: flex;
+  }
+
+  /* ===== Mobile Styles ===== */
+  @media (max-width: 768px) {
+    .lookbook-gallery {
+      padding-top: {{ section.settings.padding_top_mobile }}px !important;
+      padding-bottom: {{ section.settings.padding_bottom_mobile }}px !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      overflow-x: hidden;
+      box-sizing: border-box;
+    }
+
+    .lookbook-gallery__container {
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow: hidden;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .lookbook-gallery .lookbook-gallery__title {
+      {% assign mobile_title_size = section.settings.title_size | times: 0.85 | round %}
+      font-size: {{ mobile_title_size }}px;
+    }
+
+    .lookbook-gallery__carousel {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .lookbook-gallery__carousel-track {
+      gap: 0 !important;
+      width: auto;
+      margin: 0 !important;
+      padding: 0 !important;
+      touch-action: pan-y pinch-zoom; /* Allow vertical scroll, we handle horizontal */
+    }
+
+    .lookbook-gallery__carousel-slide {
+      flex: 0 0 100% !important;
+      min-width: 100% !important;
+      max-width: 100% !important;
+      width: 100% !important;
+      box-sizing: border-box;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: flex;
+    }
+
+    .lookbook-gallery__image-wrapper {
+      width: 100% !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .lookbook-gallery__image {
+      width: 100% !important;
+      height: 120vw;
+      object-fit: cover;
+      display: block;
+    }
+
+    .lookbook-gallery__grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding-left: 15px;
+      padding-right: 15px;
+    }
+
+    .lookbook-gallery__grid-item .lookbook-gallery__image {
+      height: 100%;
+    }
+
+    .lookbook-gallery__nav {
+      display: none !important;
+      visibility: hidden;
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+    }
+
+    /* Keep view toggles on right for mobile */
+    .lookbook-gallery__header {
+      flex-direction: row;
+      justify-content: flex-start;
+      position: relative;
+      padding-left: 15px !important;
+      padding-right: 15px !important;
+    }
+
+    .lookbook-gallery__view-toggles {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      margin-top: 0;
+    }
+
+    /* Mobile Progress Bar - Match reference */
+    .lookbook-gallery__progress {
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 15px;
+      padding-left: 15px !important;
+      padding-right: 15px !important;
+    }
+
+    .lookbook-gallery__progress-nav {
+      order: 2;
+    }
+
+    .lookbook-gallery__progress-arrow {
+      display: none;
+    }
+
+    .lookbook-gallery__progress-bar {
+      order: 1;
+      width: 160px;
+      flex: none;
+      height: 1px;
+    }
+
+    /* ===== Fullscreen Mobile ===== */
+    .lg-fullscreen-modal {
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .lg-fullscreen-modal.active {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    /* Hide desktop close button on mobile */
+    .lg-fs-close--desktop {
+      display: none;
+    }
+
+    /* Drawer container */
+    .lg-fs-drawer {
+      display: flex;
+      flex-direction: column;
+      background: #f5f5f5;
+      border-radius: 16px 16px 0 0;
+      height: 85vh;
+      height: 85dvh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Close button inside drawer */
+    .lg-fs-drawer-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      opacity: 0.6;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+
+    .lg-fs-drawer-close svg {
+      width: 20px;
+      height: 20px;
+      stroke: #333333;
+      stroke-width: 1.5;
+    }
+
+    .lg-fs-main {
+      flex: 1;
+      padding: 20px;
+      padding-top: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f5f5f5;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .lg-fs-image-wrapper {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lg-fs-image {
+      max-height: 100%;
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .lg-fs-thumbs {
+      display: none;
+    }
+
+    .lg-fs-zoom-controls {
+      display: none;
+    }
+
+    .lg-fs-prev,
+    .lg-fs-next {
+      display: none;
+    }
+
+    /* Mobile Counter with Progress Bar - Under the image */
+    .lg-fs-counter {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 30px;
+      padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+      background: #f5f5f5;
+      flex-shrink: 0;
+    }
+
+    .lg-fs-counter-bar {
+      width: 100%;
+      max-width: 200px;
+      height: 2px;
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+
+    .lg-fs-counter-fill {
+      height: 100%;
+      background: #333333;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    .lg-fs-counter-text {
+      font-size: {{ section.settings.counter_size }}px;
+      color: {{ section.settings.counter_color }};
+      margin: 0;
+      padding: 0;
+      line-height: 1;
+    }
+
+    /* Font inheritance for mobile fullscreen counter */
+    .lg-fs-counter-text.h1 {
+      font-family: var(--font-h1--family);
+      font-weight: var(--font-h1--weight);
+      font-style: var(--font-h1--style);
+    }
+    .lg-fs-counter-text.h2 {
+      font-family: var(--font-h2--family);
+      font-weight: var(--font-h2--weight);
+      font-style: var(--font-h2--style);
+    }
+    .lg-fs-counter-text.h3 {
+      font-family: var(--font-h3--family);
+      font-weight: var(--font-h3--weight);
+      font-style: var(--font-h3--style);
+    }
+    .lg-fs-counter-text.h4 {
+      font-family: var(--font-h4--family);
+      font-weight: var(--font-h4--weight);
+      font-style: var(--font-h4--style);
+    }
+    .lg-fs-counter-text.h5 {
+      font-family: var(--font-h5--family);
+      font-weight: var(--font-h5--weight);
+      font-style: var(--font-h5--style);
+    }
+    .lg-fs-counter-text.h6 {
+      font-family: var(--font-h6--family);
+      font-weight: var(--font-h6--weight);
+      font-style: var(--font-h6--style);
+    }
+    .lg-fs-counter-text.p {
+      font-family: var(--font-paragraph--family);
+      font-weight: var(--font-paragraph--weight);
+      font-style: var(--font-paragraph--style);
+    }
+    .lg-fs-counter-text.span {
+      font-family: var(--font-span--family);
+      font-weight: var(--font-span--weight);
+      font-style: var(--font-span--style);
+    }
+  }
+</style>
+
+<script>
+(function() {
+  const section = document.querySelector('.lookbook-gallery[data-section-id="{{ section.id }}"]');
+  if (!section) return;
+
+  const container = section.querySelector('.lookbook-gallery__container');
+  const viewBtns = section.querySelectorAll('.lookbook-gallery__view-btn');
+  const carouselTrack = section.querySelector('.lookbook-gallery__carousel-track');
+  const slides = section.querySelectorAll('.lookbook-gallery__carousel-slide');
+  const prevBtn = section.querySelector('.lookbook-gallery__nav--prev');
+  const nextBtn = section.querySelector('.lookbook-gallery__nav--next');
+  const progressPrevBtn = section.querySelector('[data-carousel-prev]');
+  const progressNextBtn = section.querySelector('[data-carousel-next]');
+  const progressCurrent = section.querySelector('.lookbook-gallery__progress-current');
+  const progressFill = section.querySelector('.lookbook-gallery__progress-fill');
+  const totalSlides = slides.length;
+
+  // Fullscreen elements
+  const modal = section.querySelector('[data-fullscreen-modal]');
+  const fsImages = modal.querySelectorAll('.lg-fs-image');
+  const thumbs = modal.querySelectorAll('.lg-fs-thumb');
+  const thumbsScroll = modal.querySelector('[data-thumbs-scroll]');
+  const thumbsContainer = modal.querySelector('.lg-fs-thumbs');
+  const zoomLevel = modal.querySelector('[data-zoom-level]');
+  const imageWrapper = modal.querySelector('[data-fs-image-wrapper]');
+  const closeBtns = modal.querySelectorAll('[data-fs-close]');
+  const prevFsBtn = modal.querySelector('[data-fs-prev]');
+  const nextFsBtn = modal.querySelector('[data-fs-next]');
+  const zoomInBtn = modal.querySelector('[data-zoom-in]');
+  const zoomOutBtn = modal.querySelector('[data-zoom-out]');
+  const thumbUpBtn = modal.querySelector('[data-thumb-up]');
+  const thumbDownBtn = modal.querySelector('[data-thumb-down]');
+  const counterCurrent = modal.querySelector('[data-fs-current]');
+  const counterTotal = modal.querySelector('[data-fs-total]');
+  const counterFill = modal.querySelector('[data-counter-fill]');
+
+  let currentSlide = 0;
+  let currentFsIndex = 0;
+  const zoomLevels = [1, 1.5, 2, 2.5, 3];
+  let zoomIndex = 0;
+  const visibleSlides = window.innerWidth <= 768 ? 1 : 3;
+  const totalImages = fsImages.length;
+
+  // View toggle
+  viewBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      viewBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      container.dataset.viewMode = btn.dataset.view;
+      
+      // Reinitialize preloaders when switching views (images may not have loaded yet)
+      {% if settings.enable_image_preloader and settings.preloader_lookbook_gallery %}
+      if (btn.dataset.view === 'grid') {
+        // Small delay to allow grid items to become visible
+        requestAnimationFrame(() => {
+          const gridItems = section.querySelectorAll('.lookbook-gallery__grid-item[data-has-preloader]');
+          gridItems.forEach(item => {
+            const preloader = item.querySelector('[data-image-preloader]');
+            if (!preloader) return;
+            
+            const img = item.querySelector('img');
+            if (img) {
+              // Force lazy images to load by triggering a reflow
+              if (img.loading === 'lazy') {
+                // Temporarily remove lazy loading to force immediate load
+                const originalSrc = img.src;
+                img.src = '';
+                img.removeAttribute('loading');
+                img.src = originalSrc;
+              }
+              
+              // Check if already loaded
+              if (img.complete && img.naturalHeight !== 0) {
+                preloader.classList.add('loaded');
+              } else {
+                // Add load listener
+                const handleLoad = () => {
+                  preloader.classList.add('loaded');
+                };
+                img.addEventListener('load', handleLoad, { once: true });
+                img.addEventListener('error', handleLoad, { once: true });
+                
+                // Fallback timeout for mobile - mark as loaded after 3 seconds regardless
+                setTimeout(() => {
+                  if (!preloader.classList.contains('loaded')) {
+                    preloader.classList.add('loaded');
+                  }
+                }, 3000);
+              }
+            }
+          });
+        });
+      }
+      {% endif %}
+    });
+  });
+
+  // Carousel navigation
+  function animateCounter(from, to) {
+    const step = from < to ? 1 : -1;
+    const delay = 50; // ms between each number
+    let current = from;
+    
+    function tick() {
+      current += step;
+      progressCurrent.textContent = current;
+      if ((step > 0 && current < to) || (step < 0 && current > to)) {
+        setTimeout(tick, delay);
+      }
+    }
+    
+    if (from !== to) {
+      setTimeout(tick, delay);
+    }
+  }
+
+  function updateCarousel(animate = false) {
+    if (!slides.length) return;
+    const computedGap = parseInt(window.getComputedStyle(carouselTrack).gap) || 0;
+    
+    // Calculate position by summing widths of previous slides
+    let translateX = 0;
+    for (let i = 0; i < currentSlide; i++) {
+      translateX += slides[i].offsetWidth + computedGap;
+    }
+    carouselTrack.style.transform = `translateX(-${translateX}px)`;
+    
+    const oldValue = parseInt(progressCurrent.textContent);
+    const newValue = Math.min(currentSlide + visibleSlides, totalSlides);
+    
+    if (animate && oldValue !== newValue) {
+      animateCounter(oldValue, newValue);
+    } else {
+      progressCurrent.textContent = newValue;
+    }
+    
+    const progress = ((currentSlide + visibleSlides) / totalSlides) * 100;
+    progressFill.style.width = `${Math.min(progress, 100)}%`;
+  }
+
+  // Check if mobile
+  const isMobile = window.innerWidth <= 768;
+  const stepAmount = isMobile ? 1 : visibleSlides;
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      if (currentSlide > 0) {
+        currentSlide = Math.max(0, currentSlide - stepAmount);
+        updateCarousel(!isMobile);
+      }
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      if (currentSlide < totalSlides - visibleSlides) {
+        currentSlide = Math.min(totalSlides - visibleSlides, currentSlide + stepAmount);
+        updateCarousel(!isMobile);
+      }
+    });
+  }
+
+  // Progress bar navigation arrows
+  if (progressPrevBtn) {
+    progressPrevBtn.addEventListener('click', () => {
+      if (currentSlide > 0) {
+        currentSlide = Math.max(0, currentSlide - stepAmount);
+        updateCarousel(!isMobile);
+      }
+    });
+  }
+
+  if (progressNextBtn) {
+    progressNextBtn.addEventListener('click', () => {
+      if (currentSlide < totalSlides - visibleSlides) {
+        currentSlide = Math.min(totalSlides - visibleSlides, currentSlide + stepAmount);
+        updateCarousel(!isMobile);
+      }
+    });
+  }
+
+  // Touch/drag support for carousel
+  let isDragging = false;
+  let startX = 0;
+  let startY = 0;
+  let scrollLeft = 0;
+  let isHorizontalSwipe = null; // null = undetermined, true = horizontal, false = vertical
+
+  if (carouselTrack) {
+    carouselTrack.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      startX = e.pageX;
+      scrollLeft = currentSlide;
+    });
+
+    carouselTrack.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      e.preventDefault();
+      const x = e.pageX;
+      const walk = (startX - x) / slides[0].offsetWidth;
+      if (Math.abs(walk) > 0.2) {
+        if (walk > 0 && currentSlide < totalSlides - visibleSlides) {
+          currentSlide = Math.min(scrollLeft + 1, totalSlides - visibleSlides);
+        } else if (walk < 0 && currentSlide > 0) {
+          currentSlide = Math.max(scrollLeft - 1, 0);
+        }
+        updateCarousel(false);
+        isDragging = false;
+      }
+    });
+
+    carouselTrack.addEventListener('mouseup', () => isDragging = false);
+    carouselTrack.addEventListener('mouseleave', () => isDragging = false);
+
+    carouselTrack.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].pageX;
+      startY = e.touches[0].pageY;
+      scrollLeft = currentSlide;
+      isHorizontalSwipe = null; // Reset swipe direction
+    }, { passive: true });
+
+    carouselTrack.addEventListener('touchmove', (e) => {
+      if (isHorizontalSwipe === false) return; // Already determined as vertical, let it scroll
+      
+      const currentX = e.touches[0].pageX;
+      const currentY = e.touches[0].pageY;
+      const diffX = Math.abs(currentX - startX);
+      const diffY = Math.abs(currentY - startY);
+      
+      // Determine swipe direction after moving 10px
+      if (isHorizontalSwipe === null && (diffX > 10 || diffY > 10)) {
+        isHorizontalSwipe = diffX > diffY;
+      }
+      
+      // If horizontal swipe, prevent vertical scrolling
+      if (isHorizontalSwipe) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    carouselTrack.addEventListener('touchend', (e) => {
+      // Only process if it was a horizontal swipe
+      if (isHorizontalSwipe !== true) {
+        isHorizontalSwipe = null;
+        return;
+      }
+      
+      const x = e.changedTouches[0].pageX;
+      const walk = (startX - x) / slides[0].offsetWidth;
+      if (Math.abs(walk) > 0.15) {
+        if (walk > 0 && currentSlide < totalSlides - visibleSlides) {
+          currentSlide = Math.min(scrollLeft + 1, totalSlides - visibleSlides);
+        } else if (walk < 0 && currentSlide > 0) {
+          currentSlide = Math.max(scrollLeft - 1, 0);
+        }
+        updateCarousel(false);
+      }
+      isHorizontalSwipe = null;
+    }, { passive: true });
+  }
+
+  // Initialize carousel
+  updateCarousel(false);
+
+  // Check if thumbnails need scroll arrows
+  function checkThumbsScroll() {
+    if (thumbsScroll && thumbsContainer) {
+      const needsScroll = thumbsScroll.scrollHeight > thumbsScroll.clientHeight;
+      thumbsContainer.classList.toggle('has-scroll', needsScroll);
+    }
+  }
+
+  // Fullscreen functionality
+  function showFsImage(index) {
+    currentFsIndex = index;
+    fsImages.forEach((img, i) => {
+      img.classList.toggle('hidden', i !== index);
+      img.classList.remove('zoomed');
+      img.style.transform = '';
+    });
+    thumbs.forEach((thumb, i) => {
+      thumb.classList.toggle('active', i === index);
+    });
+    
+    // Update counter
+    if (counterCurrent) counterCurrent.textContent = index + 1;
+    if (counterFill) {
+      const progress = ((index + 1) / totalImages) * 100;
+      counterFill.style.width = progress + '%';
+    }
+
+    // Scroll active thumb into view
+    const activeThumb = thumbs[index];
+    if (activeThumb && thumbsScroll) {
+      activeThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Reset zoom
+    zoomIndex = 0;
+    updateZoom();
+  }
+
+  function updateZoom() {
+    const currentZoom = zoomLevels[zoomIndex];
+    const percentage = Math.round((currentZoom - 1) * 100);
+    if (zoomLevel) zoomLevel.textContent = percentage + '%';
+    
+    fsImages.forEach(img => {
+      if (!img.classList.contains('hidden')) {
+        img.style.transform = `scale(${currentZoom})`;
+        img.classList.toggle('zoomed', currentZoom > 1);
+      }
+    });
+  }
+
+  function openModal(index) {
+    showFsImage(index);
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    setTimeout(checkThumbsScroll, 100);
+  }
+
+  function closeModal() {
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  // Open modal on image click
+  const triggers = section.querySelectorAll('[data-lightbox-trigger]');
+  triggers.forEach(trigger => {
+    trigger.addEventListener('click', () => {
+      const index = parseInt(trigger.dataset.lightboxTrigger);
+      openModal(index);
+    });
+  });
+
+  // Close modal
+  closeBtns.forEach(btn => btn.addEventListener('click', closeModal));
+
+  // Click outside drawer to close (mobile)
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      closeModal();
+    }
+  });
+
+  // Navigation
+  if (prevFsBtn) {
+    prevFsBtn.addEventListener('click', () => {
+      if (currentFsIndex > 0) {
+        showFsImage(currentFsIndex - 1);
+      }
+    });
+  }
+
+  if (nextFsBtn) {
+    nextFsBtn.addEventListener('click', () => {
+      if (currentFsIndex < totalImages - 1) {
+        showFsImage(currentFsIndex + 1);
+      }
+    });
+  }
+
+  // Thumbnail clicks
+  thumbs.forEach((thumb, index) => {
+    thumb.addEventListener('click', () => showFsImage(index));
+  });
+
+  // Thumbnail scroll buttons
+  if (thumbUpBtn) {
+    thumbUpBtn.addEventListener('click', () => {
+      thumbsScroll.scrollBy({ top: -100, behavior: 'smooth' });
+    });
+  }
+
+  if (thumbDownBtn) {
+    thumbDownBtn.addEventListener('click', () => {
+      thumbsScroll.scrollBy({ top: 100, behavior: 'smooth' });
+    });
+  }
+
+  // Zoom controls
+  if (zoomInBtn) {
+    zoomInBtn.addEventListener('click', () => {
+      if (zoomIndex < zoomLevels.length - 1) {
+        zoomIndex++;
+        updateZoom();
+      }
+    });
+  }
+
+  if (zoomOutBtn) {
+    zoomOutBtn.addEventListener('click', () => {
+      if (zoomIndex > 0) {
+        zoomIndex--;
+        updateZoom();
+      }
+    });
+  }
+
+  // Mobile swipe support for fullscreen
+  let touchStartX = 0;
+  let touchStartY = 0;
+
+  if (imageWrapper) {
+    imageWrapper.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    imageWrapper.addEventListener('touchend', (e) => {
+      const touchEndX = e.changedTouches[0].clientX;
+      const touchEndY = e.changedTouches[0].clientY;
+      const diffX = touchStartX - touchEndX;
+      const diffY = touchStartY - touchEndY;
+
+      // Only trigger if horizontal swipe is greater than vertical
+      if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+        if (diffX > 0 && currentFsIndex < totalImages - 1) {
+          showFsImage(currentFsIndex + 1);
+        } else if (diffX < 0 && currentFsIndex > 0) {
+          showFsImage(currentFsIndex - 1);
+        }
+      }
+    }, { passive: true });
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (!modal.classList.contains('active')) return;
+    
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'ArrowLeft' && currentFsIndex > 0) {
+      showFsImage(currentFsIndex - 1);
+    }
+    if (e.key === 'ArrowRight' && currentFsIndex < totalImages - 1) {
+      showFsImage(currentFsIndex + 1);
+    }
+  });
+
+  // Resize handler with debounce
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+    // Immediately update transform without animation
+    carouselTrack.style.transition = 'none';
+    updateCarousel(false);
+    
+    resizeTimeout = setTimeout(() => {
+      carouselTrack.style.transition = 'transform 0.25s ease-out';
+      checkThumbsScroll();
+    }, 100);
+  });
+
+  // Image Preloader Handler
+  {% if settings.enable_image_preloader and settings.preloader_lookbook_gallery %}
+  function initLookbookPreloaders() {
+    const preloaderItems = section.querySelectorAll('[data-has-preloader]');
+    preloaderItems.forEach(item => {
+      const preloader = item.querySelector('[data-image-preloader]');
+      if (!preloader || preloader.classList.contains('loaded')) return;
+      
+      const img = item.querySelector('img');
+      if (img) {
+        if (img.complete && img.naturalHeight !== 0) {
+          preloader.classList.add('loaded');
+        } else {
+          img.addEventListener('load', () => preloader.classList.add('loaded'), { once: true });
+          img.addEventListener('error', () => preloader.classList.add('loaded'), { once: true });
+        }
+      }
+    });
+  }
+  initLookbookPreloaders();
+  {% endif %}
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Lookbook Gallery",
+  "tag": "section",
+  "class": "lookbook-gallery-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Title"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title text",
+      "default": "Looks"
+    },
+    {
+      "type": "select",
+      "id": "title_tag",
+      "label": "Title tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "label": "Title size",
+      "min": 12,
+      "max": 48,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Counter"
+    },
+    {
+      "type": "select",
+      "id": "counter_tag",
+      "label": "Counter tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "span"
+    },
+    {
+      "type": "range",
+      "id": "counter_size",
+      "label": "Counter size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 13
+    },
+    {
+      "type": "color",
+      "id": "counter_color",
+      "label": "Counter color",
+      "default": "#666666"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "gap",
+      "label": "Gap between images",
+      "min": 0,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "header",
+      "content": "Section Padding"
+    },
+    {
+      "type": "range",
+      "id": "padding_top_desktop",
+      "label": "Top padding (desktop)",
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_desktop",
+      "label": "Bottom padding (desktop)",
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top padding (mobile)",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 30
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom padding (mobile)",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 30
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "icon_color",
+      "label": "Icon color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "progress_bar_color",
+      "label": "Progress bar color",
+      "default": "#000000"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "image",
+      "name": "Image",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "text",
+          "id": "caption",
+          "label": "Caption (optional)"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Lookbook Gallery",
+      "category": "Media",
+      "blocks": [
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" },
+        { "type": "image" }
+      ]
+    }
+  ]
+}
+{% endschema %}

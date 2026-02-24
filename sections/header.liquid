@@ -1,0 +1,2461 @@
+{% unless template == 'password' %}
+{% comment %} Load model-viewer library for 3D logo {% endcomment %}
+{% if section.settings.logo_type == '3d_model' and section.settings.logo_3d_model_url != blank %}
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.3.0/model-viewer.min.js"></script>
+{% endif %}
+
+{% liquid
+  assign logo_text_tag = section.settings.logo_text_tag | default: 'span'
+  assign menu_text_tag = section.settings.menu_text_tag | default: 'span'
+  assign search_text_tag = section.settings.search_text_tag | default: 'span'
+  assign account_text_tag = section.settings.account_text_tag | default: 'span'
+  assign cart_text_tag = section.settings.cart_text_tag | default: 'h1'
+  assign announcement_text_tag = section.settings.announcement_text_tag | default: 'span'
+%}
+
+{% unless section.settings.hide_on_scroll_down %}
+<style>
+  /* FORCE announcement bar to ALWAYS be visible when Hide on Scroll is OFF */
+  .announcement-slider-wrapper,
+  .announcement-slider-wrapper.hidden {
+    position: fixed !important;
+    top: 0 !important;
+left: 50% !important;
+right: auto !important;
+width: 100vw !important;
+max-width: 100vw !important;
+transform: translate3d(-50%, 0, 0) !important;    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    z-index: 1001 !important;
+  }
+
+  /* ============================================
+   PRODUCT PAGE OVERRIDES (fix product-styles conflicts)
+   ============================================ */
+
+/* Force the announcement bar to use the same full-bleed centered logic on product pages */
+.template-product .announcement-slider-wrapper {
+  position: fixed !important;      /* overrides product-styles sticky */
+  top: 0 !important;
+  left: 50% !important;            /* overrides product-styles left:0 */
+  right: auto !important;
+  width: 100vw !important;         /* true full bleed */
+  max-width: 100vw !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: translate3d(-50%, 0, 0) !important; /* keep X-centering */
+}
+
+/* Hidden state must preserve X-centering too */
+.template-product .announcement-slider-wrapper.hidden {
+  transform: translate3d(-50%, -100%, 0) !important;
+  opacity: 0 !important;
+}
+
+/* Drawer-open fallback in product-styles uses translateY(0) which breaks X-centering.
+   Force the fallback to keep -50% centering. */
+.template-product body.drawer-open .announcement-slider-wrapper,
+body.template-product.drawer-open .announcement-slider-wrapper {
+  transform: var(--current-announcement-transform, translate3d(-50%, 0, 0)) !important;
+}
+  
+  /* FORCE fixed header to stay below announcement bar */
+  .site-header.header-always-show {
+    top: var(--announcement-height, 30px) !important;
+  }
+  
+  /* Exception: When product panel is expanded, allow header to go to top */
+  body:has(.pf-info-side.expanded) .site-header.header-always-show {
+    top: 0 !important;
+  }
+  
+  /* Exception: When product panel is expanded, hide announcement bar */
+  body:has(.pf-info-side.expanded) .announcement-slider-wrapper {
+    transform: translateY(-100%) !important;
+    opacity: 0 !important;
+  }
+</style>
+{% endunless %}
+
+<!-- Announcement Slider - Hides on scroll down, shows on scroll up -->
+{% if section.blocks.size > 0 %}
+  <div 
+    class="announcement-slider-wrapper"
+    data-autoplay="{{ section.settings.autoplay_announcements }}"
+    data-autoplay-speed="{{ section.settings.autoplay_speed }}"
+    data-hide-on-scroll="{{ section.settings.hide_on_scroll_down }}"
+    data-display-mode="{{ section.settings.announcement_display_mode }}"
+    data-marquee-speed="{{ section.settings.marquee_speed }}"
+    style="
+      --announcement-arrows-display: {% if section.settings.show_arrows %}flex{% else %}none{% endif %};
+      --announcement-arrow-size: {{ section.settings.arrow_size }}px;
+      --announcement-arrow-color: {{ section.settings.arrow_color }};
+      --announcement-arrow-bg: {{ section.settings.arrow_bg_color }};
+      --announcement-arrow-hover-bg: {{ section.settings.arrow_hover_bg_color }};
+      --announcement-dots-display: {% if section.settings.show_dots %}flex{% else %}none{% endif %};
+      --announcement-dots-bottom: {{ section.settings.dot_vertical_position }}px;
+      --announcement-dot-size: {{ section.settings.dot_size }}px;
+      --announcement-dots-gap: {{ section.settings.dot_gap }}px;
+      --announcement-dot-color: {{ section.settings.dot_color }};
+      --announcement-dot-hover-color: {{ section.settings.dot_hover_color }};
+      --announcement-dot-active-color: {{ section.settings.dot_active_color }};
+    "
+  >
+    <div class="announcement-slider">
+      {% for block in section.blocks %}
+        {% if block.type == 'announcement' %}
+          <div 
+            class="announcement-slide{% if forloop.first %} active{% endif %}" 
+            {{ block.shopify_attributes }}
+            style="
+              --announcement-bg-color: {{ section.settings.announcement_bg_color }};
+              --announcement-text-color: {{ section.settings.announcement_text_color }};
+              --announcement-height: {{ section.settings.announcement_height }}px;
+              --announcement-font-size: {{ section.settings.announcement_font_size }}px;
+            "
+            data-slide-index="{{ forloop.index0 }}"
+          >
+            {% if block.settings.link != blank %}
+              <a href="{{ block.settings.link }}" class="announcement-content">
+                <{{ announcement_text_tag }} class="announcement-text {{ announcement_text_tag }}">
+                  {{ block.settings.text }}
+                </{{ announcement_text_tag }}>
+              </a>
+            {% else %}
+              <div class="announcement-content">
+                <{{ announcement_text_tag }} class="announcement-text {{ announcement_text_tag }}">
+                  {{ block.settings.text }}
+                </{{ announcement_text_tag }}>
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    
+    {% if section.blocks.size > 1 %}
+      <!-- Navigation Dots -->
+      <div class="announcement-nav">
+        {% for block in section.blocks %}
+          <button 
+            class="announcement-dot{% if forloop.first %} active{% endif %}" 
+            data-slide-to="{{ forloop.index0 }}"
+            aria-label="Go to announcement {{ forloop.index }}"
+          ></button>
+        {% endfor %}
+      </div>
+    {% endif %}
+    
+    {% if section.blocks.size > 1 %}
+      <!-- Navigation Arrows -->
+      <button class="announcement-arrow announcement-prev" aria-label="Previous announcement">
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M8 2L2 8L8 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button class="announcement-arrow announcement-next" aria-label="Next announcement">
+        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2 2L8 8L2 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    {% endif %}
+  </div>
+{% endif %}
+
+<header
+  class="site-header{% if section.settings.always_show_header %} header-always-show{% endif %}{% if section.settings.transparent_header %} header-transparent-enabled{% endif %}"
+  style="
+    --header-bg-color: {{ section.settings.header_bg_color }};
+    --header-text-color: {{ section.settings.header_text_color }};
+    --header-border-color: {{ section.settings.header_border_color }};
+    --header-height: {{ section.settings.header_height }}px;
+    --logo-font-size: {{ section.settings.logo_font_size }}px;
+    --logo-letter-spacing: {{ section.settings.logo_letter_spacing }}em;
+    --icon-size: {{ section.settings.icon_size }}px;
+    --nav-text-size: {{ section.settings.nav_text_size }}px;
+    --nav-text-color: {{ section.settings.nav_text_color }};
+    --header-scroll-bg: {{ section.settings.header_scroll_bg }};
+    
+    /* Transparent header colors (for JS to use) */
+    --header-transparent-border: {{ section.settings.transparent_border_color }};
+    --header-transparent-text: {{ section.settings.transparent_text_color }};
+    --header-transparent-nav: {{ section.settings.transparent_nav_color }};
+    --header-transparent-cart-count: {{ section.settings.transparent_cart_count_color | default: '#ffffff' }};
+    
+    /* Scroll visible colors (when transparent header shows background on scroll up) */
+    --scroll-visible-text-color: {{ section.settings.scroll_visible_text_color | default: '#000000' }};
+    
+    /* Cart count color (default, can be overridden by JS for transparent state) */
+    --cart-count-color: {{ section.settings.cart_count_text | default: '#000000' }};
+  "
+  {% if section.settings.transparent_header %}
+    data-transparent-home="{{ section.settings.transparent_on_home }}"
+    data-transparent-collection="{{ section.settings.transparent_on_collection }}"
+    data-transparent-product="{{ section.settings.transparent_on_product }}"
+    data-transparent-page="{{ section.settings.transparent_on_page }}"
+    data-transparent-specific="{{ section.settings.transparent_specific_pages }}"
+    data-transparent-scroll-toggle="{{ section.settings.transparent_scroll_toggle }}"
+  {% endif %}
+>
+  <div class="header-container">
+    <!-- Left: Menu Toggle -->
+    <div class="header-left">
+      {% if section.settings.show_menu_icon %}
+        <button class="menu-toggle" data-menu-toggle aria-label="Open menu">
+          {% if section.settings.show_icon_with_text %}
+            <span class="menu-icon-with-text">
+              {{ 'icon-menu.svg' | inline_asset_content }}
+              <{{ menu_text_tag }} class="nav-text {{ menu_text_tag }}">{{ section.settings.menu_text | default: 'Menu' }}</{{ menu_text_tag }}>
+            </span>
+          {% elsif section.settings.use_text_labels %}
+            <{{ menu_text_tag }} class="nav-text {{ menu_text_tag }}">{{ section.settings.menu_text | default: 'Menu' }}</{{ menu_text_tag }}>
+          {% else %}
+            {{ 'icon-menu.svg' | inline_asset_content }}
+          {% endif %}
+        </button>
+      {% endif %}
+    </div>
+
+    <!-- Center: Store Name/Logo -->
+    <div class="header-center">
+      <a href="{{ routes.root_url }}" class="store-name">
+        {% if section.settings.logo_type == '3d_model' and section.settings.logo_3d_model_url != blank %}
+          <model-viewer
+            class="logo-3d-model"
+            src="{{ section.settings.logo_3d_model_url }}"
+            alt="{{ shop.name }}"
+            {% if section.settings.logo_3d_auto_rotate %}auto-rotate auto-rotate-delay="0" rotation-per-second="{{ section.settings.logo_3d_rotation_speed | default: 30 }}deg"{% endif %}
+            {% if section.settings.logo_3d_allow_interaction %}camera-controls{% endif %}
+            disable-zoom
+            interaction-prompt="none"
+            style="width: {{ section.settings.logo_width | default: 150 }}px; height: {{ section.settings.logo_3d_height | default: 50 }}px;"
+          ></model-viewer>
+        {% elsif section.settings.logo_type == 'image' and section.settings.logo != blank %}
+          {%- comment -%} Logo Image - inverts color when transparent header is active if toggle is enabled {%- endcomment -%}
+          {%- assign logo_width_2x = section.settings.logo_width | times: 2 -%}
+          {%- assign logo_width_3x = section.settings.logo_width | times: 3 -%}
+          <img src="{{ section.settings.logo | image_url: width: logo_width_2x }}" 
+               srcset="{{ section.settings.logo | image_url: width: section.settings.logo_width }} 1x,
+                       {{ section.settings.logo | image_url: width: logo_width_2x }} 2x,
+                       {{ section.settings.logo | image_url: width: logo_width_3x }} 3x"
+               alt="{{ shop.name }}" 
+               width="{{ section.settings.logo_width }}"
+               style="width: {{ section.settings.logo_width }}px; height: auto;"
+               loading="lazy"
+               class="logo-image{% if section.settings.invert_logo_on_transparent %} logo-invert-enabled{% endif %}{% if section.settings.invert_logo_on_scroll_bg %} logo-scroll-invert-enabled{% endif %}">
+        {% else %}
+          <{{ logo_text_tag }} class="logo-text {{ logo_text_tag }}{% if section.settings.invert_logo_on_transparent %} logo-text-invert-enabled{% endif %}{% if section.settings.invert_logo_on_scroll_bg %} logo-text-scroll-invert-enabled{% endif %}">
+            {% if section.settings.uppercase_logo %}
+              {{ shop.name | upcase }}
+            {% else %}
+              {{ shop.name }}
+            {% endif %}
+          </{{ logo_text_tag }}>
+        {% endif %}
+      </a>
+    </div>
+
+    <!-- Right: Icons -->
+    <div class="header-right">
+      {% if section.settings.show_search_icon %}
+        <button class="header-icon search-toggle" aria-label="Search">
+          {% if section.settings.use_text_labels %}
+            <{{ search_text_tag }} class="nav-text {{ search_text_tag }}">{{ section.settings.search_text | default: 'Search' }}</{{ search_text_tag }}>
+          {% else %}
+            {{ 'icon-search.svg' | inline_asset_content }}
+          {% endif %}
+        </button>
+      {% endif %}
+
+      {% if shop.customer_accounts_enabled and section.settings.show_account_icon %}
+        <a href="{{ routes.account_url }}" class="header-icon header-account{% if section.settings.account_desktop_only %} desktop-only{% endif %}" aria-label="Account">
+          {% if section.settings.use_text_labels %}
+            <{{ account_text_tag }} class="nav-text {{ account_text_tag }}">{{ section.settings.account_text | default: 'Account' }}</{{ account_text_tag }}>
+          {% else %}
+            {{ 'icon-account.svg' | inline_asset_content }}
+          {% endif %}
+        </a>
+      {% endif %}
+
+      {% if section.settings.show_cart_icon %}
+        <a href="{{ routes.cart_url }}" class="header-icon header-cart-link" aria-label="Cart">
+          {% if section.settings.use_text_labels %}
+            {%- comment -%} Text mode: Show "BAG (2)" format {%- endcomment -%}
+            <{{ cart_text_tag }} class="nav-text {{ cart_text_tag }}">
+              {{- section.settings.cart_text | default: 'Bag' -}}
+              {%- if section.settings.show_cart_count -%}
+                <span class="cart-count-inline{% if cart.item_count == 0 %} hidden{% endif %}" data-cart-count-inline>
+                  (<span data-cart-count>{{ cart.item_count }}</span>)
+                </span>
+              {%- endif -%}
+            </{{ cart_text_tag }}>
+          {% else %}
+            {%- comment -%} Icon mode: Show count inside bag icon {%- endcomment -%}
+            <span class="cart-icon-wrapper">
+              {{ 'icon-cart.svg' | inline_asset_content }}
+              {% if section.settings.show_cart_count %}
+                <span class="cart-count-inside{% if cart.item_count == 0 %} hidden{% endif %}" data-cart-count-badge style="--count-size: {{ section.settings.cart_count_size | default: 12 }}px;">
+                  <span data-cart-count>{{ cart.item_count }}</span>
+                </span>
+              {% endif %}
+            </span>
+          {% endif %}
+        </a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="header-bg-overlay" aria-hidden="true"></div>
+</header>
+{% endunless %}
+
+{% stylesheet %}
+  /* Base header: full-bleed without 100vw overflow, above content, below overlay/drawer */
+  .site-header {
+    position: relative;
+    z-index: 998; /* under overlay(999)/drawer(1000), over page content */
+    background: var(--header-bg-color);
+    border-bottom: 1px solid var(--header-border-color);
+
+    /* Full browser width (better than 100vw): */
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    /* keep width:auto; the negative margins make it bleed edge-to-edge */
+    width: auto;
+
+    /* iOS safe areas */
+    padding-left: max(0px, env(safe-area-inset-left));
+    padding-right: max(0px, env(safe-area-inset-right));
+    
+    /* Smooth transition for transparency changes */
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+    
+    /* Allow 3D logo to overflow */
+    overflow: visible;
+  }
+
+/* ======================================================
+   STACKD — TRUE CENTER HEADER LOGO
+   Forces logo to be centered to viewport, not leftover space
+   ====================================================== */
+
+.site-header .header-container{
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: var(--header-height);
+  min-height: var(--header-height);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Column alignment */
+.site-header .header-left{
+  justify-self: start;
+}
+
+.site-header .header-center{
+  justify-self: center;
+}
+
+.site-header .header-right{
+  justify-self: end;
+}
+
+/* Ensure vertical centering of contents */
+.site-header .header-left,
+.site-header .header-center,
+.site-header .header-right{
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+/* Ensure sections inside the header align correctly */
+.site-header .header-left,
+.site-header .header-center,
+.site-header .header-right {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+/* Logo should NOT scale with header height.
+   Header height is controlled by --header-height, logo size by the logo-width slider. */
+.site-header .store-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+/* Keep logo from overflowing the header, but don't force it to fill height */
+.site-header .logo-image {
+  max-height: 100%;
+  width: auto; /* actual width comes from inline style */
+  height: auto;
+}
+
+/* Announcement bar — true full-bleed on ALL pages */
+.announcement-slider-wrapper{
+  position: fixed;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  max-width: 100vw;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  z-index: 1000;
+  overflow: hidden;
+
+  /* keep X centering always */
+  transform: translate3d(-50%, 0, 0);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+/* Hidden state when scrolling down — preserve X centering */
+.announcement-slider-wrapper.hidden{
+  transform: translate3d(-50%, -100%, 0);
+  opacity: 0;
+}
+
+  .announcement-slider {
+    position: relative;
+    width: 100%;
+  }
+
+  /* Individual Announcement Slide */
+  .announcement-slide {
+    background: var(--announcement-bg-color);
+    color: var(--announcement-text-color);
+    min-height: var(--announcement-height);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+
+  .announcement-slide.active {
+    position: relative;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* Marquee Mode Styles */
+  .announcement-slider-wrapper[data-display-mode="marquee"] .announcement-slider {
+    overflow: hidden;
+    display: flex;
+  }
+
+  .announcement-slider-wrapper[data-display-mode="marquee"] .announcement-slide {
+    position: relative;
+    opacity: 1;
+    visibility: visible;
+    flex-shrink: 0;
+    white-space: nowrap;
+    display: flex;
+    width: 100%;
+  }
+
+  .announcement-slider-wrapper[data-display-mode="marquee"] .announcement-content {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .marquee-track {
+    display: inline-flex;
+    width: max-content;
+  }
+
+  .marquee-text {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  @keyframes marqueeScroll {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-25%);
+    }
+  }
+
+  /* Hide navigation controls in marquee mode */
+  .announcement-slider-wrapper[data-display-mode="marquee"] .announcement-nav,
+  .announcement-slider-wrapper[data-display-mode="marquee"] .announcement-arrow {
+    display: none;
+  }
+
+  .announcement-content {
+    display: block;
+    width: 100%;
+    padding: 0 3rem;
+    font-size: var(--announcement-font-size);
+    color: var(--announcement-text-color);
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+
+  .announcement-content:hover {
+    opacity: 0.8;
+  }
+
+  /* Announcement text element */
+  .announcement-text {
+    margin: 0;
+    font-size: var(--announcement-font-size);
+    display: inline;
+  }
+
+  /* Font inheritance for announcement text HTML tags */
+  .announcement-text.h1 {
+    font-family: var(--font-h1--family, sans-serif);
+    font-weight: var(--font-h1--weight, 500);
+    font-style: var(--font-h1--style, normal);
+    font-size: var(--announcement-font-size);
+    display: inline;
+  }
+  .announcement-text.h2 {
+    font-family: var(--font-h2--family, sans-serif);
+    font-weight: var(--font-h2--weight, 500);
+    font-style: var(--font-h2--style, normal);
+    font-size: var(--announcement-font-size);
+    display: inline;
+  }
+  .announcement-text.h3 {
+    font-family: var(--font-h3--family, sans-serif);
+    font-weight: var(--font-h3--weight, 500);
+    font-style: var(--font-h3--style, normal);
+    font-size: var(--announcement-font-size);
+    display: inline;
+  }
+  .announcement-text.h4 {
+    font-family: var(--font-h4--family, sans-serif);
+    font-weight: var(--font-h4--weight, 500);
+    font-style: var(--font-h4--style, normal);
+    font-size: var(--announcement-font-size);
+    display: inline;
+  }
+  .announcement-text.h5 {
+    font-family: var(--font-h5--family, sans-serif);
+    font-weight: var(--font-h5--weight, 500);
+    font-style: var(--font-h5--style, normal);
+    font-size: var(--announcement-font-size);
+    display: inline;
+  }
+  .announcement-text.h6 {
+    font-family: var(--font-h6--family, sans-serif);
+    font-weight: var(--font-h6--weight, 500);
+    font-style: var(--font-h6--style, normal);
+    font-size: var(--announcement-font-size);
+    display: inline;
+  }
+  .announcement-text.p {
+    font-family: var(--font-paragraph--family, sans-serif);
+    font-weight: var(--font-paragraph--weight, 400);
+    font-style: var(--font-paragraph--style, normal);
+    font-size: var(--announcement-font-size);
+    display: inline;
+  }
+  .announcement-text.span {
+    font-family: var(--font-span--family, sans-serif);
+    font-weight: var(--font-span--weight, 400);
+    font-style: var(--font-span--style, normal);
+    font-size: var(--announcement-font-size);
+    display: inline;
+  }
+
+  /* Navigation Dots */
+  .announcement-nav {
+    position: absolute;
+    bottom: var(--announcement-dots-bottom, 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: var(--announcement-dots-display, flex);
+    gap: var(--announcement-dots-gap, 8px);
+    z-index: 10;
+  }
+
+  .announcement-dot {
+    width: var(--announcement-dot-size, 6px);
+    height: var(--announcement-dot-size, 6px);
+    border-radius: 50%;
+    background: var(--announcement-dot-color, rgba(255, 255, 255, 0.4));
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: all 0.3s ease;
+  }
+
+  .announcement-dot:hover {
+    background: var(--announcement-dot-hover-color, rgba(255, 255, 255, 0.6));
+    transform: scale(1.2);
+  }
+
+  .announcement-dot.active {
+    background: var(--announcement-dot-active-color, rgba(255, 255, 255, 1));
+    width: calc(var(--announcement-dot-size, 6px) * 3.33);
+    border-radius: 3px;
+  }
+
+  /* Navigation Arrows */
+  .announcement-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--announcement-arrow-bg, rgba(255, 255, 255, 0.2));
+    border: none;
+    width: var(--announcement-arrow-size, 30px);
+    height: var(--announcement-arrow-size, 30px);
+    border-radius: 50%;
+    display: var(--announcement-arrows-display, flex);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    z-index: 10;
+    color: var(--announcement-arrow-color, white);
+  }
+
+  .announcement-arrow svg {
+    width: calc(var(--announcement-arrow-size, 30px) * 0.33);
+    height: calc(var(--announcement-arrow-size, 30px) * 0.53);
+  }
+
+  .announcement-arrow:hover {
+    background: var(--announcement-arrow-hover-bg, rgba(255, 255, 255, 0.3));
+  }
+
+  .announcement-prev {
+    left: 10px;
+  }
+
+  .announcement-next {
+    right: 10px;
+  }
+
+  /* Transparent header modifier */
+  .site-header.header-transparent {
+    background: transparent;
+  }
+
+  /* Always show header modifier - stays fixed at top */
+  .site-header.header-always-show {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 999;
+    margin-left: 0;
+    margin-right: 0;
+    transition: top 0.3s ease;
+  }
+
+  /* Lock header position when drawer is open */
+  .site-header.header-position-locked {
+    transition: none !important;
+  }
+
+  /* When announcement bar exists, position fixed header below it */
+  body:has(.announcement-slider-wrapper) .site-header.header-always-show {
+    top: var(--announcement-height, 40px);
+  }
+
+ /* DO NOT pad the body (it pushes the announcement bar down) */
+body { padding-top: 0 !important; }
+
+/* Pad only the main content so it doesn't sit under the fixed header */
+body:has(.header-always-show) #MainContent {
+  padding-top: var(--header-height);
+}
+
+/* If announcement + fixed header exist, pad main content by both */
+body:has(.announcement-slider-wrapper):has(.header-always-show) #MainContent {
+  padding-top: calc(var(--announcement-height, 40px) + var(--header-height));
+}
+
+/* Smoothly animate the content offset when announcement/header height changes.
+   Without this, JS updates to --announcement-height cause an instant layout jump. */
+body:has(.header-always-show) #MainContent {
+  transition: padding-top 0.3s ease;
+  will-change: padding-top;
+}
+
+  /* Left Section */
+  .header-left {
+    display: flex;
+    justify-content: flex-start;
+    padding-left: 0.75rem;
+  }
+
+  .menu-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--header-text-color);
+    transition: opacity 0.2s ease;
+  }
+
+  .menu-toggle:hover {
+    opacity: calc(var(--hover-opacity) / 100);
+  }
+
+  .menu-toggle svg {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    fill: none;
+  }
+
+  /* Text labels in navigation */
+  .nav-text {
+    margin: 0;
+    font-size: var(--nav-text-size);
+    color: var(--nav-text-color);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  /* Font inheritance for navigation text HTML tags */
+  .nav-text.h1 {
+    font-family: var(--font-h1--family, sans-serif);
+    font-weight: var(--font-h1--weight, 500);
+    font-style: var(--font-h1--style, normal);
+  }
+  .nav-text.h2 {
+    font-family: var(--font-h2--family, sans-serif);
+    font-weight: var(--font-h2--weight, 500);
+    font-style: var(--font-h2--style, normal);
+  }
+  .nav-text.h3 {
+    font-family: var(--font-h3--family, sans-serif);
+    font-weight: var(--font-h3--weight, 500);
+    font-style: var(--font-h3--style, normal);
+  }
+  .nav-text.h4 {
+    font-family: var(--font-h4--family, sans-serif);
+    font-weight: var(--font-h4--weight, 500);
+    font-style: var(--font-h4--style, normal);
+  }
+  .nav-text.h5 {
+    font-family: var(--font-h5--family, sans-serif);
+    font-weight: var(--font-h5--weight, 500);
+    font-style: var(--font-h5--style, normal);
+  }
+  .nav-text.h6 {
+    font-family: var(--font-h6--family, sans-serif);
+    font-weight: var(--font-h6--weight, 500);
+    font-style: var(--font-h6--style, normal);
+  }
+  .nav-text.p {
+    font-family: var(--font-paragraph--family, sans-serif);
+    font-weight: var(--font-paragraph--weight, 400);
+    font-style: var(--font-paragraph--style, normal);
+  }
+  .nav-text.span {
+    font-family: var(--font-span--family, sans-serif);
+    font-weight: var(--font-span--weight, 400);
+    font-style: var(--font-span--style, normal);
+  }
+
+  /* Icon + Text combo styling */
+  .menu-icon-with-text {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Center Section */
+  .header-center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: visible;
+  }
+
+  .store-name {
+    font-size: var(--logo-font-size);
+    font-weight: var(--logo-font-weight, 500);
+    letter-spacing: var(--logo-letter-spacing);
+    text-decoration: none;
+    color: var(--header-text-color);
+    white-space: nowrap;
+    transition: opacity 0.2s ease;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .store-name:hover {
+    opacity: calc(var(--hover-opacity) / 100);
+  }
+
+  .store-name img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Logo invert for transparent header */
+  .store-name .logo-image {
+    transition: filter 0.3s ease;
+  }
+
+  /* When header is transparent and invert is enabled, invert the logo colors */
+  /* brightness(0) makes it black first, then invert(1) makes it white */
+  .site-header.header-transparent .store-name .logo-image.logo-invert-enabled {
+    filter: brightness(0) invert(1);
+  }
+
+  /* When scroll overlay is visible, remove the invert by default */
+  .site-header.header-transparent.header-bg-visible .store-name .logo-image.logo-invert-enabled {
+    filter: none;
+  }
+
+  /* When scroll overlay is visible AND scroll invert is enabled, keep the logo inverted */
+  .site-header.header-transparent.header-bg-visible .store-name .logo-image.logo-scroll-invert-enabled {
+    filter: brightness(0) invert(1);
+  }
+
+  /* Text logo invert for transparent header */
+  .store-name .logo-text {
+    transition: color 0.3s ease;
+  }
+
+  /* When header is transparent and invert is enabled, make text white */
+  .site-header.header-transparent .store-name .logo-text.logo-text-invert-enabled {
+    color: #ffffff !important;
+  }
+
+  /* When scroll overlay is visible, remove the invert by default (use scroll-visible color) */
+  .site-header.header-transparent.header-bg-visible .store-name .logo-text.logo-text-invert-enabled:not(.logo-text-scroll-invert-enabled) {
+    color: var(--scroll-visible-text-color) !important;
+  }
+
+  /* When scroll overlay is visible AND scroll invert is enabled, keep the text white */
+  .site-header.header-transparent.header-bg-visible .store-name .logo-text.logo-text-scroll-invert-enabled {
+    color: #ffffff !important;
+  }
+
+  /* 3D Model Logo - positioned absolutely to not affect header layout */
+  .store-name .logo-3d-model {
+    display: block;
+    background: transparent;
+    --poster-color: transparent;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .store-name .logo-3d-model::part(default-progress-bar),
+  .store-name .logo-3d-model::part(default-ar-button),
+  .store-name .logo-3d-model::part(default-progress-mask) {
+    display: none;
+  }
+
+  /* Font inheritance for logo text HTML tags */
+  .store-name .logo-text.h1 {
+    font-family: var(--font-h1--family, sans-serif);
+    font-weight: var(--font-h1--weight, 500);
+    font-style: var(--font-h1--style, normal);
+  }
+  .store-name .logo-text.h2 {
+    font-family: var(--font-h2--family, sans-serif);
+    font-weight: var(--font-h2--weight, 500);
+    font-style: var(--font-h2--style, normal);
+  }
+  .store-name .logo-text.h3 {
+    font-family: var(--font-h3--family, sans-serif);
+    font-weight: var(--font-h3--weight, 500);
+    font-style: var(--font-h3--style, normal);
+  }
+  .store-name .logo-text.h4 {
+    font-family: var(--font-h4--family, sans-serif);
+    font-weight: var(--font-h4--weight, 500);
+    font-style: var(--font-h4--style, normal);
+  }
+  .store-name .logo-text.h5 {
+    font-family: var(--font-h5--family, sans-serif);
+    font-weight: var(--font-h5--weight, 500);
+    font-style: var(--font-h5--style, normal);
+  }
+  .store-name .logo-text.h6 {
+    font-family: var(--font-h6--family, sans-serif);
+    font-weight: var(--font-h6--weight, 500);
+    font-style: var(--font-h6--style, normal);
+  }
+  .store-name .logo-text.p {
+    font-family: var(--font-paragraph--family, sans-serif);
+    font-weight: var(--font-paragraph--weight, 400);
+    font-style: var(--font-paragraph--style, normal);
+  }
+  .store-name .logo-text.span {
+    font-family: var(--font-span--family, sans-serif);
+    font-weight: var(--font-span--weight, 400);
+    font-style: var(--font-span--style, normal);
+  }
+
+  /* Right Section */
+  .header-right {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 1rem;
+    padding-right: 0.75rem;
+  }
+
+  .header-icon {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--header-text-color);
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .header-icon:hover {
+    opacity: calc(var(--hover-opacity) / 100);
+  }
+
+  .header-icon svg {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    fill: none;
+  }
+
+  /* Inline cart count for text mode - "BAG (2)" */
+  .cart-count-inline {
+    margin-left: 0.15em;
+  }
+  
+  .cart-count-inline.hidden {
+    display: none;
+  }
+
+  /* Cart icon wrapper for count inside bag */
+  .cart-icon-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Cart count inside bag icon */
+  .cart-count-inside {
+    position: absolute;
+    top: 58%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: var(--count-size, 11px);
+    font-weight: 600;
+    color: var(--cart-count-color, #000000);
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .cart-count-inside.hidden {
+    display: none;
+  }
+
+  /* Pulse animation for count inside */
+  @keyframes cartCountPulse {
+    0% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.2); }
+    100% { transform: translate(-50%, -50%) scale(1); }
+  }
+
+  .cart-count-inside.pulse {
+    animation: cartCountPulse 0.3s ease-in-out;
+  }
+
+  /* Desktop Only - Hide on mobile */
+  @media (max-width: 768px) {
+    .header-icon.desktop-only {
+      display: none !important;
+    }
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .header-container {
+      padding: 0;
+    }
+
+    .header-left {
+      padding-left: 0.5rem;
+    }
+
+    .header-right {
+      padding-right: 0.5rem;
+      gap: 0.75rem;
+    }
+
+    .store-name {
+      font-size: calc(var(--logo-font-size) * 0.9);
+    }
+
+    .announcement-content {
+      font-size: calc(var(--announcement-font-size) * 0.9);
+      padding: 0 2.5rem;
+    }
+
+    .announcement-arrow {
+      width: 25px;
+      height: 25px;
+    }
+
+    .announcement-prev {
+      left: 5px;
+    }
+
+    .announcement-next {
+      right: 5px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .announcement-slide {
+      min-height: calc(var(--announcement-height) * 0.9);
+    }
+    
+    .announcement-content {
+      font-size: calc(var(--announcement-font-size) * 0.85);
+      padding: 0 2rem;
+    }
+  }
+
+  /* Very small phones - tighten header spacing for text labels */
+  @media (max-width: 390px) {
+    .header-right {
+      gap: 0.5rem;
+      padding-right: 0.4rem;
+    }
+
+    .header-left {
+      padding-left: 0.4rem;
+    }
+
+    .nav-text {
+      font-size: calc(var(--nav-text-size) * 0.85);
+      letter-spacing: 0.02em;
+    }
+  }
+
+  /* Extra small phones (320px) - further reduce */
+  @media (max-width: 350px) {
+    .header-right {
+      gap: 0.35rem;
+      padding-right: 0.3rem;
+    }
+
+    .header-left {
+      padding-left: 0.3rem;
+    }
+
+    .nav-text {
+      font-size: calc(var(--nav-text-size) * 0.75);
+      letter-spacing: 0;
+    }
+
+    .store-name {
+      font-size: calc(var(--logo-font-size) * 0.8);
+    }
+  }
+
+    /* ---------- Transparent header scroll-overlay (inserted) ---------- */
+  .site-header {
+    position: relative; /* ensure stacking context for overlay */
+  }
+
+  .header-bg-overlay {
+    position: absolute;
+    inset: 0; /* top:0; right:0; bottom:0; left:0; */
+    background: var(--header-scroll-bg, var(--header-bg-color));
+    border-bottom: 1px solid var(--header-border-color);
+    transform: translateY(-100%); /* hidden by shifting up */
+    transition: transform 280ms ease, opacity 220ms ease;
+    opacity: 1;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Put header content above overlay */
+  .header-container {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* When JS toggles this class the overlay slides into view */
+  .site-header.header-bg-visible .header-bg-overlay {
+    transform: translateY(0);
+  }
+
+  /* Keep fully transparent when overlay is not visible AND on a transparent page */
+  .site-header.header-transparent-enabled.header-transparent:not(.header-bg-visible) {
+    background: transparent;
+    border-bottom-color: transparent;
+  }
+
+  /* When header background is visible on scroll, apply scroll-visible colors */
+  .site-header.header-transparent.header-bg-visible .menu-toggle,
+  .site-header.header-transparent.header-bg-visible .header-icon,
+  .site-header.header-transparent.header-bg-visible .store-name,
+  .site-header.header-transparent.header-bg-visible .logo-text {
+    color: var(--scroll-visible-text-color) !important;
+  }
+
+  .site-header.header-transparent.header-bg-visible .menu-toggle svg,
+  .site-header.header-transparent.header-bg-visible .header-icon svg {
+    stroke: var(--scroll-visible-text-color) !important;
+  }
+
+  .site-header.header-transparent.header-bg-visible .nav-text {
+    color: var(--scroll-visible-text-color) !important;
+  }
+
+  .site-header.header-transparent.header-bg-visible .cart-count-inside,
+  .site-header.header-transparent.header-bg-visible .cart-count-inline {
+    color: var(--scroll-visible-text-color) !important;
+  }
+  
+  /* Ensure non-transparent pages have their background even when transparent is enabled globally */
+  .site-header.header-transparent-enabled:not(.header-transparent) {
+    background: var(--header-bg-color);
+    border-bottom: 1px solid var(--header-border-color);
+  }
+
+  /* ============================================
+     CRITICAL: Force announcement bar visible when "Hide on Scroll Down" is OFF
+     Using multiple selectors for maximum coverage
+     ============================================ */
+  
+  /* Using data attribute */
+  .announcement-slider-wrapper[data-hide-on-scroll="false"],
+  .announcement-slider-wrapper[data-hide-on-scroll="false"].hidden {
+    transform: translate3d(-50%, 0, 0) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  
+  /* Header must stay below announcement bar when Hide on Scroll is OFF */
+  .announcement-slider-wrapper[data-hide-on-scroll="false"] ~ .site-header,
+  .announcement-slider-wrapper[data-hide-on-scroll="false"] ~ .site-header.header-always-show {
+    top: var(--announcement-height, 40px) !important;
+  }
+
+  .template-product .shopify-section-group-header-group,
+.template-product #shopify-section-header,
+.template-product .header-group {
+  transform: none !important;
+  filter: none !important;
+  perspective: none !important;
+  contain: none !important;
+}
+
+{% endstylesheet %}
+
+{% javascript %}
+  document.addEventListener('DOMContentLoaded', function() {
+    const header = document.querySelector('.site-header');
+    
+    if (!header) return;
+
+    // Announcement Slider with hide/show on scroll
+    const sliderWrapper = document.querySelector('.announcement-slider-wrapper');
+
+    // Keep CSS vars in sync even when the announcement bar is disabled (no blocks)
+    function updateHeaderAnnouncementVars() {
+      document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px');
+      if (sliderWrapper) {
+        document.documentElement.style.setProperty('--announcement-height', sliderWrapper.offsetHeight + 'px');
+      } else {
+        document.documentElement.style.setProperty('--announcement-height', '0px');
+      }
+    }
+
+    // Initial measurement + keep updated on resize
+    updateHeaderAnnouncementVars();
+    window.addEventListener('resize', updateHeaderAnnouncementVars);
+
+    if (sliderWrapper) {
+      const slides = sliderWrapper.querySelectorAll('.announcement-slide');
+      const dots = sliderWrapper.querySelectorAll('.announcement-dot');
+      const prevBtn = sliderWrapper.querySelector('.announcement-prev');
+      const nextBtn = sliderWrapper.querySelector('.announcement-next');
+      const autoplay = sliderWrapper.dataset.autoplay === 'true';
+      const autoplaySpeed = parseInt(sliderWrapper.dataset.autoplaySpeed) || 5000;
+      const hideOnScroll = sliderWrapper.dataset.hideOnScroll === 'true';
+      const displayMode = sliderWrapper.dataset.displayMode || 'slider';
+      const marqueeSpeed = parseInt(sliderWrapper.dataset.marqueeSpeed) || 40;
+      
+      let currentSlide = 0;
+      let autoplayInterval;
+      let lastScrollY = window.scrollY;
+      let ticking = false;
+
+      // Initialize Marquee Mode
+      if (displayMode === 'marquee') {
+        const slider = sliderWrapper.querySelector('.announcement-slider');
+        
+        // Combine all announcement texts
+        const allTexts = [];
+        slides.forEach(slide => {
+          const content = slide.querySelector('.announcement-content');
+          if (content) {
+            allTexts.push(content.innerHTML);
+          }
+        });
+        
+        // Create the scrolling text with bullet separators
+        const combinedText = allTexts.join(' &nbsp;•&nbsp; ') + ' &nbsp;•&nbsp; ';
+        
+        // Clear existing content
+        slider.innerHTML = '';
+        
+        // Create marquee slide with proper background
+        const marqueeSlide = document.createElement('div');
+        marqueeSlide.className = 'announcement-slide active';
+        marqueeSlide.style.cssText = `
+          background: ${slides[0].style.getPropertyValue('--announcement-bg-color') || '#000'};
+          color: ${slides[0].style.getPropertyValue('--announcement-text-color') || '#fff'};
+          min-height: ${slides[0].style.getPropertyValue('--announcement-height') || '40px'};
+        `;
+        
+        // Create the marquee content wrapper
+        const marqueeWrapper = document.createElement('div');
+        marqueeWrapper.className = 'announcement-content';
+        marqueeWrapper.style.cssText = `
+          display: block;
+          width: 100%;
+          overflow: hidden;
+          font-size: ${slides[0].style.getPropertyValue('--announcement-font-size') || '12px'};
+          color: ${slides[0].style.getPropertyValue('--announcement-text-color') || '#fff'};
+        `;
+        
+        // Create the scrolling track
+        const marqueeTrack = document.createElement('div');
+        marqueeTrack.className = 'marquee-track';
+        
+        // Create a temporary span to measure text width
+        const tempSpan = document.createElement('span');
+        tempSpan.className = 'marquee-text';
+        tempSpan.innerHTML = combinedText;
+        tempSpan.style.cssText = 'display: inline-block; white-space: nowrap; visibility: hidden; position: absolute;';
+        marqueeWrapper.appendChild(tempSpan);
+        marqueeSlide.appendChild(marqueeWrapper);
+        slider.appendChild(marqueeSlide);
+        
+        // Wait for next frame to measure
+        requestAnimationFrame(() => {
+          const textWidth = tempSpan.offsetWidth;
+          const viewportWidth = window.innerWidth;
+          
+          // Calculate how many copies we need (at least 3x viewport width for smooth scrolling)
+          const minWidth = viewportWidth * 3;
+          const copiesNeeded = Math.ceil(minWidth / textWidth) + 1;
+          
+          // Remove temp span
+          tempSpan.remove();
+          
+          // Now create the actual track with proper number of copies
+          marqueeTrack.innerHTML = '';
+          marqueeTrack.style.cssText = 'display: inline-flex; width: max-content;';
+          
+          for (let i = 0; i < copiesNeeded; i++) {
+            const span = document.createElement('span');
+            span.className = 'marquee-text';
+            span.innerHTML = combinedText;
+            span.style.cssText = 'display: inline-block; white-space: nowrap;';
+            marqueeTrack.appendChild(span);
+          }
+          
+          marqueeWrapper.appendChild(marqueeTrack);
+          
+          // Calculate the percentage to move (move by one copy's worth)
+          const movePercentage = (100 / copiesNeeded);
+          
+          // Apply animation with dynamic keyframes
+          const styleSheet = document.createElement('style');
+          styleSheet.textContent = `
+            @keyframes marqueeScrollDynamic {
+              0% { transform: translateX(0); }
+              100% { transform: translateX(-${movePercentage}%); }
+            }
+          `;
+          document.head.appendChild(styleSheet);
+          
+          marqueeTrack.style.animation = `marqueeScrollDynamic ${marqueeSpeed}s linear infinite`;
+        });
+      }
+
+      function goToSlide(index) {
+        if (displayMode === 'marquee') return;
+        
+        slides.forEach(slide => slide.classList.remove('active'));
+        dots.forEach(dot => dot.classList.remove('active'));
+        
+        if (slides[index]) slides[index].classList.add('active');
+        if (dots[index]) dots[index].classList.add('active');
+        
+        currentSlide = index;
+        
+        // Update announcement height CSS variable for header positioning
+        setTimeout(() => {
+          const height = sliderWrapper.offsetHeight;
+          document.documentElement.style.setProperty('--announcement-height', height + 'px');
+        }, 50);
+      }
+
+      function nextSlide() {
+        if (displayMode === 'marquee') return;
+        const next = (currentSlide + 1) % slides.length;
+        goToSlide(next);
+      }
+
+      function prevSlide() {
+        if (displayMode === 'marquee') return;
+        const prev = (currentSlide - 1 + slides.length) % slides.length;
+        goToSlide(prev);
+      }
+
+      function startAutoplay() {
+        if (displayMode === 'marquee') return;
+        if (autoplay && slides.length > 1) {
+          autoplayInterval = setInterval(nextSlide, autoplaySpeed);
+        }
+      }
+
+      function stopAutoplay() {
+        if (displayMode === 'marquee') return;
+        if (autoplayInterval) {
+          clearInterval(autoplayInterval);
+        }
+      }
+
+      // Dot navigation
+      dots.forEach((dot, index) => {
+        dot.addEventListener('click', () => {
+          goToSlide(index);
+          stopAutoplay();
+          startAutoplay();
+        });
+      });
+
+      // Arrow navigation
+      if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+          prevSlide();
+          stopAutoplay();
+          startAutoplay();
+        });
+      }
+
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          nextSlide();
+          stopAutoplay();
+          startAutoplay();
+        });
+      }
+
+      // Pause on hover
+      sliderWrapper.addEventListener('mouseenter', stopAutoplay);
+      sliderWrapper.addEventListener('mouseleave', startAutoplay);
+
+      // Cache heights (reading offsetHeight forces layout; avoid doing it on every scroll)
+      let cachedAnnouncementHeight = sliderWrapper.offsetHeight;
+      let cachedHeaderHeight = header.offsetHeight;
+      document.documentElement.style.setProperty('--announcement-height', cachedAnnouncementHeight + 'px');
+      document.documentElement.style.setProperty('--header-height', cachedHeaderHeight + 'px');
+      document.documentElement.style.setProperty('--header-top', (header.classList.contains('header-always-show') ? (cachedAnnouncementHeight + 'px') : '0px'));
+
+      // Track last applied states so we don't spam style writes every scroll frame
+      let appliedAnnouncementVisible = null; // true/false
+      let appliedHeaderTop = null;           // '0px' / '30px' etc
+
+      // Scroll direction detection - Hide on scroll down, show on scroll up
+      if (hideOnScroll) {
+        function handleScroll() {
+          // Don't change header position when drawer is open
+          if (document.body.classList.contains('drawer-open')) {
+            ticking = false;
+            return;
+          }
+          
+          const currentScrollY = window.scrollY;
+          const isHeaderFixed = header.classList.contains('header-always-show');
+
+          const shouldShowAnnouncement = currentScrollY <= 5;
+
+          // At the very top -> show announcement and push header below it
+          if (shouldShowAnnouncement) {
+            if (appliedAnnouncementVisible !== true) {
+              sliderWrapper.classList.remove('hidden');
+              document.documentElement.style.setProperty('--announcement-height', cachedAnnouncementHeight + 'px');
+              appliedAnnouncementVisible = true;
+            }
+
+            if (isHeaderFixed) {
+              const nextTop = cachedAnnouncementHeight + 'px';
+              if (appliedHeaderTop !== nextTop) {
+                header.style.top = nextTop;
+                document.documentElement.style.setProperty('--header-top', nextTop);
+                appliedHeaderTop = nextTop;
+              }
+            }
+          } else {
+            // Not at the top -> keep announcement hidden and header at top
+            if (appliedAnnouncementVisible !== false) {
+              sliderWrapper.classList.add('hidden');
+              document.documentElement.style.setProperty('--announcement-height', '0px');
+              appliedAnnouncementVisible = false;
+            }
+
+            if (isHeaderFixed) {
+              const nextTop = '0px';
+              if (appliedHeaderTop !== nextTop) {
+                header.style.top = '0';
+                document.documentElement.style.setProperty('--header-top', nextTop);
+                appliedHeaderTop = nextTop;
+              }
+            }
+          }
+
+          lastScrollY = currentScrollY;
+          ticking = false;
+        }
+
+        window.addEventListener('scroll', () => {
+          if (!ticking) {
+            window.requestAnimationFrame(handleScroll);
+            ticking = true;
+          }
+        });
+        
+        // Check initial scroll position on page load
+        window.requestAnimationFrame(handleScroll);
+      } else {
+        // hideOnScroll is OFF - FORCE announcement to always stay visible
+        // Remove hidden class if it somehow got added
+        sliderWrapper.classList.remove('hidden');
+        
+        // Clear any inline styles that might hide it
+        sliderWrapper.style.transform = '';
+        sliderWrapper.style.opacity = '';
+        sliderWrapper.style.visibility = '';
+        
+        // Set up a scroll listener that ENFORCES visibility
+        window.addEventListener('scroll', () => {
+          // Always remove hidden class
+          if (sliderWrapper.classList.contains('hidden')) {
+            sliderWrapper.classList.remove('hidden');
+          }
+          
+          // Always ensure proper positioning (use cached heights to avoid layout reads)
+          if (header.classList.contains('header-always-show') && cachedAnnouncementHeight > 0) {
+            const nextTop = cachedAnnouncementHeight + 'px';
+            if (appliedHeaderTop !== nextTop) {
+              header.style.top = nextTop;
+              document.documentElement.style.setProperty('--header-top', nextTop);
+              appliedHeaderTop = nextTop;
+            }
+          }
+        });
+      }
+
+      // Initialize
+      if (displayMode === 'slider') {
+        goToSlide(0);
+        startAutoplay();
+      }
+      
+      // Set initial heights for CSS vars used across the theme
+      setTimeout(() => {
+        cachedAnnouncementHeight = sliderWrapper.offsetHeight;
+        cachedHeaderHeight = header.offsetHeight;
+        document.documentElement.style.setProperty('--announcement-height', cachedAnnouncementHeight + 'px');
+        document.documentElement.style.setProperty('--header-height', cachedHeaderHeight + 'px');
+        
+        // Don't change header position when drawer is open
+        if (document.body.classList.contains('drawer-open')) {
+          return;
+        }
+        
+        // Position fixed header
+        if (header.classList.contains('header-always-show')) {
+          if (hideOnScroll) {
+            // When Hide on Scroll is ON - position based on scroll
+            const currentScrollY = window.scrollY;
+            if (currentScrollY <= 5 && !sliderWrapper.classList.contains('hidden')) {
+              header.style.top = cachedAnnouncementHeight + 'px';
+              document.documentElement.style.setProperty('--header-top', cachedAnnouncementHeight + 'px');
+              appliedHeaderTop = cachedAnnouncementHeight + 'px';
+            } else {
+              header.style.top = '0';
+              document.documentElement.style.setProperty('--header-top', '0px');
+              appliedHeaderTop = '0px';
+            }
+          } else {
+            // When Hide on Scroll is OFF - ALWAYS keep header below announcement
+            header.style.top = cachedAnnouncementHeight + 'px';
+            document.documentElement.style.setProperty('--header-top', cachedAnnouncementHeight + 'px');
+            appliedHeaderTop = cachedAnnouncementHeight + 'px';
+          }
+        }
+      }, 100);
+      
+      // Update height on window resize
+      window.addEventListener('resize', () => {
+        cachedAnnouncementHeight = sliderWrapper.offsetHeight;
+        cachedHeaderHeight = header.offsetHeight;
+        // Only keep announcement height in the CSS var when it's actually visible
+        const announcementIsVisible = !sliderWrapper.classList.contains('hidden');
+        document.documentElement.style.setProperty('--announcement-height', announcementIsVisible ? (cachedAnnouncementHeight + 'px') : '0px');
+        document.documentElement.style.setProperty('--header-height', cachedHeaderHeight + 'px');
+        
+        // Don't change header position when drawer is open
+        if (document.body.classList.contains('drawer-open')) {
+          return;
+        }
+        
+        // Update header position if it's fixed
+        if (header.classList.contains('header-always-show')) {
+          if (hideOnScroll) {
+            // Only update if announcement is visible
+            if (!sliderWrapper.classList.contains('hidden')) {
+              header.style.top = cachedAnnouncementHeight + 'px';
+              document.documentElement.style.setProperty('--header-top', cachedAnnouncementHeight + 'px');
+              appliedHeaderTop = cachedAnnouncementHeight + 'px';
+            }
+          } else {
+            // When Hide on Scroll is OFF - ALWAYS keep header below announcement
+            header.style.top = cachedAnnouncementHeight + 'px';
+            document.documentElement.style.setProperty('--header-top', cachedAnnouncementHeight + 'px');
+            appliedHeaderTop = cachedAnnouncementHeight + 'px';
+          }
+        }
+      });
+    }
+
+    // Header scroll effects
+    const isTransparentEnabled = header.classList.contains('header-transparent-enabled');
+    
+    // Check if transparent header should be active on current page
+    function shouldShowTransparentHeader() {
+      if (!isTransparentEnabled) return false;
+      
+      // Get individual page settings from data attributes
+      const transparentOnHome = header.dataset.transparentHome === 'true';
+      const transparentOnCollection = header.dataset.transparentCollection === 'true';
+      const transparentOnProduct = header.dataset.transparentProduct === 'true';
+      const transparentOnPage = header.dataset.transparentPage === 'true';
+      const specificPages = header.dataset.transparentSpecific || '';
+      
+      // Get current page template from body classes
+      const bodyClasses = document.body.className;
+      const isHome = bodyClasses.includes('template-index') || window.location.pathname === '/' || window.location.pathname === '';
+      const isCollection = bodyClasses.includes('template-collection');
+      const isProduct = bodyClasses.includes('template-product');
+      const isPage = bodyClasses.includes('template-page');
+      
+      // Check if current page type is enabled for transparent header
+      if (isHome && transparentOnHome) return true;
+      if (isCollection && transparentOnCollection) return true;
+      if (isProduct && transparentOnProduct) return true;
+      if (isPage && transparentOnPage) return true;
+      
+      // Check if current URL matches any specific pages
+      if (specificPages) {
+        const currentPath = window.location.pathname;
+        const pageList = specificPages.split('\n').map(p => p.trim()).filter(p => p);
+        
+        for (let pagePath of pageList) {
+          // Remove trailing slashes for comparison
+          const normalizedPagePath = pagePath.replace(/\/$/, '');
+          const normalizedCurrentPath = currentPath.replace(/\/$/, '');
+          
+          if (normalizedCurrentPath === normalizedPagePath) {
+            return true;
+          }
+        }
+      }
+      
+      return false;
+    }
+    
+    // Store original values from inline styles (from Liquid variables)
+    const originalBgColor = getComputedStyle(header).getPropertyValue('--header-bg-color').trim();
+    const originalBorderColor = getComputedStyle(header).getPropertyValue('--header-border-color').trim();
+    const originalTextColor = getComputedStyle(header).getPropertyValue('--header-text-color').trim();
+    const originalNavColor = getComputedStyle(header).getPropertyValue('--nav-text-color').trim();
+    const originalCartCountColor = getComputedStyle(header).getPropertyValue('--cart-count-color').trim();
+    
+    // Only apply transparent header logic if we're on an allowed page
+    if (shouldShowTransparentHeader()) {
+      // Add the header-transparent class and make it transparent
+      header.classList.add('header-transparent');
+      header.style.setProperty('--header-bg-color', 'transparent');
+      header.style.setProperty('--header-border-color', 'var(--header-transparent-border)');
+      header.style.setProperty('--header-text-color', 'var(--header-transparent-text)');
+      header.style.setProperty('--nav-text-color', 'var(--header-transparent-nav)');
+      header.style.setProperty('--cart-count-color', 'var(--header-transparent-cart-count)');
+    } else {
+      // Not on a transparent page - restore original background colors
+      header.classList.remove('header-transparent');
+      // Reset to original values so the header has its background
+      header.style.setProperty('--header-bg-color', originalBgColor);
+      header.style.setProperty('--header-border-color', originalBorderColor);
+      header.style.setProperty('--header-text-color', originalTextColor);
+      header.style.setProperty('--nav-text-color', originalNavColor);
+      header.style.setProperty('--cart-count-color', originalCartCountColor);
+    }
+
+        // ---------- Transparent header: show overlay when scrolling up ----------
+    (function() {
+      // Only continue if header is transparent on this page
+      if (!header.classList.contains('header-transparent')) return;
+
+      // Check enabled flag from data attribute (set via Liquid: section.settings.transparent_scroll_toggle)
+      var scrollToggleEnabled = header.getAttribute('data-transparent-scroll-toggle') === 'true';
+      if (!scrollToggleEnabled) return;
+
+      // Ensure overlay exists (inserted in Part 1)
+      var overlay = header.querySelector('.header-bg-overlay');
+      if (!overlay) return;
+
+      var lastY = window.scrollY || document.documentElement.scrollTop;
+      var ticking = false;
+
+      function handleTransparentScroll() {
+        var curr = window.scrollY || document.documentElement.scrollTop;
+        var atTop = curr <= 0;
+
+        // When a drawer/overlay is open, avoid toggling
+        if (document.body.classList.contains('drawer-open')) {
+          lastY = curr;
+          ticking = false;
+          return;
+        }
+
+        if (atTop) {
+          header.classList.remove('header-bg-visible');
+        } else if (curr < lastY) {
+          // Scrolling up -> show overlay/dashboard
+          header.classList.add('header-bg-visible');
+        } else if (curr > lastY) {
+          // Scrolling down -> hide overlay
+          header.classList.remove('header-bg-visible');
+        }
+
+        lastY = curr;
+        ticking = false;
+      }
+
+      window.addEventListener('scroll', function() {
+        if (!ticking) {
+          window.requestAnimationFrame(handleTransparentScroll);
+          ticking = true;
+        }
+      }, { passive: true });
+
+      function initHeaderOverlayState() {
+        var curr = window.scrollY || document.documentElement.scrollTop;
+        if (curr <= 0) {
+          header.classList.remove('header-bg-visible');
+        } else {
+          header.classList.remove('header-bg-visible');
+        }
+      }
+      initHeaderOverlayState();
+      window.addEventListener('pageshow', initHeaderOverlayState);
+    })();
+
+
+    // Search toggle functionality
+    const searchToggle = document.querySelector('.search-toggle');
+    if (searchToggle) {
+      searchToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        if (window.searchDrawer && typeof window.searchDrawer.open === 'function') {
+          window.searchDrawer.open();
+        }
+      });
+    }
+  });
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Header",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Announcement Slider"
+    },
+    {
+      "type": "paragraph",
+      "content": "Add announcement bars using the 'Add Announcement' button below. Multiple announcements will rotate automatically. The announcement bar will hide when scrolling down and reappear when scrolling up."
+    },
+    {
+      "type": "select",
+      "id": "announcement_display_mode",
+      "label": "Display Mode",
+      "options": [
+        {
+          "value": "slider",
+          "label": "Slider (Fade)"
+        },
+        {
+          "value": "marquee",
+          "label": "Marquee (Scrolling)"
+        }
+      ],
+      "default": "slider",
+      "info": "Choose between fading slider or continuous scrolling marquee"
+    },
+    {
+      "type": "range",
+      "id": "marquee_speed",
+      "min": 20,
+      "max": 100,
+      "step": 10,
+      "unit": "s",
+      "label": "Marquee Speed",
+      "default": 40,
+      "info": "Animation duration in seconds (lower = faster)"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_on_scroll_down",
+      "label": "Hide on Scroll Down",
+      "default": true,
+      "info": "Hide announcement bar when scrolling down, show when scrolling up"
+    },
+    {
+      "type": "checkbox",
+      "id": "autoplay_announcements",
+      "label": "Auto-rotate Announcements",
+      "default": true,
+      "info": "Automatically cycle through announcements"
+    },
+    {
+      "type": "range",
+      "id": "autoplay_speed",
+      "min": 2000,
+      "max": 9500,
+      "step": 500,
+      "unit": "ms",
+      "label": "Auto-rotate Speed",
+      "default": 5000,
+      "info": "Time between slides in milliseconds"
+    },
+    {
+      "type": "header",
+      "content": "Announcement Bar Styling"
+    },
+    {
+      "type": "color",
+      "id": "announcement_bg_color",
+      "label": "Background Color",
+      "default": "#000000",
+      "info": "Applies to all announcement bars"
+    },
+    {
+      "type": "color",
+      "id": "announcement_text_color",
+      "label": "Text Color",
+      "default": "#ffffff",
+      "info": "Applies to all announcement bars"
+    },
+    {
+      "type": "range",
+      "id": "announcement_height",
+      "min": 30,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "label": "Height",
+      "default": 40,
+      "info": "Applies to all announcement bars"
+    },
+    {
+      "type": "range",
+      "id": "announcement_font_size",
+      "min": 10,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "label": "Font Size",
+      "default": 12,
+      "info": "Applies to all announcement bars"
+    },
+    {
+      "type": "select",
+      "id": "announcement_text_tag",
+      "label": "Announcement Text HTML Tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "HTML tag for announcement text (inherits font from Typography settings)"
+    },
+    {
+      "type": "header",
+      "content": "Navigation Arrows"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_arrows",
+      "label": "Show Navigation Arrows",
+      "default": true,
+      "info": "Display left/right arrows to navigate between announcements"
+    },
+    {
+      "type": "range",
+      "id": "arrow_size",
+      "min": 12,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Arrow Size",
+      "default": 30,
+      "info": "Size of the arrow buttons"
+    },
+    {
+      "type": "color",
+      "id": "arrow_color",
+      "label": "Arrow Icon Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "arrow_bg_color",
+      "label": "Arrow Background Color",
+      "default": "rgba(255, 255, 255, 0.2)"
+    },
+    {
+      "type": "color",
+      "id": "arrow_hover_bg_color",
+      "label": "Arrow Hover Background",
+      "default": "rgba(255, 255, 255, 0.3)"
+    },
+    {
+      "type": "header",
+      "content": "Navigation Dots"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_dots",
+      "label": "Show Navigation Dots",
+      "default": true,
+      "info": "Display indicator dots for each announcement"
+    },
+    {
+      "type": "range",
+      "id": "dot_vertical_position",
+      "min": 2,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Vertical Position (from bottom)",
+      "default": 8,
+      "info": "Distance from the bottom of the announcement bar"
+    },
+    {
+      "type": "range",
+      "id": "dot_size",
+      "min": 3,
+      "max": 12,
+      "step": 1,
+      "unit": "px",
+      "label": "Dot Size",
+      "default": 6,
+      "info": "Size of the navigation dots"
+    },
+    {
+      "type": "range",
+      "id": "dot_gap",
+      "min": 4,
+      "max": 16,
+      "step": 2,
+      "unit": "px",
+      "label": "Gap Between Dots",
+      "default": 8
+    },
+    {
+      "type": "color",
+      "id": "dot_color",
+      "label": "Dot Color",
+      "default": "rgba(255, 255, 255, 0.4)"
+    },
+    {
+      "type": "color",
+      "id": "dot_hover_color",
+      "label": "Dot Hover Color",
+      "default": "rgba(255, 255, 255, 0.6)"
+    },
+    {
+      "type": "color",
+      "id": "dot_active_color",
+      "label": "Active Dot Color",
+      "default": "rgba(255, 255, 255, 1)"
+    },
+    {
+      "type": "header",
+      "content": "Layout & Position"
+    },
+    {
+      "type": "range",
+      "id": "header_height",
+      "min": 40,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "label": "Header Height",
+      "default": 60
+    },
+    {
+      "type": "checkbox",
+      "id": "always_show_header",
+      "label": "Always Show Header (Fixed Position)",
+      "default": false,
+      "info": "Keep header fixed at top of page while scrolling"
+    },
+    {
+      "type": "header",
+      "content": "Background & Colors"
+    },
+    {
+      "type": "color",
+      "id": "header_bg_color",
+      "label": "Background Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "header_text_color",
+      "label": "Text Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "header_border_color",
+      "label": "Border Color",
+      "default": "#e5e5e5"
+    },
+    {
+      "type": "range",
+      "id": "hover_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "unit": "%",
+      "label": "Hover Opacity",
+      "default": 70
+    },
+  {
+    "type": "header",
+    "content": "Transparency Settings"
+  },
+  {
+    "type": "checkbox",
+    "id": "transparent_header",
+    "label": "Enable Transparent Header",
+    "default": false,
+    "info": "Makes header transparent on page load"
+  },
+  {
+    "type": "header",
+    "content": "Show Transparent Header On"
+  },
+  {
+    "type": "checkbox",
+    "id": "transparent_on_home",
+    "label": "Home page",
+    "default": true
+  },
+  {
+    "type": "checkbox",
+    "id": "transparent_on_collection",
+    "label": "All Collection pages",
+    "default": false
+  },
+  {
+    "type": "checkbox",
+    "id": "transparent_on_product",
+    "label": "All Product pages",
+    "default": false
+  },
+  {
+    "type": "checkbox",
+    "id": "transparent_on_page",
+    "label": "All Custom pages",
+    "default": false
+  },
+  {
+    "type": "textarea",
+    "id": "transparent_specific_pages",
+    "label": "Specific Page URLs (one per line)",
+    "placeholder": "/pages/about\n/collections/summer\n/products/shirt",
+    "info": "Enter specific page URLs (e.g., /pages/about, /collections/winter, /products/shoes) - one per line"
+  },
+  {
+    "type": "color",
+    "id": "transparent_border_color",
+    "label": "Border color when transparent",
+    "default": "rgba(0,0,0,0)",
+    "info": "Border color for transparent state"
+  },
+  {
+    "type": "header",
+    "content": "Transparent Header Colors"
+  },
+  {
+    "type": "color",
+    "id": "transparent_text_color",
+    "label": "Text & Icons Color (Transparent)",
+    "default": "#ffffff",
+    "info": "Color for text logo, menu/search/account/bag icons when header is transparent"
+  },
+  {
+    "type": "color",
+    "id": "transparent_nav_color",
+    "label": "Navigation Text Color (Transparent)",
+    "default": "#ffffff",
+    "info": "Color for navigation menu text when header is transparent"
+  },
+  {
+    "type": "color",
+    "id": "transparent_cart_count_color",
+    "label": "Cart Count Color (Transparent)",
+    "default": "#ffffff",
+    "info": "Color for cart count number when header is transparent"
+  },
+  {
+    "type": "checkbox",
+    "id": "transparent_scroll_toggle",
+    "label": "Enable transparent header: show background when scrolling up",
+    "default": false,
+    "info": "When enabled, transparent headers will slide a background into view when user scrolls up (hidden at top)."
+  },
+  {
+    "type": "color",
+    "id": "header_scroll_bg",
+    "label": "Transparent header scroll background",
+    "default": "#ffffff",
+    "info": "Background color used when the transparent header shows its background while scrolling up."
+  },
+  {
+    "type": "color",
+    "id": "scroll_visible_text_color",
+    "label": "Scroll visible text/icon color",
+    "default": "#000000",
+    "info": "Color for text, icons, navigation, and cart count when scrolling up and background is visible."
+  },
+    {
+      "type": "header",
+      "content": "Logo & Brand"
+    },
+    {
+      "type": "select",
+      "id": "logo_type",
+      "label": "Logo Type",
+      "default": "text",
+      "options": [
+        { "value": "text", "label": "Text (Store Name)" },
+        { "value": "image", "label": "Image" },
+        { "value": "3d_model", "label": "3D Model" }
+      ]
+    },
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "Logo Image",
+      "info": "Only used when Logo Type is 'Image'"
+    },
+    {
+      "type": "checkbox",
+      "id": "invert_logo_on_transparent",
+      "label": "Invert Logo on Transparent Header",
+      "default": false,
+      "info": "Inverts logo colors (black ↔ white) when header is transparent. Works for both image and text logos."
+    },
+    {
+      "type": "checkbox",
+      "id": "invert_logo_on_scroll_bg",
+      "label": "Invert Logo on Scroll Background",
+      "default": false,
+      "info": "Inverts logo colors when scroll background is visible. Enable if your scroll background is dark. Works for both image and text logos."
+    },
+    {
+      "type": "text",
+      "id": "logo_3d_model_url",
+      "label": "3D Model URL (.glb)",
+      "info": "Upload GLB file to Files and paste URL here"
+    },
+    {
+      "type": "range",
+      "id": "logo_width",
+      "min": 40,
+      "max": 300,
+      "step": 5,
+      "unit": "px",
+      "label": "Logo Width",
+      "default": 150
+    },
+    {
+      "type": "range",
+      "id": "logo_3d_height",
+      "min": 30,
+      "max": 150,
+      "step": 5,
+      "unit": "px",
+      "label": "3D Model Height",
+      "default": 50,
+      "info": "Only applies to 3D model logo"
+    },
+    {
+      "type": "checkbox",
+      "id": "logo_3d_auto_rotate",
+      "label": "Auto-rotate 3D Model",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "logo_3d_rotation_speed",
+      "min": 10,
+      "max": 180,
+      "step": 10,
+      "unit": "°/s",
+      "label": "Rotation Speed",
+      "default": 30,
+      "info": "Degrees per second (higher = faster)"
+    },
+    {
+      "type": "checkbox",
+      "id": "logo_3d_allow_interaction",
+      "label": "Allow User Interaction",
+      "default": false,
+      "info": "Let users rotate/zoom the 3D model"
+    },
+    {
+      "type": "checkbox",
+      "id": "uppercase_logo",
+      "label": "Uppercase Store Name",
+      "default": true,
+      "info": "Only applies when using text logo"
+    },
+    {
+      "type": "range",
+      "id": "logo_font_size",
+      "min": 12,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "label": "Logo Font Size",
+      "default": 16,
+      "info": "Only applies when using text logo"
+    },
+    {
+      "type": "range",
+      "id": "logo_letter_spacing",
+      "min": -1,
+      "max": 0.3,
+      "step": 0.1,
+      "unit": "em",
+      "label": "Logo Letter Spacing",
+      "default": 0.1,
+      "info": "Only applies when using text logo"
+    },
+    {
+      "type": "select",
+      "id": "logo_text_tag",
+      "label": "Logo Text HTML Tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "HTML tag for text logo (inherits font from Typography settings)"
+    },
+    {
+      "type": "header",
+      "content": "Navigation"
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Navigation Menu",
+      "default": "main-menu"
+    },
+    {
+      "type": "header",
+      "content": "Navigation Display Mode"
+    },
+    {
+      "type": "checkbox",
+      "id": "use_text_labels",
+      "label": "Use Text Labels Instead of Icons",
+      "default": false,
+      "info": "Toggle between text labels (Menu, Search, Account, Bag) and icons"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_icon_with_text",
+      "label": "Show Icon with Text (Menu only)",
+      "default": false,
+      "info": "Display both hamburger icon and text together for the menu button (like reference image)"
+    },
+    {
+      "type": "header",
+      "content": "Text Label Customization"
+    },
+    {
+      "type": "text",
+      "id": "menu_text",
+      "label": "Menu Text",
+      "default": "Menu",
+      "info": "Customize the menu button text"
+    },
+    {
+      "type": "select",
+      "id": "menu_text_tag",
+      "label": "Menu HTML Tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "HTML tag for menu text (inherits font from Typography settings)"
+    },
+    {
+      "type": "text",
+      "id": "search_text",
+      "label": "Search Text",
+      "default": "Search",
+      "info": "Customize the search link text"
+    },
+    {
+      "type": "select",
+      "id": "search_text_tag",
+      "label": "Search HTML Tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "HTML tag for search text (inherits font from Typography settings)"
+    },
+    {
+      "type": "text",
+      "id": "account_text",
+      "label": "Account Text",
+      "default": "Account",
+      "info": "Customize the account link text"
+    },
+    {
+      "type": "select",
+      "id": "account_text_tag",
+      "label": "Account HTML Tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "HTML tag for account text (inherits font from Typography settings)"
+    },
+    {
+      "type": "text",
+      "id": "cart_text",
+      "label": "Cart Text",
+      "default": "Bag",
+      "info": "Customize the cart link text"
+    },
+    {
+      "type": "select",
+      "id": "cart_text_tag",
+      "label": "Cart HTML Tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "HTML tag for cart text (inherits font from Typography settings)"
+    },
+    {
+      "type": "range",
+      "id": "nav_text_size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "label": "Text Size",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "nav_text_color",
+      "label": "Text Color",
+      "default": "#000000",
+      "info": "Color for navigation text labels"
+    },
+    {
+      "type": "header",
+      "content": "Icons"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_menu_icon",
+      "label": "Show Menu Icon",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_search_icon",
+      "label": "Show Search Icon",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_account_icon",
+      "label": "Show Account Icon",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "account_desktop_only",
+      "label": "Account Icon - Desktop Only",
+      "default": false,
+      "info": "Hide account icon on mobile devices (will still show in menu drawer)"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_cart_icon",
+      "label": "Show Cart Icon",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Cart Count"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_cart_count",
+      "label": "Show cart count",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "cart_count_bg",
+      "label": "Count background (text mode only)",
+      "default": "#000000",
+      "info": "Not used when icons are enabled"
+    },
+    {
+      "type": "color",
+      "id": "cart_count_text",
+      "label": "Count color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "cart_count_size",
+      "label": "Count font size",
+      "min": 8,
+      "max": 16,
+      "step": 1,
+      "default": 11,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "icon_size",
+      "min": 16,
+      "max": 32,
+      "step": 2,
+      "unit": "px",
+      "label": "Icon Size",
+      "default": 20
+    }
+  ],
+  "blocks": [
+    {
+      "type": "announcement",
+      "name": "Announcement Bar",
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Announcement Text",
+          "default": "Free shipping on orders over $50"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link",
+          "info": "Optional - leave blank for no link"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

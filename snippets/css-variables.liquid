@@ -1,0 +1,262 @@
+{% style %}
+  {% comment %} ═══ Per-Element Custom Font Loading ═══ {% endcomment %}
+
+  {% comment %} H1 Font {% endcomment %}
+  {% if settings.h1_enable_custom_font and settings.h1_custom_font_name != blank and settings.h1_custom_font_url != blank %}
+  @font-face {
+    font-family: '{{ settings.h1_custom_font_name }}';
+    src: url('{{ settings.h1_custom_font_url }}') format('woff2'),
+         url('{{ settings.h1_custom_font_url }}') format('woff'),
+         url('{{ settings.h1_custom_font_url }}') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  {% else %}
+  {{ settings.type_h1_font | font_face: font_display: 'swap' }}
+  {{ settings.type_h1_font | font_modify: 'weight', 'bold' | font_face: font_display: 'swap' }}
+  {{ settings.type_h1_font | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {{ settings.type_h1_font | font_modify: 'weight', 'bold' | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {% endif %}
+
+  {% comment %} H2 Font {% endcomment %}
+  {% if settings.h2_enable_custom_font and settings.h2_custom_font_name != blank and settings.h2_custom_font_url != blank %}
+  @font-face {
+    font-family: '{{ settings.h2_custom_font_name }}';
+    src: url('{{ settings.h2_custom_font_url }}') format('woff2'),
+         url('{{ settings.h2_custom_font_url }}') format('woff'),
+         url('{{ settings.h2_custom_font_url }}') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  {% else %}
+  {{ settings.type_h2_font | font_face: font_display: 'swap' }}
+  {{ settings.type_h2_font | font_modify: 'weight', 'bold' | font_face: font_display: 'swap' }}
+  {{ settings.type_h2_font | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {{ settings.type_h2_font | font_modify: 'weight', 'bold' | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {% endif %}
+
+  {% comment %} H3 Font {% endcomment %}
+  {% if settings.h3_enable_custom_font and settings.h3_custom_font_name != blank and settings.h3_custom_font_url != blank %}
+  @font-face {
+    font-family: '{{ settings.h3_custom_font_name }}';
+    src: url('{{ settings.h3_custom_font_url }}') format('woff2'),
+         url('{{ settings.h3_custom_font_url }}') format('woff'),
+         url('{{ settings.h3_custom_font_url }}') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  {% else %}
+  {{ settings.type_h3_font | font_face: font_display: 'swap' }}
+  {{ settings.type_h3_font | font_modify: 'weight', 'bold' | font_face: font_display: 'swap' }}
+  {{ settings.type_h3_font | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {{ settings.type_h3_font | font_modify: 'weight', 'bold' | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {% endif %}
+
+  {% comment %} H4 Font {% endcomment %}
+  {% if settings.h4_enable_custom_font and settings.h4_custom_font_name != blank and settings.h4_custom_font_url != blank %}
+  @font-face {
+    font-family: '{{ settings.h4_custom_font_name }}';
+    src: url('{{ settings.h4_custom_font_url }}') format('woff2'),
+         url('{{ settings.h4_custom_font_url }}') format('woff'),
+         url('{{ settings.h4_custom_font_url }}') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  {% else %}
+  {{ settings.type_h4_font | font_face: font_display: 'swap' }}
+  {{ settings.type_h4_font | font_modify: 'weight', 'bold' | font_face: font_display: 'swap' }}
+  {{ settings.type_h4_font | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {{ settings.type_h4_font | font_modify: 'weight', 'bold' | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {% endif %}
+
+  {% comment %} H5 Font {% endcomment %}
+  {% if settings.h5_enable_custom_font and settings.h5_custom_font_name != blank and settings.h5_custom_font_url != blank %}
+  @font-face {
+    font-family: '{{ settings.h5_custom_font_name }}';
+    src: url('{{ settings.h5_custom_font_url }}') format('woff2'),
+         url('{{ settings.h5_custom_font_url }}') format('woff'),
+         url('{{ settings.h5_custom_font_url }}') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  {% else %}
+  {{ settings.type_h5_font | font_face: font_display: 'swap' }}
+  {{ settings.type_h5_font | font_modify: 'weight', 'bold' | font_face: font_display: 'swap' }}
+  {{ settings.type_h5_font | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {{ settings.type_h5_font | font_modify: 'weight', 'bold' | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {% endif %}
+
+  {% comment %} H6 Font {% endcomment %}
+  {% if settings.h6_enable_custom_font and settings.h6_custom_font_name != blank and settings.h6_custom_font_url != blank %}
+  @font-face {
+    font-family: '{{ settings.h6_custom_font_name }}';
+    src: url('{{ settings.h6_custom_font_url }}') format('woff2'),
+         url('{{ settings.h6_custom_font_url }}') format('woff'),
+         url('{{ settings.h6_custom_font_url }}') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  {% else %}
+  {{ settings.type_h6_font | font_face: font_display: 'swap' }}
+  {{ settings.type_h6_font | font_modify: 'weight', 'bold' | font_face: font_display: 'swap' }}
+  {{ settings.type_h6_font | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {{ settings.type_h6_font | font_modify: 'weight', 'bold' | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {% endif %}
+
+  {% comment %} Paragraph Font {% endcomment %}
+  {% if settings.paragraph_enable_custom_font and settings.paragraph_custom_font_name != blank and settings.paragraph_custom_font_url != blank %}
+  @font-face {
+    font-family: '{{ settings.paragraph_custom_font_name }}';
+    src: url('{{ settings.paragraph_custom_font_url }}') format('woff2'),
+         url('{{ settings.paragraph_custom_font_url }}') format('woff'),
+         url('{{ settings.paragraph_custom_font_url }}') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  {% else %}
+  {{ settings.type_paragraph_font | font_face: font_display: 'swap' }}
+  {{ settings.type_paragraph_font | font_modify: 'weight', 'bold' | font_face: font_display: 'swap' }}
+  {{ settings.type_paragraph_font | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {{ settings.type_paragraph_font | font_modify: 'weight', 'bold' | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {% endif %}
+
+  {% comment %} Span Font {% endcomment %}
+  {% if settings.span_enable_custom_font and settings.span_custom_font_name != blank and settings.span_custom_font_url != blank %}
+  @font-face {
+    font-family: '{{ settings.span_custom_font_name }}';
+    src: url('{{ settings.span_custom_font_url }}') format('woff2'),
+         url('{{ settings.span_custom_font_url }}') format('woff'),
+         url('{{ settings.span_custom_font_url }}') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  {% else %}
+  {{ settings.type_span_font | font_face: font_display: 'swap' }}
+  {{ settings.type_span_font | font_modify: 'weight', 'bold' | font_face: font_display: 'swap' }}
+  {{ settings.type_span_font | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {{ settings.type_span_font | font_modify: 'weight', 'bold' | font_modify: 'style', 'italic' | font_face: font_display: 'swap' }}
+  {% endif %}
+
+  :root {
+    {% comment %} ═══ H1 Font Variables ═══ {% endcomment %}
+    {% if settings.h1_enable_custom_font and settings.h1_custom_font_name != blank and settings.h1_custom_font_url != blank %}
+      --font-h1--family: '{{ settings.h1_custom_font_name }}', sans-serif;
+      --font-h1--style: normal;
+      --font-h1--weight: 400;
+    {% else %}
+      --font-h1--family: {{ settings.type_h1_font.family | default: 'sans-serif' }}, {{ settings.type_h1_font.fallback_families | default: 'sans-serif' }};
+      --font-h1--style: {{ settings.type_h1_font.style | default: 'normal' }};
+      --font-h1--weight: {{ settings.type_h1_font.weight | default: '400' }};
+    {% endif %}
+
+    {% comment %} ═══ H2 Font Variables ═══ {% endcomment %}
+    {% if settings.h2_enable_custom_font and settings.h2_custom_font_name != blank and settings.h2_custom_font_url != blank %}
+      --font-h2--family: '{{ settings.h2_custom_font_name }}', sans-serif;
+      --font-h2--style: normal;
+      --font-h2--weight: 400;
+    {% else %}
+      --font-h2--family: {{ settings.type_h2_font.family | default: 'sans-serif' }}, {{ settings.type_h2_font.fallback_families | default: 'sans-serif' }};
+      --font-h2--style: {{ settings.type_h2_font.style | default: 'normal' }};
+      --font-h2--weight: {{ settings.type_h2_font.weight | default: '400' }};
+    {% endif %}
+
+    {% comment %} ═══ H3 Font Variables ═══ {% endcomment %}
+    {% if settings.h3_enable_custom_font and settings.h3_custom_font_name != blank and settings.h3_custom_font_url != blank %}
+      --font-h3--family: '{{ settings.h3_custom_font_name }}', sans-serif;
+      --font-h3--style: normal;
+      --font-h3--weight: 400;
+    {% else %}
+      --font-h3--family: {{ settings.type_h3_font.family | default: 'sans-serif' }}, {{ settings.type_h3_font.fallback_families | default: 'sans-serif' }};
+      --font-h3--style: {{ settings.type_h3_font.style | default: 'normal' }};
+      --font-h3--weight: {{ settings.type_h3_font.weight | default: '400' }};
+    {% endif %}
+
+    {% comment %} ═══ H4 Font Variables ═══ {% endcomment %}
+    {% if settings.h4_enable_custom_font and settings.h4_custom_font_name != blank and settings.h4_custom_font_url != blank %}
+      --font-h4--family: '{{ settings.h4_custom_font_name }}', sans-serif;
+      --font-h4--style: normal;
+      --font-h4--weight: 400;
+    {% else %}
+      --font-h4--family: {{ settings.type_h4_font.family | default: 'sans-serif' }}, {{ settings.type_h4_font.fallback_families | default: 'sans-serif' }};
+      --font-h4--style: {{ settings.type_h4_font.style | default: 'normal' }};
+      --font-h4--weight: {{ settings.type_h4_font.weight | default: '400' }};
+    {% endif %}
+
+    {% comment %} ═══ H5 Font Variables ═══ {% endcomment %}
+    {% if settings.h5_enable_custom_font and settings.h5_custom_font_name != blank and settings.h5_custom_font_url != blank %}
+      --font-h5--family: '{{ settings.h5_custom_font_name }}', sans-serif;
+      --font-h5--style: normal;
+      --font-h5--weight: 400;
+    {% else %}
+      --font-h5--family: {{ settings.type_h5_font.family | default: 'sans-serif' }}, {{ settings.type_h5_font.fallback_families | default: 'sans-serif' }};
+      --font-h5--style: {{ settings.type_h5_font.style | default: 'normal' }};
+      --font-h5--weight: {{ settings.type_h5_font.weight | default: '400' }};
+    {% endif %}
+
+    {% comment %} ═══ H6 Font Variables ═══ {% endcomment %}
+    {% if settings.h6_enable_custom_font and settings.h6_custom_font_name != blank and settings.h6_custom_font_url != blank %}
+      --font-h6--family: '{{ settings.h6_custom_font_name }}', sans-serif;
+      --font-h6--style: normal;
+      --font-h6--weight: 400;
+    {% else %}
+      --font-h6--family: {{ settings.type_h6_font.family | default: 'sans-serif' }}, {{ settings.type_h6_font.fallback_families | default: 'sans-serif' }};
+      --font-h6--style: {{ settings.type_h6_font.style | default: 'normal' }};
+      --font-h6--weight: {{ settings.type_h6_font.weight | default: '400' }};
+    {% endif %}
+
+    {% comment %} ═══ Paragraph Font Variables ═══ {% endcomment %}
+    {% if settings.paragraph_enable_custom_font and settings.paragraph_custom_font_name != blank and settings.paragraph_custom_font_url != blank %}
+      --font-paragraph--family: '{{ settings.paragraph_custom_font_name }}', sans-serif;
+      --font-paragraph--style: normal;
+      --font-paragraph--weight: 400;
+    {% else %}
+      --font-paragraph--family: {{ settings.type_paragraph_font.family | default: 'sans-serif' }}, {{ settings.type_paragraph_font.fallback_families | default: 'sans-serif' }};
+      --font-paragraph--style: {{ settings.type_paragraph_font.style | default: 'normal' }};
+      --font-paragraph--weight: {{ settings.type_paragraph_font.weight | default: '400' }};
+    {% endif %}
+
+    {% comment %} ═══ Span Font Variables ═══ {% endcomment %}
+    {% if settings.span_enable_custom_font and settings.span_custom_font_name != blank and settings.span_custom_font_url != blank %}
+      --font-span--family: '{{ settings.span_custom_font_name }}', sans-serif;
+      --font-span--style: normal;
+      --font-span--weight: 400;
+    {% else %}
+      --font-span--family: {{ settings.type_span_font.family | default: 'sans-serif' }}, {{ settings.type_span_font.fallback_families | default: 'sans-serif' }};
+      --font-span--style: {{ settings.type_span_font.style | default: 'normal' }};
+      --font-span--weight: {{ settings.type_span_font.weight | default: '400' }};
+    {% endif %}
+
+    --page-width: {{ settings.max_page_width }};
+    --page-margin: {{ settings.min_page_margin }}px;
+    --color-background: {{ settings.background_color }};
+    --color-foreground: {{ settings.foreground_color }};
+    --style-border-radius-inputs: {{ settings.input_corner_radius }}px;
+  }
+
+  {% if settings.enable_custom_cursor %}
+  /* Custom Cursor Styles */
+  * {
+    {% if settings.cursor_default %}
+    cursor: url('{{ settings.cursor_default | image_url: width: settings.cursor_size }}') {{ settings.cursor_hotspot_x }} {{ settings.cursor_hotspot_y }}, auto !important;
+    {% endif %}
+  }
+
+  a, button, input[type="submit"], input[type="button"], 
+  [role="button"], .clickable, .hero-button, .header-icon,
+  .menu-toggle, select, .announcement-arrow, .announcement-dot {
+    {% if settings.cursor_pointer %}
+    cursor: url('{{ settings.cursor_pointer | image_url: width: settings.cursor_size }}') {{ settings.cursor_hotspot_x }} {{ settings.cursor_hotspot_y }}, pointer !important;
+    {% elsif settings.cursor_default %}
+    cursor: url('{{ settings.cursor_default | image_url: width: settings.cursor_size }}') {{ settings.cursor_hotspot_x }} {{ settings.cursor_hotspot_y }}, pointer !important;
+    {% endif %}
+  }
+  {% endif %}
+{% endstyle %}

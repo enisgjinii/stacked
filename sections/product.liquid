@@ -1,0 +1,4967 @@
+{% comment %}
+  Product Form - Fresh Start
+  Left: Full-height product image
+  Right: Product information
+{% endcomment %}
+
+<section class="pf-root" data-section-id="{{ section.id }}">
+  {%- comment -%} Block variable assignments {%- endcomment -%}
+  {%- assign new_badge_block = section.blocks | where: "type", "new_badge" | first -%}
+  {%- assign sale_badge_block = section.blocks | where: "type", "sale_badge" | first -%}
+  {%- assign pagination_block = section.blocks | where: "type", "pagination_dots" | first -%}
+  {%- assign fullscreen_block = section.blocks | where: "type", "fullscreen_modal" | first -%}
+  {%- assign dynamic_checkout_block = section.blocks | where: "type", "dynamic_checkout" | first -%}
+
+  <style>
+    {% render 'product-styles', 
+      new_badge_block: new_badge_block,
+      sale_badge_block: sale_badge_block,
+      pagination_block: pagination_block,
+      fullscreen_block: fullscreen_block
+    %}
+  </style>
+
+  <div id="ProductForm-{{ section.id }}" role="main" aria-label="Product information">
+    {%- assign product = product | default: section.settings.product -%}
+    {%- assign current_variant = product.selected_or_first_available_variant -%}
+
+    <!-- LEFT SIDE: Product Image Gallery -->
+    <div class="pf-image-side" role="region" aria-label="Product images">
+      {% if product.media.size > 0 %}
+        {% for media in product.media %}
+          {%- comment -%} Find which color this media belongs to by checking ALT text {%- endcomment -%}
+          {%- assign image_color = '' -%}
+          {%- assign alt_lower = media.alt | downcase -%}
+          {%- for option in product.options_with_values -%}
+            {%- if option.name == 'Color' or option.name == 'Colour' -%}
+              {%- for color_value in option.values -%}
+                {%- assign color_lower = color_value | downcase -%}
+                {%- if alt_lower contains color_lower -%}
+                  {%- assign image_color = color_value -%}
+                  {%- break -%}
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endif -%}
+          {%- endfor -%}
+          <div class="pf-image-container" data-image-index="{{ forloop.index0 }}" data-image-color="{{ image_color | downcase }}"{% if settings.enable_image_preloader and settings.preloader_product_page %} data-has-preloader{% endif %}>
+            {% if settings.enable_image_preloader and settings.preloader_product_page %}
+            <div class="cs-image-preloader" data-image-preloader>
+              {%- if settings.image_preloader_type == 'logo' and settings.image_preloader_logo != blank -%}
+    <img 
+      src="{{ settings.image_preloader_logo | image_url: width: settings.image_preloader_logo_width | times: 2 }}"
+      alt="{{ shop.name }}"
+      width="{{ settings.image_preloader_logo_width }}"
+      class="cs-image-preloader-logo"
+    >
+  {%- else -%}
+    <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+  {%- endif -%}
+            </div>
+            {% endif %}
+            {% if media.media_type == 'video' %}
+              <div data-fullscreen-trigger style="cursor: pointer;">
+                {{
+                  media | video_tag:
+                    class: 'pf-product-video',
+                    image_size: '1200x',
+                    autoplay: true,
+                    loop: true,
+                    muted: true,
+                    controls: false
+                }}
+              </div>
+            {% elsif media.media_type == 'external_video' %}
+              <div data-fullscreen-trigger style="position: relative; padding-bottom: 56.25%; height: 0; cursor: pointer;">
+                {% if media.host == 'youtube' %}
+                  <iframe 
+                    src="https://www.youtube.com/embed/{{ media.external_id }}?autoplay=1&loop=1&mute=1&controls=0&playlist={{ media.external_id }}&playsinline=1"
+                    frameborder="0"
+                    allow="autoplay; encrypted-media"
+                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"
+                    class="pf-product-video"
+                  ></iframe>
+                {% elsif media.host == 'vimeo' %}
+                  <iframe 
+                    src="https://player.vimeo.com/video/{{ media.external_id }}?autoplay=1&loop=1&muted=1&controls=0&background=1"
+                    frameborder="0"
+                    allow="autoplay; fullscreen"
+                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;"
+                    class="pf-product-video"
+                  ></iframe>
+                {% endif %}
+              </div>
+            {% else %}
+              <img 
+                src="{{ media | image_url: width: 1200 }}"
+                alt="{{ media.alt | default: product.title | escape }}"
+                class="pf-product-image"
+                loading="{% if forloop.index <= 2 %}eager{% else %}lazy{% endif %}"
+                width="{{ media.width }}"
+                height="{{ media.height }}"
+                data-fullscreen-trigger
+              >
+            {% endif %}
+          </div>
+        {% endfor %}
+        
+        <!-- Image Pagination Dots -->
+        {% if pagination_block.settings.show_pagination %}
+          <div class="pf-image-pagination" data-pagination>
+            {% for media in product.media %}
+              <div class="pf-pagination-dot {% if forloop.first %}active{% endif %}" data-pagination-index="{{ forloop.index0 }}"></div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="pf-image-container">
+          <div class="pf-image-placeholder">
+            {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- ===== MOBILE LAYOUT (Option 4: Carousel + Quick Info + Details Drawer) ===== -->
+    <div class="pf-mobile-layout" data-mobile-layout>
+      <!-- Mobile Image Carousel -->
+      <div class="pf-mobile-carousel" data-mobile-carousel>
+        {%- comment -%} Get current color for initial slide visibility {%- endcomment -%}
+        {%- assign current_color_mobile = '' -%}
+        {%- for option in product.options_with_values -%}
+          {%- if option.name == 'Color' or option.name == 'Colour' -%}
+            {%- assign current_color_mobile = option.selected_value | downcase -%}
+            {%- break -%}
+          {%- endif -%}
+        {%- endfor -%}
+        
+        <div class="pf-mobile-carousel-track" data-carousel-track>
+          {% if product.media.size > 0 %}
+            {% for media in product.media %}
+              {%- assign image_color = '' -%}
+              {%- assign alt_lower = media.alt | downcase -%}
+              {%- for option in product.options_with_values -%}
+                {%- if option.name == 'Color' or option.name == 'Colour' -%}
+                  {%- for color_value in option.values -%}
+                    {%- assign color_lower = color_value | downcase -%}
+                    {%- if alt_lower contains color_lower -%}
+                      {%- assign image_color = color_value -%}
+                      {%- break -%}
+                    {%- endif -%}
+                  {%- endfor -%}
+                {%- endif -%}
+              {%- endfor -%}
+              {%- comment -%} Hide slide if it has a color that doesn't match current {%- endcomment -%}
+              {%- assign slide_hidden = false -%}
+              {%- assign image_color_lower = image_color | downcase -%}
+              {%- if image_color_lower != '' and image_color_lower != current_color_mobile -%}
+                {%- assign slide_hidden = true -%}
+              {%- endif -%}
+              <div class="pf-mobile-slide{% if slide_hidden %} color-filtered{% endif %}" data-slide-index="{{ forloop.index0 }}" data-slide-color="{{ image_color | downcase }}"{% if slide_hidden %} style="display: none;"{% endif %}>
+                {% if media.media_type == 'video' %}
+                  {{ media | video_tag: class: 'pf-mobile-media', image_size: '800x', autoplay: true, loop: true, muted: true, controls: false }}
+                {% elsif media.media_type == 'external_video' %}
+                  <div style="position: relative; padding-bottom: 100%; height: 0;">
+                    {% if media.host == 'youtube' %}
+                      <iframe src="https://www.youtube.com/embed/{{ media.external_id }}?autoplay=1&loop=1&mute=1&controls=0&playlist={{ media.external_id }}&playsinline=1" frameborder="0" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe>
+                    {% elsif media.host == 'vimeo' %}
+                      <iframe src="https://player.vimeo.com/video/{{ media.external_id }}?autoplay=1&loop=1&muted=1&controls=0&background=1" frameborder="0" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe>
+                    {% endif %}
+                  </div>
+                {% else %}
+                  <img 
+                    src="{{ media | image_url: width: 800 }}"
+                    alt="{{ media.alt | default: product.title | escape }}"
+                    class="pf-mobile-media"
+                    loading="{% if forloop.index <= 2 %}eager{% else %}lazy{% endif %}"
+                    data-fullscreen-trigger
+                  >
+                {% endif %}
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="pf-mobile-slide">
+              <div class="pf-mobile-placeholder">{{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}</div>
+            </div>
+          {% endif %}
+        </div>
+        
+        <!-- Pagination Dots (Mobile) -->
+        {% if pagination_block.settings.show_pagination and product.media.size > 1 %}
+          {%- comment -%} Get current color for initial dot visibility {%- endcomment -%}
+          {%- assign current_color = '' -%}
+          {%- for option in product.options_with_values -%}
+            {%- if option.name == 'Color' or option.name == 'Colour' -%}
+              {%- assign current_color = option.selected_value | downcase -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+          
+          {%- assign first_visible_dot_found = false -%}
+          <div class="pf-mobile-pagination" data-mobile-pagination>
+            {% for media in product.media %}
+              {%- assign dot_color = '' -%}
+              {%- assign alt_lower = media.alt | downcase -%}
+              {%- for option in product.options_with_values -%}
+                {%- if option.name == 'Color' or option.name == 'Colour' -%}
+                  {%- for color_value in option.values -%}
+                    {%- assign color_lower = color_value | downcase -%}
+                    {%- if alt_lower contains color_lower -%}
+                      {%- assign dot_color = color_lower -%}
+                      {%- break -%}
+                    {%- endif -%}
+                  {%- endfor -%}
+                {%- endif -%}
+              {%- endfor -%}
+              {%- comment -%} Show dot if it has no color OR matches current color {%- endcomment -%}
+              {%- assign dot_hidden = false -%}
+              {%- if dot_color != '' and dot_color != current_color -%}
+                {%- assign dot_hidden = true -%}
+              {%- endif -%}
+              {%- assign is_active = false -%}
+              {%- if dot_hidden == false and first_visible_dot_found == false -%}
+                {%- assign is_active = true -%}
+                {%- assign first_visible_dot_found = true -%}
+              {%- endif -%}
+              <div class="pf-mobile-pagination-dot{% if is_active %} active{% endif %}{% if dot_hidden %} hidden{% endif %}" data-mobile-pagination-dot="{{ forloop.index0 }}"></div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+      
+      <!-- Mobile Product Links Section -->
+      <div class="pf-mobile-links-section">
+        <!-- Product Details Link -->
+        {% if product.description != blank %}
+          <button type="button" class="pf-mobile-link" data-mobile-details-trigger>
+            <{{ section.settings.link_tag | default: 'span' }} class="pf-mobile-link-text">{{ section.settings.details_link_text | default: 'Product Details' }}</{{ section.settings.link_tag | default: 'span' }}>
+            <svg class="pf-mobile-link-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9,6 15,12 9,18"></polyline>
+            </svg>
+          </button>
+        {% endif %}
+        
+        <!-- Size Chart Link -->
+        {% if section.settings.show_size_chart %}
+          {% assign has_size_option = false %}
+          {% for option in product.options_with_values %}
+            {% if option.name == 'Size' %}
+              {% assign has_size_option = true %}
+              {% break %}
+            {% endif %}
+          {% endfor %}
+          {% if has_size_option %}
+            <button type="button" class="pf-mobile-link" data-drawer-trigger>
+              <{{ section.settings.link_tag | default: 'span' }} class="pf-mobile-link-text">{{ section.settings.size_chart_drawer_title | default: 'Size Chart' }}</{{ section.settings.link_tag | default: 'span' }}>
+              <svg class="pf-mobile-link-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9,6 15,12 9,18"></polyline>
+              </svg>
+            </button>
+          {% endif %}
+        {% endif %}
+        
+        <!-- Custom Link Tabs -->
+        {% for block in section.blocks %}
+          {% if block.type == 'link_tab' %}
+            {% if block.settings.custom_content != blank %}
+              <button type="button" class="pf-mobile-link" data-mobile-custom-tab-trigger="{{ block.id }}">
+                <{{ section.settings.link_tag | default: 'span' }} class="pf-mobile-link-text">{{ block.settings.link_text }}</{{ section.settings.link_tag | default: 'span' }}>
+                <svg class="pf-mobile-link-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="9,6 15,12 9,18"></polyline>
+                </svg>
+              </button>
+            {% elsif block.settings.link_url != blank %}
+              <a href="{{ block.settings.link_url }}" class="pf-mobile-link">
+                <{{ section.settings.link_tag | default: 'span' }} class="pf-mobile-link-text">{{ block.settings.link_text }}</{{ section.settings.link_tag | default: 'span' }}>
+                <svg class="pf-mobile-link-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="9,6 15,12 9,18"></polyline>
+                </svg>
+              </a>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      </div>
+      
+      <!-- Mobile Shop the Look Accordion -->
+      {% for block in section.blocks %}
+        {% if block.type == 'shop_the_look' %}
+          <div class="pf-mobile-shop-look-section">
+            <div class="pf-shop-look-accordion{% if block.settings.start_expanded %} is-open{% endif %}" data-shop-look-accordion="{{ block.id }}" {{ block.shopify_attributes }}>
+              <style>
+                [data-shop-look-accordion="{{ block.id }}"] .pf-shop-look-item-title {
+                  font-size: {{ block.settings.title_font_size | default: 12 }}px;
+                  color: {{ block.settings.title_color | default: '#000000' }};
+                  font-family: var(--font-{{ block.settings.title_tag | default: 'p' }}--family);
+                  font-weight: var(--font-{{ block.settings.title_tag | default: 'p' }}--weight);
+                  font-style: var(--font-{{ block.settings.title_tag | default: 'p' }}--style);
+                }
+                [data-shop-look-accordion="{{ block.id }}"] .pf-shop-look-item-price {
+                  font-size: {{ block.settings.price_font_size | default: 12 }}px;
+                  color: {{ block.settings.price_color | default: '#000000' }};
+                  font-family: var(--font-{{ block.settings.price_tag | default: 'p' }}--family);
+                  font-weight: var(--font-{{ block.settings.price_tag | default: 'p' }}--weight);
+                  font-style: var(--font-{{ block.settings.price_tag | default: 'p' }}--style);
+                }
+              </style>
+              <button type="button" class="pf-mobile-link pf-mobile-shop-look-trigger" data-shop-look-trigger="{{ block.id }}">
+                <{{ section.settings.link_tag | default: 'span' }} class="pf-mobile-link-text">{{ block.settings.tab_title | default: 'Shop the Look' }}</{{ section.settings.link_tag | default: 'span' }}>
+                <svg class="pf-mobile-link-arrow pf-mobile-shop-look-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="9,6 15,12 9,18"></polyline>
+                </svg>
+              </button>
+              <div class="pf-shop-look-content" data-shop-look-content="{{ block.id }}">
+                <div class="pf-shop-look-grid" style="gap: {{ block.settings.grid_gap | default: 16 }}px; --shop-look-columns: 2;">
+                  {% if block.settings.product_source == 'collection' and block.settings.collection != blank %}
+                    {% assign shop_look_collection = block.settings.collection %}
+                    {% assign product_limit = block.settings.product_count | default: 4 %}
+                    {% assign shown_count = 0 %}
+                    {% for item in shop_look_collection.products %}
+                      {% if item.id == product.id %}{% continue %}{% endif %}
+                      {% if shown_count >= product_limit %}{% break %}{% endif %}
+                      <a href="{{ item.url }}" class="pf-shop-look-item">
+                        {% if item.featured_image %}
+                          <img class="pf-shop-look-item-image" src="{{ item.featured_image | image_url: width: 400 }}" alt="{{ item.featured_image.alt | default: item.title | escape }}" loading="lazy">
+                        {% endif %}
+                        <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ item.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                        <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ item.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                      </a>
+                      {% assign shown_count = shown_count | plus: 1 %}
+                    {% endfor %}
+                  {% elsif block.settings.product_source == 'recommendations' %}
+                    {% assign product_limit = block.settings.product_count | default: 4 %}
+                    <div data-shop-look-recommendations="{{ product.id }}" data-current-product="{{ product.id }}" data-limit="{{ product_limit }}" data-title-tag="{{ block.settings.title_tag | default: 'p' }}" data-price-tag="{{ block.settings.price_tag | default: 'p' }}">
+                      <p style="font-size: 12px; color: #999; grid-column: 1 / -1;">Loading recommendations...</p>
+                    </div>
+                  {% else %}
+                    {% assign product_limit = block.settings.product_count | default: 4 %}
+                    {% assign manual_shown = 0 %}
+                    {% if block.settings.product_1 != blank and block.settings.product_1.id != product.id and manual_shown < product_limit %}
+                      {% assign manual_product = block.settings.product_1 %}
+                      <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                        {% if manual_product.featured_image %}<img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">{% endif %}
+                        <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                        <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                      </a>
+                      {% assign manual_shown = manual_shown | plus: 1 %}
+                    {% endif %}
+                    {% if block.settings.product_2 != blank and block.settings.product_2.id != product.id and manual_shown < product_limit %}
+                      {% assign manual_product = block.settings.product_2 %}
+                      <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                        {% if manual_product.featured_image %}<img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">{% endif %}
+                        <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                        <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                      </a>
+                      {% assign manual_shown = manual_shown | plus: 1 %}
+                    {% endif %}
+                    {% if block.settings.product_3 != blank and block.settings.product_3.id != product.id and manual_shown < product_limit %}
+                      {% assign manual_product = block.settings.product_3 %}
+                      <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                        {% if manual_product.featured_image %}<img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">{% endif %}
+                        <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                        <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                      </a>
+                      {% assign manual_shown = manual_shown | plus: 1 %}
+                    {% endif %}
+                    {% if block.settings.product_4 != blank and block.settings.product_4.id != product.id and manual_shown < product_limit %}
+                      {% assign manual_product = block.settings.product_4 %}
+                      <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                        {% if manual_product.featured_image %}<img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">{% endif %}
+                        <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                        <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                      </a>
+                      {% assign manual_shown = manual_shown | plus: 1 %}
+                    {% endif %}
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+      
+      <!-- Mobile App Blocks (Reviews, etc.) -->
+      {% for block in section.blocks %}
+        {% if block.type == '@app' %}
+          <div class="pf-mobile-app-block" {{ block.shopify_attributes }}>
+            {% render block %}
+          </div>
+        {% endif %}
+      {% endfor %}
+      
+      <!-- Mobile Product Details Drawer -->
+      {% if product.description != blank %}
+        <div class="pf-mobile-details-drawer" data-mobile-details-drawer>
+          <div class="pf-mobile-details-overlay" data-mobile-details-close></div>
+          <div class="pf-mobile-details-content">
+            <div class="pf-mobile-details-header">
+              <{{ section.settings.details_title_tag | default: 'h3' }} class="pf-mobile-details-title">{{ section.settings.details_title_text | default: 'Product Details' }}</{{ section.settings.details_title_tag | default: 'h3' }}>
+              <button type="button" class="pf-mobile-details-close" data-mobile-details-close>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="pf-mobile-details-body">
+              {{ product.description }}
+            </div>
+          </div>
+        </div>
+      {% endif %}
+      
+      <!-- Mobile Custom Tab Drawers -->
+      {% for block in section.blocks %}
+        {% if block.type == 'link_tab' and block.settings.custom_content != blank %}
+          <div class="pf-mobile-details-drawer" data-mobile-custom-tab-drawer="{{ block.id }}">
+            <div class="pf-mobile-details-overlay" data-mobile-custom-tab-close="{{ block.id }}"></div>
+            <div class="pf-mobile-details-content">
+              <div class="pf-mobile-details-header">
+                <{{ section.settings.details_title_tag | default: 'h3' }} class="pf-mobile-details-title">{{ block.settings.link_text }}</{{ section.settings.details_title_tag | default: 'h3' }}>
+                <button type="button" class="pf-mobile-details-close" data-mobile-custom-tab-close="{{ block.id }}">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+              <div class="pf-mobile-details-body">
+                {{ block.settings.custom_content }}
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+      
+      <!-- Floating ATC Bar -->
+      <div class="pf-floating-atc" data-floating-atc>
+        <!-- Badges Row: NEW on left, SALE on right -->
+        {% if new_badge_block and product.tags contains 'new-in' or current_variant.compare_at_price > current_variant.price %}
+          <div class="pf-floating-badges-row">
+            {% if new_badge_block and product.tags contains 'new-in' %}
+              <div class="pf-floating-new-badge">{{ new_badge_block.settings.new_badge_text | default: 'NEW IN' }}</div>
+            {% else %}
+              <div></div>
+            {% endif %}
+            {% if sale_badge_block and current_variant.compare_at_price > current_variant.price %}
+              <div class="pf-floating-sale-badge" data-floating-sale-badge>
+                {% if sale_badge_block.settings.sale_badge_display == 'percentage' %}
+                  {% assign discount_amount = current_variant.compare_at_price | minus: current_variant.price %}
+                  {% assign discount_percent = discount_amount | times: 100.0 | divided_by: current_variant.compare_at_price | round %}
+                  {% assign percentage_text = sale_badge_block.settings.sale_badge_percentage_format | default: '-{percent}%' | replace: '{percent}', discount_percent %}
+                  {{ percentage_text }}
+                {% else %}
+                  {{ sale_badge_block.settings.sale_badge_text | default: 'SALE' }}
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+        
+        <div class="pf-floating-atc-header">
+          <{{ section.settings.title_tag | default: 'h1' }} class="pf-floating-atc-title">{{ product.title }}</{{ section.settings.title_tag | default: 'h1' }}>
+          <div class="pf-floating-price-wrapper">
+            {% if current_variant.compare_at_price > current_variant.price %}
+              <{{ section.settings.compare_price_tag | default: 'span' }} class="pf-floating-compare-price" data-floating-compare-price>{{ current_variant.compare_at_price | money }}</{{ section.settings.compare_price_tag | default: 'span' }}>
+            {% endif %}
+            <{{ section.settings.price_tag | default: 'span' }} class="pf-floating-atc-header-price" data-floating-header-price>{{ current_variant.price | money }}</{{ section.settings.price_tag | default: 'span' }}>
+          </div>
+        </div>
+        
+        <!-- Options Row: Color + Size Selector Buttons (Half/Half) -->
+        <div class="pf-floating-options-row">
+          <!-- Color Selector Button -->
+          {% for option in product.options_with_values %}
+            {% if option.name == 'Color' or option.name == 'Colour' %}
+              <button type="button" class="pf-floating-option-btn" data-floating-color-trigger>
+                <span class="pf-floating-option-text" data-floating-color-text>{{ option.selected_value }}</span>
+                <svg class="pf-floating-option-arrow" width="10" height="6" viewBox="0 0 10 6" fill="none">
+                  <path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            {% endif %}
+          {% endfor %}
+          
+          <!-- Size Selector Button -->
+          {% for option in product.options_with_values %}
+            {% if option.name == 'Size' %}
+              <button type="button" class="pf-floating-option-btn" data-floating-size-trigger>
+                <span class="pf-floating-option-text" data-floating-size-text>Select Size</span>
+                <svg class="pf-floating-option-arrow" width="10" height="6" viewBox="0 0 10 6" fill="none">
+                  <path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            {% endif %}
+          {% endfor %}
+        </div>
+        
+        <!-- Button Row -->
+        <div class="pf-floating-btn-row{% if dynamic_checkout_block %} has-dynamic-checkout{% endif %}">
+          <button type="button" class="pf-floating-atc-btn" data-floating-atc-btn {% unless current_variant.available %}disabled{% endunless %}>
+            <span class="pf-floating-atc-text" data-floating-atc-text>
+              {%- assign has_size = false -%}
+              {%- for option in product.options_with_values -%}
+                {%- if option.name == 'Size' -%}{%- assign has_size = true -%}{%- break -%}{%- endif -%}
+              {%- endfor -%}
+              {% if current_variant.available %}
+                {% if has_size %}ADD TO CART{% else %}ADD TO CART{% endif %}
+              {% else %}
+                Sold Out
+              {% endif %}
+            </span>
+          </button>
+          {% if dynamic_checkout_block %}
+            <div class="pf-floating-dynamic-checkout" data-floating-dynamic-checkout>
+              {% if dynamic_checkout_block.settings.buy_now_mode %}
+                <button type="button" class="pf-floating-buy-now-btn" data-floating-buy-now {% unless current_variant.available %}disabled{% endunless %}>
+                  {{ dynamic_checkout_block.settings.buy_now_text | default: 'BUY IT NOW' }}
+                </button>
+              {% else %}
+                {{ form | payment_button }}
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+      
+      <!-- Size Drawer (Mobile) -->
+      {% for option in product.options_with_values %}
+        {% if option.name == 'Size' %}
+          <div class="pf-size-drawer" data-size-drawer>
+            <div class="pf-size-drawer-overlay" data-size-drawer-close></div>
+            <div class="pf-size-drawer-content">
+              <div class="pf-size-drawer-header">
+                <{{ section.settings.form_label_tag | default: 'h3' }} class="pf-size-drawer-title">
+                  {{ section.settings.size_drawer_title | default: 'Select Size' }}
+                </{{ section.settings.form_label_tag | default: 'h3' }}>
+                <button type="button" class="pf-size-drawer-close" data-size-drawer-close aria-label="Close">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+              <div class="pf-size-drawer-grid" data-size-drawer-grid>
+                {% for value in option.values %}
+                  {%- assign selected_color = nil -%}
+                  {%- for opt in product.options_with_values -%}
+                    {%- if opt.name == 'Color' or opt.name == 'Colour' -%}
+                      {%- assign selected_color = opt.selected_value -%}
+                      {%- break -%}
+                    {%- endif -%}
+                  {%- endfor -%}
+                  {%- assign size_available = false -%}
+                  {%- for variant in product.variants -%}
+                    {%- if variant.available -%}
+                      {%- assign has_size = false -%}
+                      {%- assign has_color = false -%}
+                      {%- for opt in variant.options -%}
+                        {%- if opt == value -%}{%- assign has_size = true -%}{%- endif -%}
+                        {%- if selected_color and opt == selected_color -%}{%- assign has_color = true -%}{%- elsif selected_color == nil -%}{%- assign has_color = true -%}{%- endif -%}
+                      {%- endfor -%}
+                      {%- if has_size and has_color -%}{%- assign size_available = true -%}{%- break -%}{%- endif -%}
+                    {%- endif -%}
+                  {%- endfor -%}
+                  <button 
+                    type="button" 
+                    class="pf-size-drawer-option{% unless size_available %} sold-out{% endunless %}"
+                    data-size-drawer-value="{{ value }}"
+                    data-size-available="{{ size_available }}"
+                    {% unless size_available %}disabled{% endunless %}
+                  >
+                    {{ value }}
+                  </button>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+      
+      <!-- Color Drawer (Mobile) -->
+      {% for option in product.options_with_values %}
+        {% if option.name == 'Color' or option.name == 'Colour' %}
+          <div class="pf-color-drawer" data-color-drawer>
+            <div class="pf-color-drawer-overlay" data-color-drawer-close></div>
+            <div class="pf-color-drawer-content">
+              <div class="pf-color-drawer-header">
+                <{{ section.settings.form_label_tag | default: 'h3' }} class="pf-color-drawer-title">
+                  {{ section.settings.color_drawer_title | default: 'Select Color' }}
+                </{{ section.settings.form_label_tag | default: 'h3' }}>
+                <button type="button" class="pf-color-drawer-close" data-color-drawer-close aria-label="Close">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+              <div class="pf-color-drawer-grid" data-color-drawer-grid>
+                {% for value in option.values %}
+                  {% assign swatch_color = value.swatch.color | default: '#cccccc' %}
+                  {% if value.swatch.color == blank %}
+                    {% assign color_name = value | downcase | strip %}
+                    {% case color_name %}
+                      {% when 'black' %}{% assign swatch_color = '#000000' %}
+                      {% when 'white' %}{% assign swatch_color = '#FFFFFF' %}
+                      {% when 'navy' %}{% assign swatch_color = '#000080' %}
+                      {% when 'grey', 'gray' %}{% assign swatch_color = '#808080' %}
+                      {% when 'red' %}{% assign swatch_color = '#FF0000' %}
+                      {% when 'blue' %}{% assign swatch_color = '#0000FF' %}
+                      {% when 'green' %}{% assign swatch_color = '#008000' %}
+                      {% when 'brown' %}{% assign swatch_color = '#8B4513' %}
+                      {% when 'beige' %}{% assign swatch_color = '#E8D5B7' %}
+                      {% when 'pink' %}{% assign swatch_color = '#FFC0CB' %}
+                      {% when 'orange' %}{% assign swatch_color = '#FFA500' %}
+                      {% when 'yellow' %}{% assign swatch_color = '#FFFF00' %}
+                      {% when 'purple' %}{% assign swatch_color = '#800080' %}
+                    {% endcase %}
+                  {% endif %}
+                  <button 
+                    type="button" 
+                    class="pf-color-drawer-option{% if value == option.selected_value %} active{% endif %}"
+                    data-color-drawer-value="{{ value }}"
+                    style="--swatch-color: {{ swatch_color }};"
+                  >
+                    <span class="pf-color-drawer-swatch" style="background-color: {{ swatch_color }};"></span>
+                    <span class="pf-color-drawer-name">{{ value }}</span>
+                  </button>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- RIGHT SIDE: Product Info (Desktop Only) -->
+    <div class="pf-info-side collapsed" id="product-info-{{ section.id }}" role="region" aria-label="Product information">
+      <!-- Mobile Bottom Sheet Handle -->
+      <div class="pf-sheet-handle" role="button" tabindex="0" aria-expanded="false" aria-label="Expand product details"></div>
+      
+      <div class="pf-info-container">
+        
+        <!-- PEEK CONTENT: Title + Price (visible when collapsed on mobile) -->
+        <div class="pf-peek-content">
+          {% if new_badge_block %}
+          <!-- NEW IN Badge -->
+          {% if product.tags contains 'new-in' %}
+            <{{ new_badge_block.settings.new_badge_tag | default: 'span' }} class="pf-new-badge">
+              {{ new_badge_block.settings.new_badge_text | default: 'NEW IN' }}
+            </{{ new_badge_block.settings.new_badge_tag | default: 'span' }}>
+          {% endif %}
+          {% endif %}
+          
+          <!-- Product Title -->
+          <{{ section.settings.title_tag | default: 'h1' }} class="pf-title">{{ product.title }}</{{ section.settings.title_tag | default: 'h1' }}>
+
+          <!-- Mobile: Price + Color Swatches Row (collapsed state only) -->
+          <div class="pf-mobile-price-color-row">
+            <!-- Price (left side) -->
+            <div class="pf-price-wrapper">
+              {% if current_variant.compare_at_price > current_variant.price %}
+                <{{ section.settings.compare_price_tag | default: 'span' }} class="pf-compare-price">
+                  {{ current_variant.compare_at_price | money }}
+                </{{ section.settings.compare_price_tag | default: 'span' }}>
+              {% endif %}
+              
+              <{{ section.settings.price_tag | default: 'span' }} class="pf-price">
+                {{ current_variant.price | money }}
+              </{{ section.settings.price_tag | default: 'span' }}>
+              
+              {% if sale_badge_block %}
+              {% if current_variant.compare_at_price > current_variant.price %}
+                <{{ sale_badge_block.settings.sale_badge_tag | default: 'span' }} class="pf-sale-badge">
+                  {% if sale_badge_block.settings.sale_badge_display == 'percentage' %}
+                    {% assign discount_amount = current_variant.compare_at_price | minus: current_variant.price %}
+                    {% assign discount_percent = discount_amount | times: 100.0 | divided_by: current_variant.compare_at_price | round %}
+                    {% assign percentage_text = sale_badge_block.settings.sale_badge_percentage_format | default: '-{percent}%' | replace: '{percent}', discount_percent %}
+                    {{ percentage_text }}
+                  {% else %}
+                    {{ sale_badge_block.settings.sale_badge_text | default: 'SALE' }}
+                  {% endif %}
+                </{{ sale_badge_block.settings.sale_badge_tag | default: 'span' }}>
+              {% endif %}
+              {% endif %}
+            </div>
+            
+            <!-- Color Swatches (right side) -->
+            {% if product.options_with_values.size > 0 %}
+              {% for option in product.options_with_values %}
+                {% if option.name == 'Color' or option.name == 'Colour' %}
+                  <div class="pf-mobile-color-swatches-wrapper" data-mobile-swatches-wrapper>
+                    <div class="pf-mobile-color-swatches" data-mobile-swatches>
+                      {% for value in option.values %}
+                        {% assign swatch_value = '' %}
+                        
+                        {% comment %} Priority 1: Use Shopify's native swatch color if available {% endcomment %}
+                        {% if value.swatch.color != blank %}
+                          {% assign swatch_value = value.swatch.color %}
+                        {% else %}
+                          {% comment %} Priority 2: Fallback to automatic color name mapping {% endcomment %}
+                          {% assign color_name = value | downcase | strip %}
+                          {% case color_name %}
+                            {% when 'black', 'jet black', 'coal', 'onyx', 'ebony', 'washed black', 'faded black', 'vintage black' %}
+                              {% assign swatch_value = '#000000' %}
+                            {% when 'off black', 'charcoal black', 'midnight' %}
+                              {% assign swatch_value = '#1a1a1a' %}
+                            {% when 'white', 'pure white', 'bright white' %}
+                              {% assign swatch_value = '#FFFFFF' %}
+                            {% when 'off white', 'cream', 'ivory', 'eggshell', 'pearl', 'ecru' %}
+                              {% assign swatch_value = '#F8F8F0' %}
+                            {% when 'snow white', 'ghost white' %}
+                              {% assign swatch_value = '#F8F8FF' %}
+                            {% when 'grey', 'gray', 'heather grey', 'heather gray' %}
+                              {% assign swatch_value = '#808080' %}
+                            {% when 'light grey', 'light gray', 'silver', 'ash', 'platinum' %}
+                              {% assign swatch_value = '#C0C0C0' %}
+                            {% when 'dark grey', 'dark gray', 'charcoal', 'graphite', 'slate' %}
+                              {% assign swatch_value = '#4A4A4A' %}
+                            {% when 'medium grey', 'medium gray', 'stone' %}
+                              {% assign swatch_value = '#6B6B6B' %}
+                            {% when 'brown', 'chocolate', 'coffee' %}
+                              {% assign swatch_value = '#8B4513' %}
+                            {% when 'light brown', 'tan', 'sand', 'camel', 'khaki' %}
+                              {% assign swatch_value = '#C19A6B' %}
+                            {% when 'dark brown', 'espresso', 'mahogany' %}
+                              {% assign swatch_value = '#654321' %}
+                            {% when 'beige', 'natural', 'nude', 'taupe', 'biscuit' %}
+                              {% assign swatch_value = '#E8D5B7' %}
+                            {% when 'rust', 'copper', 'burnt orange' %}
+                              {% assign swatch_value = '#B7410E' %}
+                            {% when 'blue', 'royal blue', 'cobalt' %}
+                              {% assign swatch_value = '#0000FF' %}
+                            {% when 'light blue', 'baby blue', 'sky blue', 'powder blue' %}
+                              {% assign swatch_value = '#87CEEB' %}
+                            {% when 'medium blue', 'ocean blue' %}
+                              {% assign swatch_value = '#0080FF' %}
+                            {% when 'dark blue', 'midnight blue', 'deep blue' %}
+                              {% assign swatch_value = '#00008B' %}
+                            {% when 'navy', 'navy blue', 'naval' %}
+                              {% assign swatch_value = '#000080' %}
+                            {% when 'teal', 'turquoise', 'aqua' %}
+                              {% assign swatch_value = '#008080' %}
+                            {% when 'denim', 'jean blue', 'chambray' %}
+                              {% assign swatch_value = '#1560BD' %}
+                            {% when 'light wash', 'bleach wash', 'stone wash' %}
+                              {% assign swatch_value = '#B0C4DE' %}
+                            {% when 'mid wash', 'medium wash', 'classic wash' %}
+                              {% assign swatch_value = '#6495ED' %}
+                            {% when 'dark wash', 'indigo', 'deep wash' %}
+                              {% assign swatch_value = '#1E3A5F' %}
+                            {% when 'green', 'grass green', 'kelly green' %}
+                              {% assign swatch_value = '#00FF00' %}
+                            {% when 'light green', 'mint', 'lime', 'sage' %}
+                              {% assign swatch_value = '#90EE90' %}
+                            {% when 'dark green', 'forest green', 'hunter green' %}
+                              {% assign swatch_value = '#006400' %}
+                            {% when 'olive', 'army green', 'military green' %}
+                              {% assign swatch_value = '#556B2F' %}
+                            {% when 'emerald' %}
+                              {% assign swatch_value = '#50C878' %}
+                            {% when 'red', 'cherry red', 'fire red' %}
+                              {% assign swatch_value = '#FF0000' %}
+                            {% when 'light red', 'coral', 'salmon' %}
+                              {% assign swatch_value = '#FA8072' %}
+                            {% when 'dark red', 'crimson', 'burgundy', 'wine', 'maroon' %}
+                              {% assign swatch_value = '#8B0000' %}
+                            {% when 'pink', 'hot pink', 'rose' %}
+                              {% assign swatch_value = '#FFC0CB' %}
+                            {% when 'light pink', 'blush', 'baby pink' %}
+                              {% assign swatch_value = '#FFB6C1' %}
+                            {% when 'magenta', 'fuchsia' %}
+                              {% assign swatch_value = '#FF00FF' %}
+                            {% when 'orange', 'tangerine' %}
+                              {% assign swatch_value = '#FFA500' %}
+                            {% when 'yellow', 'bright yellow', 'lemon' %}
+                              {% assign swatch_value = '#FFFF00' %}
+                            {% when 'gold', 'mustard', 'ochre' %}
+                              {% assign swatch_value = '#FFD700' %}
+                            {% when 'peach', 'apricot' %}
+                              {% assign swatch_value = '#FFE5B4' %}
+                            {% when 'purple', 'violet' %}
+                              {% assign swatch_value = '#800080' %}
+                            {% when 'light purple', 'lavender', 'lilac', 'mauve' %}
+                              {% assign swatch_value = '#E6E6FA' %}
+                            {% when 'dark purple', 'plum', 'eggplant' %}
+                              {% assign swatch_value = '#4B0082' %}
+                            {% when 'multi', 'multicolor', 'rainbow', 'print', 'pattern' %}
+                              {% assign swatch_value = 'linear-gradient(90deg, #FF0000 0%, #FF7F00 16%, #FFFF00 32%, #00FF00 48%, #0000FF 64%, #4B0082 80%, #9400D3 100%)' %}
+                            {% else %}
+                              {% assign swatch_value = '#CCCCCC' %}
+                          {% endcase %}
+                        {% endif %}
+                        
+                        <button
+                          type="button"
+                          class="pf-color-swatch {% if value == option.selected_value %}selected{% endif %}"
+                          style="{% if swatch_value contains 'linear-gradient' %}background: {{ swatch_value }};{% else %}background-color: {{ swatch_value }};{% endif %}"
+                          data-color="{{ value }}"
+                          data-option-index="{{ option.position }}"
+                          data-mobile-color-swatch
+                          role="radio"
+                          aria-label="Select {{ value }} color"
+                          aria-checked="{% if value == option.selected_value %}true{% else %}false{% endif %}"
+                          tabindex="{% if value == option.selected_value %}0{% else %}-1{% endif %}"
+                        >
+                        </button>
+                      {% endfor %}
+                    </div>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+          </div>
+          
+          <!-- Mobile Add to Bag Button (collapsed state) -->
+          {% assign all_sold_out = true %}
+          {% for variant in product.variants %}
+            {% if variant.available %}
+              {% assign all_sold_out = false %}
+              {% break %}
+            {% endif %}
+          {% endfor %}
+          
+          {%- assign has_size_variant = false -%}
+          {%- for option in product.options_with_values -%}
+            {%- if option.name == 'Size' -%}
+              {%- assign has_size_variant = true -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+          
+          <button type="button" class="pf-mobile-atc-button" data-mobile-atc-button {% if all_sold_out %}disabled{% endif %}>
+            <{{ section.settings.button_text_tag | default: 'span' }} class="pf-mobile-atc-text" data-mobile-atc-text>
+              {% if all_sold_out %}
+                Sold Out
+              {% elsif has_size_variant %}
+                Select Size
+              {% else %}
+                ADD TO CART
+              {% endif %}
+            </{{ section.settings.button_text_tag | default: 'span' }}>
+          </button>
+        </div>
+        
+        <!-- FULL CONTENT: Complete form (visible when expanded) -->
+        <div class="pf-full-content">
+          {% if new_badge_block %}
+        <!-- NEW IN Badge -->
+        {% if product.tags contains 'new-in' %}
+          <{{ new_badge_block.settings.new_badge_tag | default: 'span' }} class="pf-new-badge">
+            {{ new_badge_block.settings.new_badge_text | default: 'NEW IN' }}
+          </{{ new_badge_block.settings.new_badge_tag | default: 'span' }}>
+        {% endif %}
+        {% endif %}
+        
+        <!-- Product Title -->
+        <{{ section.settings.title_tag | default: 'h1' }} class="pf-title">{{ product.title }}</{{ section.settings.title_tag | default: 'h1' }}>
+
+        <!-- Price -->
+        <div class="pf-price-wrapper">
+          <!-- Compare at Price (if higher than current price) -->
+          {% if current_variant.compare_at_price > current_variant.price %}
+            <{{ section.settings.compare_price_tag | default: 'span' }} class="pf-compare-price">
+              {{ current_variant.compare_at_price | money }}
+            </{{ section.settings.compare_price_tag | default: 'span' }}>
+          {% endif %}
+          
+          <!-- Current Price -->
+          <{{ section.settings.price_tag | default: 'span' }} class="pf-price">
+            {{ current_variant.price | money }}
+          </{{ section.settings.price_tag | default: 'span' }}>
+          
+          {% if sale_badge_block %}
+          <!-- Sale Badge (if on sale) -->
+          {% if current_variant.compare_at_price > current_variant.price %}
+            <{{ sale_badge_block.settings.sale_badge_tag | default: 'span' }} class="pf-sale-badge">
+              {% if sale_badge_block.settings.sale_badge_display == 'percentage' %}
+                {% assign discount_amount = current_variant.compare_at_price | minus: current_variant.price %}
+                {% assign discount_percent = discount_amount | times: 100.0 | divided_by: current_variant.compare_at_price | round %}
+                {% assign percentage_text = sale_badge_block.settings.sale_badge_percentage_format | default: '-{percent}%' | replace: '{percent}', discount_percent %}
+                {{ percentage_text }}
+              {% else %}
+                {{ sale_badge_block.settings.sale_badge_text | default: 'SALE' }}
+              {% endif %}
+            </{{ sale_badge_block.settings.sale_badge_tag | default: 'span' }}>
+          {% endif %}
+          {% endif %}
+        </div>
+
+        <!-- Product Form -->
+        {% form 'product', product, id: 'ProductForm' %}
+          <input type="hidden" name="id" value="{{ current_variant.id }}">
+
+          <!-- Color Selector -->
+          {% if product.options_with_values.size > 0 %}
+            {% for option in product.options_with_values %}
+              {% if option.name == 'Color' or option.name == 'Colour' %}
+                <div class="pf-color-section" role="group" aria-labelledby="color-label-{{ section.id }}">
+                  <div class="pf-color-label-wrapper">
+                    <{{ section.settings.form_label_tag | default: 'h3' }} class="pf-color-label" id="color-label-{{ section.id }}">
+                      Color
+                    </{{ section.settings.form_label_tag | default: 'h3' }}>
+                    <{{ section.settings.form_option_tag | default: 'h5' }} class="pf-color-name" data-color-name aria-live="polite">{{ option.selected_value }}</{{ section.settings.form_option_tag | default: 'h5' }}>
+                  </div>
+                  <div class="pf-color-swatches" role="radiogroup" aria-labelledby="color-label-{{ section.id }}">
+                    {% for value in option.values %}
+                      {% assign swatch_value = '' %}
+                      
+                      {% comment %} Priority 1: Use Shopify's native swatch color if available {% endcomment %}
+                      {% if value.swatch.color != blank %}
+                        {% assign swatch_value = value.swatch.color %}
+                      {% else %}
+                        {% comment %} Priority 2: Fallback to automatic color name mapping {% endcomment %}
+                        {% assign color_name = value | downcase | strip %}
+                        {% case color_name %}
+                          {% when 'black', 'jet black', 'coal', 'onyx', 'ebony', 'washed black', 'faded black', 'vintage black' %}
+                            {% assign swatch_value = '#000000' %}
+                          {% when 'off black', 'charcoal black', 'midnight' %}
+                            {% assign swatch_value = '#1a1a1a' %}
+                          {% when 'white', 'pure white', 'bright white' %}
+                            {% assign swatch_value = '#FFFFFF' %}
+                          {% when 'off white', 'cream', 'ivory', 'eggshell', 'pearl', 'ecru' %}
+                            {% assign swatch_value = '#F8F8F0' %}
+                          {% when 'snow white', 'ghost white' %}
+                            {% assign swatch_value = '#F8F8FF' %}
+                          {% when 'grey', 'gray', 'heather grey', 'heather gray' %}
+                            {% assign swatch_value = '#808080' %}
+                          {% when 'light grey', 'light gray', 'silver', 'ash', 'platinum' %}
+                            {% assign swatch_value = '#C0C0C0' %}
+                          {% when 'dark grey', 'dark gray', 'charcoal', 'graphite', 'slate' %}
+                            {% assign swatch_value = '#4A4A4A' %}
+                          {% when 'medium grey', 'medium gray', 'stone' %}
+                            {% assign swatch_value = '#6B6B6B' %}
+                          {% when 'brown', 'chocolate', 'coffee' %}
+                            {% assign swatch_value = '#8B4513' %}
+                          {% when 'light brown', 'tan', 'sand', 'camel', 'khaki' %}
+                            {% assign swatch_value = '#C19A6B' %}
+                          {% when 'dark brown', 'espresso', 'mahogany' %}
+                            {% assign swatch_value = '#654321' %}
+                          {% when 'beige', 'natural', 'nude', 'taupe', 'biscuit' %}
+                            {% assign swatch_value = '#E8D5B7' %}
+                          {% when 'rust', 'copper', 'burnt orange' %}
+                            {% assign swatch_value = '#B7410E' %}
+                          {% when 'blue', 'royal blue', 'cobalt' %}
+                            {% assign swatch_value = '#0000FF' %}
+                          {% when 'light blue', 'baby blue', 'sky blue', 'powder blue' %}
+                            {% assign swatch_value = '#87CEEB' %}
+                          {% when 'medium blue', 'ocean blue' %}
+                            {% assign swatch_value = '#0080FF' %}
+                          {% when 'dark blue', 'midnight blue', 'deep blue' %}
+                            {% assign swatch_value = '#00008B' %}
+                          {% when 'navy', 'navy blue', 'naval' %}
+                            {% assign swatch_value = '#000080' %}
+                          {% when 'teal', 'turquoise', 'aqua' %}
+                            {% assign swatch_value = '#008080' %}
+                          {% when 'denim', 'jean blue', 'chambray' %}
+                            {% assign swatch_value = '#1560BD' %}
+                          {% when 'light wash', 'bleach wash', 'stone wash' %}
+                            {% assign swatch_value = '#B0C4DE' %}
+                          {% when 'mid wash', 'medium wash', 'classic wash' %}
+                            {% assign swatch_value = '#6495ED' %}
+                          {% when 'dark wash', 'indigo', 'deep wash' %}
+                            {% assign swatch_value = '#1E3A5F' %}
+                          {% when 'green', 'grass green', 'kelly green' %}
+                            {% assign swatch_value = '#00FF00' %}
+                          {% when 'light green', 'mint', 'lime', 'sage' %}
+                            {% assign swatch_value = '#90EE90' %}
+                          {% when 'dark green', 'forest green', 'hunter green' %}
+                            {% assign swatch_value = '#006400' %}
+                          {% when 'olive', 'army green', 'military green' %}
+                            {% assign swatch_value = '#556B2F' %}
+                          {% when 'emerald' %}
+                            {% assign swatch_value = '#50C878' %}
+                          {% when 'red', 'cherry red', 'fire red' %}
+                            {% assign swatch_value = '#FF0000' %}
+                          {% when 'light red', 'coral', 'salmon' %}
+                            {% assign swatch_value = '#FA8072' %}
+                          {% when 'dark red', 'crimson', 'burgundy', 'wine', 'maroon' %}
+                            {% assign swatch_value = '#8B0000' %}
+                          {% when 'pink', 'hot pink', 'rose' %}
+                            {% assign swatch_value = '#FFC0CB' %}
+                          {% when 'light pink', 'blush', 'baby pink' %}
+                            {% assign swatch_value = '#FFB6C1' %}
+                          {% when 'magenta', 'fuchsia' %}
+                            {% assign swatch_value = '#FF00FF' %}
+                          {% when 'orange', 'tangerine' %}
+                            {% assign swatch_value = '#FFA500' %}
+                          {% when 'yellow', 'bright yellow', 'lemon' %}
+                            {% assign swatch_value = '#FFFF00' %}
+                          {% when 'gold', 'mustard', 'ochre' %}
+                            {% assign swatch_value = '#FFD700' %}
+                          {% when 'peach', 'apricot' %}
+                            {% assign swatch_value = '#FFE5B4' %}
+                          {% when 'purple', 'violet' %}
+                            {% assign swatch_value = '#800080' %}
+                          {% when 'light purple', 'lavender', 'lilac', 'mauve' %}
+                            {% assign swatch_value = '#E6E6FA' %}
+                          {% when 'dark purple', 'plum', 'eggplant' %}
+                            {% assign swatch_value = '#4B0082' %}
+                          {% when 'multi', 'multicolor', 'rainbow', 'print', 'pattern' %}
+                            {% assign swatch_value = 'linear-gradient(90deg, #FF0000 0%, #FF7F00 16%, #FFFF00 32%, #00FF00 48%, #0000FF 64%, #4B0082 80%, #9400D3 100%)' %}
+                          {% else %}
+                            {% assign swatch_value = '#CCCCCC' %}
+                        {% endcase %}
+                      {% endif %}
+                      
+                      <button
+                        type="button"
+                        class="pf-color-swatch {% if value == option.selected_value %}selected{% endif %}"
+                        style="{% if swatch_value contains 'linear-gradient' %}background: {{ swatch_value }};{% else %}background-color: {{ swatch_value }};{% endif %}"
+                        data-color="{{ value }}"
+                        data-option-index="{{ option.position }}"
+                        role="radio"
+                        aria-label="Select {{ value }} color"
+                        aria-checked="{% if value == option.selected_value %}true{% else %}false{% endif %}"
+                        tabindex="{% if value == option.selected_value %}0{% else %}-1{% endif %}"
+                      >
+                      </button>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+
+          <!-- Size Selector -->
+          {% for option in product.options_with_values %}
+            {% if option.name == 'Size' %}
+              <div class="pf-size-section">
+                <div class="pf-size-row">
+                  <!-- Custom Select Size Button -->
+                  <div class="pf-size-select-wrapper" data-size-dropdown>
+                    <button type="button" class="pf-size-select-button" data-size-trigger aria-haspopup="listbox" aria-expanded="false" aria-label="Select size">
+                      <{{ section.settings.form_label_tag | default: 'h3' }} class="pf-size-selected-text" data-size-text>Select Size</{{ section.settings.form_label_tag | default: 'h3' }}>
+                      <svg class="pf-size-arrow" width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
+                        <path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </button>
+                    
+                    <!-- Custom Dropdown Menu -->
+                    <div class="pf-size-dropdown-menu" data-size-menu role="listbox" aria-label="Size options">
+                      {% for value in option.values %}
+                        {%- comment -%} Get the currently selected color {%- endcomment -%}
+                        {%- assign selected_color = nil -%}
+                        {%- for opt in product.options_with_values -%}
+                          {%- if opt.name == 'Color' or opt.name == 'Colour' -%}
+                            {%- assign selected_color = opt.selected_value -%}
+                            {%- break -%}
+                          {%- endif -%}
+                        {%- endfor -%}
+                        
+                        {%- comment -%} Check if this size is available for the selected color {%- endcomment -%}
+                        {%- assign size_available = false -%}
+                        {%- for variant in product.variants -%}
+                          {%- if variant.available -%}
+                            {%- assign has_size = false -%}
+                            {%- assign has_color = false -%}
+                            {%- for opt in variant.options -%}
+                              {%- if opt == value -%}
+                                {%- assign has_size = true -%}
+                              {%- endif -%}
+                              {%- if selected_color and opt == selected_color -%}
+                                {%- assign has_color = true -%}
+                              {%- elsif selected_color == nil -%}
+                                {%- assign has_color = true -%}
+                              {%- endif -%}
+                            {%- endfor -%}
+                            {%- if has_size and has_color -%}
+                              {%- assign size_available = true -%}
+                              {%- break -%}
+                            {%- endif -%}
+                          {%- endif -%}
+                        {%- endfor -%}
+                        <button 
+                          type="button" 
+                          class="pf-size-option{% unless size_available %} sold-out{% endunless %}"
+                          data-size-value="{{ value }}"
+                          data-size-available="{{ size_available }}"
+                          role="option"
+                          aria-selected="false"
+                          {% unless size_available %}aria-disabled="true" disabled{% endunless %}
+                        >
+                          <span class="pf-size-option-text">{{ value }}</span>
+                          <svg class="pf-size-check" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <path d="M13.3332 4L5.99984 11.3333L2.6665 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                          </svg>
+                        </button>
+                      {% endfor %}
+                    </div>
+                    
+                    <!-- Hidden select for form submission -->
+                    <select 
+                      name="options[{{ option.name }}]"
+                      id="SizeSelect"
+                      class="pf-size-select-hidden"
+                      data-size-select
+                      style="display: none;"
+                    >
+                      <option value="" disabled selected></option>
+                      {% for value in option.values %}
+                        <option value="{{ value }}">{{ value }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  
+                  <!-- Size Chart -->
+                  {% if section.settings.show_size_chart and option.name == 'Size' %}
+                    <button type="button" class="pf-size-chart-box" data-drawer-trigger>
+                      <{{ section.settings.form_option_tag | default: 'h5' }} class="pf-size-chart-text">Size Chart</{{ section.settings.form_option_tag | default: 'h5' }}>
+                    </button>
+                  {% endif %}
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
+
+          <!-- Quantity Selector -->
+          {% for block in section.blocks %}
+            {% if block.type == 'quantity_selector' %}
+              <div data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>
+                <div class="pf-quantity-section">
+                  <div class="pf-quantity-label-wrapper">
+                    <{{ block.settings.quantity_label_tag | default: 'label' }} class="pf-quantity-label" for="quantity-{{ block.id }}">
+                      {{ block.settings.quantity_label | default: 'Quantity:' }}
+                    </{{ block.settings.quantity_label_tag | default: 'label' }}>
+                    <{{ block.settings.quantity_selected_tag | default: 'span' }} class="pf-quantity-selected" data-quantity-display>1</{{ block.settings.quantity_selected_tag | default: 'span' }}>
+                  </div>
+                  
+                  <div class="pf-quantity-controls">
+                    <button 
+                      type="button" 
+                      class="pf-quantity-btn pf-quantity-decrease" 
+                      aria-label="Decrease quantity"
+                      data-quantity-decrease
+                      disabled
+                    >
+                      <svg viewBox="0 0 16 2">
+                        <line x1="1" y1="1" x2="15" y2="1"/>
+                      </svg>
+                    </button>
+                    
+                    <div class="pf-quantity-divider"></div>
+                    
+                    <input 
+                      type="number" 
+                      class="pf-quantity-input" 
+                      id="quantity-{{ block.id }}"
+                      name="quantity"
+                      value="1" 
+                      min="{{ block.settings.quantity_min | default: 1 }}"
+                      max="{{ block.settings.quantity_max | default: 99 }}"
+                      aria-label="Quantity"
+                      data-quantity-input
+                      readonly
+                    >
+                    
+                    <div class="pf-quantity-divider"></div>
+                    
+                    <button 
+                      type="button" 
+                      class="pf-quantity-btn pf-quantity-increase" 
+                      aria-label="Increase quantity"
+                      data-quantity-increase
+                    >
+                      <svg viewBox="0 0 16 16">
+                        <line x1="8" y1="1" x2="8" y2="15"/>
+                        <line x1="1" y1="8" x2="15" y2="8"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
+
+          <!-- Add to Bag Button -->
+          <button 
+            type="submit" 
+            class="pf-atc-button"
+            {% unless current_variant.available %}disabled{% endunless %}
+            aria-label="{% if current_variant.available %}ADD TO CART{% else %}Sold out{% endif %}"
+            data-product-atc
+          >
+            <{{ section.settings.button_text_tag | default: 'span' }} class="pf-atc-text">
+              {% if current_variant.available %}
+                ADD TO CART
+              {% else %}
+                SOLD OUT
+              {% endif %}
+            </{{ section.settings.button_text_tag | default: 'span' }}>
+          </button>
+
+          <!-- Dynamic Checkout Buttons (Shop Pay, Apple Pay, Google Pay, etc.) -->
+          {% for block in section.blocks %}
+            {% if block.type == 'dynamic_checkout' %}
+              <div class="pf-dynamic-checkout-wrapper" {{ block.shopify_attributes }} style="margin-top: {{ block.settings.spacing_top | default: 12 }}px; margin-bottom: {{ block.settings.spacing_bottom | default: 24 }}px;" data-buy-now-mode="{{ block.settings.buy_now_mode }}">
+                
+                <!-- Optional Separator "OR" -->
+                {% if block.settings.show_separator %}
+                  <div class="pf-dynamic-checkout-separator" style="margin: {{ block.settings.separator_spacing | default: 16 }}px 0; gap: {{ block.settings.separator_gap | default: 12 }}px;">
+                    <span class="pf-dynamic-checkout-separator-text" style="font-size: {{ block.settings.separator_font_size | default: 12 }}px; color: {{ block.settings.separator_text_color | default: '#666666' }};">{{ block.settings.separator_text | default: 'or' }}</span>
+                  </div>
+                  
+                  <style>
+                    [data-block-id="{{ block.id }}"] .pf-dynamic-checkout-separator::before,
+                    [data-block-id="{{ block.id }}"] .pf-dynamic-checkout-separator::after {
+                      height: {{ block.settings.separator_height | default: 1 }}px;
+                      background: {{ block.settings.separator_color | default: '#d0d0d0' }};
+                    }
+                  </style>
+                {% endif %}
+
+                {% if block.settings.buy_now_mode %}
+                  <!-- Custom Buy Now Button -->
+                  <button 
+                    type="button" 
+                    class="pf-buy-now-btn"
+                    data-buy-now-btn
+                    style="
+                      width: 100%;
+                      height: {{ block.settings.btn_height | default: 48 }}px;
+                      background: {{ block.settings.btn_bg | default: '#5a5a5a' }};
+                      color: {{ block.settings.btn_text | default: '#ffffff' }};
+                      border: {{ block.settings.btn_border_width | default: 1 }}px solid {{ block.settings.btn_border_color | default: '#5a5a5a' }};
+                      border-radius: {{ block.settings.btn_radius | default: 0 }}px;
+                      font-size: {{ block.settings.btn_font_size | default: 14 }}px;
+                      font-family: var(--button-text-family);
+                      font-weight: var(--button-text-weight);
+                      font-style: var(--button-text-style);
+                      letter-spacing: 0.5px;
+                      text-transform: uppercase;
+                      cursor: pointer;
+                      transition: all 0.2s ease;
+                    "
+                  >
+                    <span class="pf-buy-now-text" data-buy-now-text>{{ block.settings.buy_now_text | default: 'BUY IT NOW' }}</span>
+                  </button>
+                  
+                  <style>
+                    .pf-buy-now-btn:hover {
+                      background: {{ block.settings.btn_bg_hover | default: '#404040' }} !important;
+                    }
+                    .pf-buy-now-btn.loading {
+                      pointer-events: none;
+                      opacity: 0.7;
+                    }
+                    .pf-buy-now-btn.error {
+                      background: #DC2626 !important;
+                      border-color: #DC2626 !important;
+                    }
+                  </style>
+                {% else %}
+                  <!-- Shopify Dynamic Checkout Buttons -->
+                  <div class="pf-dynamic-checkout-buttons" data-block-id="{{ block.id }}">
+                    {{ form | payment_button }}
+                  </div>
+                {% endif %}
+                
+                {% unless block.settings.buy_now_mode %}
+                <style>
+                  /* Styles specific to this block instance */
+                  [data-block-id="{{ block.id }}"] .shopify-payment-button__more-options {
+                    gap: {{ block.settings.btn_gap | default: 8 }}px !important;
+                  }
+                  
+                  [data-block-id="{{ block.id }}"] .shopify-payment-button__button--unbranded {
+                    background: {{ block.settings.btn_bg | default: '#5a5a5a' }} !important;
+                    color: {{ block.settings.btn_text | default: '#ffffff' }} !important;
+                    border: {{ block.settings.btn_border_width | default: 1 }}px solid {{ block.settings.btn_border_color | default: '#5a5a5a' }} !important;
+                    border-radius: {{ block.settings.btn_radius | default: 0 }}px !important;
+                    height: {{ block.settings.btn_height | default: 48 }}px !important;
+                    min-height: {{ block.settings.btn_height | default: 48 }}px !important;
+                    font-size: {{ block.settings.btn_font_size | default: 14 }}px !important;
+                  }
+                  
+                  [data-block-id="{{ block.id }}"] .shopify-payment-button__button--unbranded:hover {
+                    background: {{ block.settings.btn_bg_hover | default: '#404040' }} !important;
+                  }
+                  
+                  [data-block-id="{{ block.id }}"] .shopify-payment-button__button {
+                    border-radius: {{ block.settings.btn_radius | default: 0 }}px !important;
+                    height: {{ block.settings.btn_height | default: 48 }}px !important;
+                    min-height: {{ block.settings.btn_height | default: 48 }}px !important;
+                  }
+                </style>
+                {% endunless %}
+              </div>
+            {% endif %}
+          {% endfor %}
+
+        {% endform %}
+
+        <!-- Simple Text Links (not accordions) -->
+        <div class="pf-links">
+          {% if product.description != blank %}
+            <button type="button" class="pf-link" data-product-details-trigger style="text-align: left; background: none; border: none; padding: 0; font-family: inherit; cursor: pointer;">
+              <{{ section.settings.link_tag | default: 'span' }} class="pf-link-text">{{ section.settings.details_link_text | default: 'Product Details' }}</{{ section.settings.link_tag | default: 'span' }}>
+            </button>
+          {% endif %}
+          
+          {% for block in section.blocks %}
+            {% if block.type == 'link_tab' %}
+              {% if block.settings.custom_content != blank %}
+                <!-- Custom content tab - opens drawer -->
+                <button type="button" class="pf-link" data-custom-tab-trigger="{{ block.id }}" style="text-align: left; background: none; border: none; padding: 0; font-family: inherit; cursor: pointer;">
+                  <{{ section.settings.link_tag | default: 'span' }} class="pf-link-text">{{ block.settings.link_text }}</{{ section.settings.link_tag | default: 'span' }}>
+                </button>
+              {% elsif block.settings.link_url != blank %}
+                <!-- Regular URL link -->
+                <a href="{{ block.settings.link_url }}" class="pf-link">
+                  <{{ section.settings.link_tag | default: 'span' }} class="pf-link-text">{{ block.settings.link_text }}</{{ section.settings.link_tag | default: 'span' }}>
+                </a>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+          
+          {% comment %} Shop the Look / You Might Also Like Accordions {% endcomment %}
+          {% for block in section.blocks %}
+            {% if block.type == 'shop_the_look' %}
+              <div class="pf-shop-look-accordion{% if block.settings.start_expanded %} is-open{% endif %}" data-shop-look-accordion="{{ block.id }}" {{ block.shopify_attributes }}>
+                <style>
+                  [data-shop-look-accordion="{{ block.id }}"] .pf-shop-look-item-title {
+                    font-size: {{ block.settings.title_font_size | default: 12 }}px;
+                    color: {{ block.settings.title_color | default: '#000000' }};
+                    font-family: var(--font-{{ block.settings.title_tag | default: 'p' }}--family);
+                    font-weight: var(--font-{{ block.settings.title_tag | default: 'p' }}--weight);
+                    font-style: var(--font-{{ block.settings.title_tag | default: 'p' }}--style);
+                  }
+                  [data-shop-look-accordion="{{ block.id }}"] .pf-shop-look-item-price {
+                    font-size: {{ block.settings.price_font_size | default: 12 }}px;
+                    color: {{ block.settings.price_color | default: '#000000' }};
+                    font-family: var(--font-{{ block.settings.price_tag | default: 'p' }}--family);
+                    font-weight: var(--font-{{ block.settings.price_tag | default: 'p' }}--weight);
+                    font-style: var(--font-{{ block.settings.price_tag | default: 'p' }}--style);
+                  }
+                </style>
+                <button type="button" class="pf-shop-look-trigger" data-shop-look-trigger="{{ block.id }}">
+                  <{{ section.settings.link_tag | default: 'span' }} class="pf-link-text">{{ block.settings.tab_title | default: 'Shop the Look' }}</{{ section.settings.link_tag | default: 'span' }}>
+                  <svg class="pf-shop-look-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+                <div class="pf-shop-look-content" data-shop-look-content="{{ block.id }}">
+                  <div class="pf-shop-look-grid" style="gap: {{ block.settings.grid_gap | default: 16 }}px; --shop-look-columns: {{ block.settings.grid_columns | default: 2 }};">
+                    {% if block.settings.product_source == 'collection' and block.settings.collection != blank %}
+                      {% assign shop_look_collection = block.settings.collection %}
+                      {% assign product_limit = block.settings.product_count | default: 4 %}
+                      {% assign shown_count = 0 %}
+                      {% for item in shop_look_collection.products %}
+                        {% comment %} Skip the current product being viewed {% endcomment %}
+                        {% if item.id == product.id %}
+                          {% continue %}
+                        {% endif %}
+                        {% comment %} Stop once we've shown the desired number {% endcomment %}
+                        {% if shown_count >= product_limit %}
+                          {% break %}
+                        {% endif %}
+                        <a href="{{ item.url }}" class="pf-shop-look-item">
+                          {% if item.featured_image %}
+                            <img 
+                              class="pf-shop-look-item-image" 
+                              src="{{ item.featured_image | image_url: width: 400 }}" 
+                              alt="{{ item.featured_image.alt | default: item.title | escape }}"
+                              loading="lazy"
+                            >
+                          {% else %}
+                            <div class="pf-shop-look-item-image" style="display: flex; align-items: center; justify-content: center; color: #999;">
+                              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                              </svg>
+                            </div>
+                          {% endif %}
+                          <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ item.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                          <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ item.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                        </a>
+                        {% assign shown_count = shown_count | plus: 1 %}
+                      {% endfor %}
+                    {% elsif block.settings.product_source == 'recommendations' %}
+                      {% assign product_limit = block.settings.product_count | default: 4 %}
+                      <div data-shop-look-recommendations="{{ product.id }}" data-current-product="{{ product.id }}" data-limit="{{ product_limit }}" data-title-tag="{{ block.settings.title_tag | default: 'p' }}" data-price-tag="{{ block.settings.price_tag | default: 'p' }}">
+                        <!-- Products loaded via JavaScript from Shopify recommendations API -->
+                        <p style="font-size: 12px; color: #999; grid-column: 1 / -1;">Loading recommendations...</p>
+                      </div>
+                    {% else %}
+                      {% comment %} Manual product selection - excludes current product {% endcomment %}
+                      {% assign product_limit = block.settings.product_count | default: 4 %}
+                      {% assign manual_shown = 0 %}
+                      {% if block.settings.product_1 != blank and block.settings.product_1.id != product.id and manual_shown < product_limit %}
+                        {% assign manual_product = block.settings.product_1 %}
+                        <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                          {% if manual_product.featured_image %}
+                            <img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">
+                          {% endif %}
+                          <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                          <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                        </a>
+                        {% assign manual_shown = manual_shown | plus: 1 %}
+                      {% endif %}
+                      {% if block.settings.product_2 != blank and block.settings.product_2.id != product.id and manual_shown < product_limit %}
+                        {% assign manual_product = block.settings.product_2 %}
+                        <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                          {% if manual_product.featured_image %}
+                            <img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">
+                          {% endif %}
+                          <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                          <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                        </a>
+                        {% assign manual_shown = manual_shown | plus: 1 %}
+                      {% endif %}
+                      {% if block.settings.product_3 != blank and block.settings.product_3.id != product.id and manual_shown < product_limit %}
+                        {% assign manual_product = block.settings.product_3 %}
+                        <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                          {% if manual_product.featured_image %}
+                            <img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">
+                          {% endif %}
+                          <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                          <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                        </a>
+                        {% assign manual_shown = manual_shown | plus: 1 %}
+                      {% endif %}
+                      {% if block.settings.product_4 != blank and block.settings.product_4.id != product.id and manual_shown < product_limit %}
+                        {% assign manual_product = block.settings.product_4 %}
+                        <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                          {% if manual_product.featured_image %}
+                            <img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">
+                          {% endif %}
+                          <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                          <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                        </a>
+                        {% assign manual_shown = manual_shown | plus: 1 %}
+                      {% endif %}
+                      {% if block.settings.product_5 != blank and block.settings.product_5.id != product.id and manual_shown < product_limit %}
+                        {% assign manual_product = block.settings.product_5 %}
+                        <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                          {% if manual_product.featured_image %}
+                            <img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">
+                          {% endif %}
+                          <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                          <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                        </a>
+                        {% assign manual_shown = manual_shown | plus: 1 %}
+                      {% endif %}
+                      {% if block.settings.product_6 != blank and block.settings.product_6.id != product.id and manual_shown < product_limit %}
+                        {% assign manual_product = block.settings.product_6 %}
+                        <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                          {% if manual_product.featured_image %}
+                            <img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">
+                          {% endif %}
+                          <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                          <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                        </a>
+                        {% assign manual_shown = manual_shown | plus: 1 %}
+                      {% endif %}
+                      {% if block.settings.product_7 != blank and block.settings.product_7.id != product.id and manual_shown < product_limit %}
+                        {% assign manual_product = block.settings.product_7 %}
+                        <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                          {% if manual_product.featured_image %}
+                            <img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">
+                          {% endif %}
+                          <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                          <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                        </a>
+                        {% assign manual_shown = manual_shown | plus: 1 %}
+                      {% endif %}
+                      {% if block.settings.product_8 != blank and block.settings.product_8.id != product.id and manual_shown < product_limit %}
+                        {% assign manual_product = block.settings.product_8 %}
+                        <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                          {% if manual_product.featured_image %}
+                            <img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">
+                          {% endif %}
+                          <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                          <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                        </a>
+                        {% assign manual_shown = manual_shown | plus: 1 %}
+                      {% endif %}
+                      {% if block.settings.product_9 != blank and block.settings.product_9.id != product.id and manual_shown < product_limit %}
+                        {% assign manual_product = block.settings.product_9 %}
+                        <a href="{{ manual_product.url }}" class="pf-shop-look-item">
+                          {% if manual_product.featured_image %}
+                            <img class="pf-shop-look-item-image" src="{{ manual_product.featured_image | image_url: width: 400 }}" alt="{{ manual_product.featured_image.alt | default: manual_product.title | escape }}" loading="lazy">
+                          {% endif %}
+                          <{{ block.settings.title_tag | default: 'p' }} class="pf-shop-look-item-title">{{ manual_product.title }}</{{ block.settings.title_tag | default: 'p' }}>
+                          <{{ block.settings.price_tag | default: 'p' }} class="pf-shop-look-item-price">{{ manual_product.price | money }}</{{ block.settings.price_tag | default: 'p' }}>
+                        </a>
+                        {% assign manual_shown = manual_shown | plus: 1 %}
+                      {% endif %}
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        
+        <!-- App Blocks (Reviews, etc.) -->
+        {% for block in section.blocks %}
+          {% if block.type == '@app' %}
+            <div class="pf-app-block" {{ block.shopify_attributes }}>
+              {% render block %}
+            </div>
+          {% endif %}
+        {% endfor %}
+        
+        <!-- Container for additional sections (mobile only) -->
+        <div class="pf-additional-sections" data-additional-sections></div>
+        
+        </div><!-- Close pf-full-content -->
+
+      </div>
+    </div>
+
+  </div>
+
+</section>
+
+<!-- Fullscreen Image Modal - Outside section for proper z-index layering -->
+<div class="pf-fullscreen-overlay" data-fullscreen-overlay>
+  <button type="button" class="pf-fullscreen-close" data-fullscreen-close>
+    <svg width="100%" height="100%" viewBox="0 0 24 24" fill="none">
+      <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </button>
+  
+  <div class="pf-fullscreen-content" data-fullscreen-content>
+    {% if product.media.size > 0 %}
+      {% for media in product.media %}
+        {%- comment -%} Find which color this media belongs to {%- endcomment -%}
+        {%- assign image_color = '' -%}
+        {%- assign alt_lower = media.alt | downcase -%}
+        {%- for option in product.options_with_values -%}
+          {%- if option.name == 'Color' or option.name == 'Colour' -%}
+            {%- for color_value in option.values -%}
+              {%- assign color_lower = color_value | downcase -%}
+              {%- if alt_lower contains color_lower -%}
+                {%- assign image_color = color_value -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endfor -%}
+        <div class="pf-fullscreen-image-container" data-fullscreen-image-index="{{ forloop.index0 }}" data-image-color="{{ image_color | downcase }}">
+          {% if media.media_type == 'video' %}
+            {{
+              media | video_tag:
+                class: 'pf-fullscreen-image',
+                image_size: '2000x',
+                autoplay: true,
+                loop: true,
+                muted: true,
+                controls: false
+            }}
+          {% elsif media.media_type == 'external_video' %}
+            <div style="position: relative; width: 100%; height: 100%;">
+              {% if media.host == 'youtube' %}
+                <iframe 
+                  src="https://www.youtube.com/embed/{{ media.external_id }}?autoplay=1&loop=1&mute=1&controls=0&playlist={{ media.external_id }}&playsinline=1"
+                  frameborder="0"
+                  allow="autoplay; encrypted-media"
+                  style="width: 100%; height: 100%;"
+                  class="pf-fullscreen-image"
+                ></iframe>
+              {% elsif media.host == 'vimeo' %}
+                <iframe 
+                  src="https://player.vimeo.com/video/{{ media.external_id }}?autoplay=1&loop=1&muted=1&controls=0&background=1"
+                  frameborder="0"
+                  allow="autoplay; fullscreen"
+                  style="width: 100%; height: 100%;"
+                  class="pf-fullscreen-image"
+                ></iframe>
+              {% endif %}
+            </div>
+          {% else %}
+            <img 
+              src="{{ media | image_url: width: 2000 }}"
+              alt="{{ media.alt | default: product.title | escape }}"
+              class="pf-fullscreen-image"
+            >
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Size Menu Drawer - Outside section for proper z-index layering -->
+  <!-- Size Menu Drawer (NEW) -->
+  <!-- Always render drawer HTML (required for mobile, optional for desktop) -->
+    {% for option in product.options_with_values %}
+      {% if option.name == 'Size' %}
+        <div class="pf-size-menu-drawer" data-size-menu-drawer>
+          <div class="pf-size-menu-drawer-header">
+            <{{ section.settings.form_label_tag | default: 'h3' }} class="pf-size-menu-drawer-title">
+              {{ section.settings.size_drawer_title | default: 'Select Size' }}
+            </{{ section.settings.form_label_tag | default: 'h3' }}>
+            <button type="button" class="pf-size-menu-drawer-close" data-size-menu-close>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="pf-size-menu-drawer-content">
+            {% for value in option.values %}
+              {%- comment -%} Get the currently selected color {%- endcomment -%}
+              {%- assign selected_color = nil -%}
+              {%- for opt in product.options_with_values -%}
+                {%- if opt.name == 'Color' or opt.name == 'Colour' -%}
+                  {%- assign selected_color = opt.selected_value -%}
+                  {%- break -%}
+                {%- endif -%}
+              {%- endfor -%}
+              
+              {%- comment -%} Check if this size is available for the selected color {%- endcomment -%}
+              {%- assign size_available = false -%}
+              {%- for variant in product.variants -%}
+                {%- if variant.available -%}
+                  {%- assign has_size = false -%}
+                  {%- assign has_color = false -%}
+                  {%- for opt in variant.options -%}
+                    {%- if opt == value -%}
+                      {%- assign has_size = true -%}
+                    {%- endif -%}
+                    {%- if selected_color and opt == selected_color -%}
+                      {%- assign has_color = true -%}
+                    {%- elsif selected_color == nil -%}
+                      {%- assign has_color = true -%}
+                    {%- endif -%}
+                  {%- endfor -%}
+                  {%- if has_size and has_color -%}
+                    {%- assign size_available = true -%}
+                    {%- break -%}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor -%}
+              <button 
+                type="button" 
+                class="pf-size-option{% unless size_available %} sold-out{% endunless %}"
+                data-size-value="{{ value }}"
+                data-size-available="{{ size_available }}"
+                data-drawer-size-option
+              >
+                <span class="pf-size-option-text">{{ value }}</span>
+                <svg class="pf-size-check" width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M13.3332 4L5.99984 11.3333L2.6665 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    {% endfor %}
+
+<!-- Size Chart Drawer - Outside section for proper z-index layering -->
+  <div class="pf-drawer-overlay" data-drawer-overlay></div>
+  <div class="pf-drawer" data-size-chart-drawer>
+    <button type="button" class="pf-drawer-close" data-drawer-close aria-label="Close size chart">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="1.5"/>
+        <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+    </button>
+
+    <{{ section.settings.size_chart_title_tag | default: 'h3' }} class="pf-drawer-title">{{ section.settings.size_chart_drawer_title | default: 'Size Chart' }}</{{ section.settings.size_chart_title_tag | default: 'h3' }}>
+
+    {% comment %} Get garment_type blocks and filter by product tags {% endcomment %}
+    {% assign garment_blocks = section.blocks | where: 'type', 'garment_type' %}
+    {% assign matching_blocks = '' %}
+    
+    {% for block in garment_blocks %}
+      {% assign block_tags = block.settings.product_tags | split: ',' %}
+      {% assign has_match = false %}
+      
+      {% if block.settings.product_tags == blank %}
+        {% assign has_match = true %}
+      {% else %}
+        {% for tag in block_tags %}
+          {% assign clean_tag = tag | strip | downcase %}
+          {% for product_tag in product.tags %}
+            {% assign clean_product_tag = product_tag | downcase %}
+            {% if clean_product_tag == clean_tag %}
+              {% assign has_match = true %}
+              {% break %}
+            {% endif %}
+          {% endfor %}
+          {% if has_match %}{% break %}{% endif %}
+        {% endfor %}
+      {% endif %}
+      
+      {% if has_match %}
+        {% if matching_blocks == '' %}
+          {% assign matching_blocks = block.id %}
+        {% else %}
+          {% assign matching_blocks = matching_blocks | append: ',' | append: block.id %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+    
+    {% assign matching_ids_array = matching_blocks | split: ',' %}
+
+    <!-- Garment Type Dropdown (if multiple) -->
+    {% if matching_ids_array.size > 1 %}
+      <div class="pf-garment-selector" data-garment-dropdown>
+        <button type="button" class="pf-garment-dropdown-btn" data-garment-trigger>
+          <span data-garment-selected>
+            {% for block in garment_blocks %}
+              {% if matching_ids_array contains block.id %}
+                {{ block.settings.garment_name }}
+                {% break %}
+              {% endif %}
+            {% endfor %}
+          </span>
+          <svg width="12" height="7" viewBox="0 0 12 7" fill="none">
+            <path d="M1 1L6 6L11 1" stroke="currentColor" stroke-width="1"/>
+          </svg>
+        </button>
+        <div class="pf-garment-menu" data-garment-menu>
+          {% assign is_first_match = true %}
+          {% for block in garment_blocks %}
+            {% if matching_ids_array contains block.id %}
+              <button type="button" class="pf-garment-option{% if is_first_match %} active{% endif %}" data-garment-id="{{ block.id }}">
+                {{ block.settings.garment_name }}
+              </button>
+              {% assign is_first_match = false %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Size Chart Content -->
+    <div class="pf-size-chart-tables">
+      {% assign is_first_match = true %}
+      {% for block in garment_blocks %}
+        {% if matching_ids_array contains block.id %}
+          <div class="pf-size-chart-table{% if is_first_match %} active{% endif %}" data-garment-content="{{ block.id }}" {{ block.shopify_attributes }}>
+            
+            <!-- Size Chart Images -->
+            {% if block.settings.size_chart_image_1 != blank or block.settings.size_chart_image_2 != blank %}
+              <div class="pf-size-chart-images">
+                {% if block.settings.size_chart_image_1 != blank %}
+                  <div class="pf-size-chart-image-wrapper">
+                    {% if block.settings.size_chart_image_1_label != blank %}
+                      <{{ section.settings.size_chart_label_tag | default: 'span' }} class="pf-size-chart-image-label">{{ block.settings.size_chart_image_1_label }}</{{ section.settings.size_chart_label_tag | default: 'span' }}>
+                    {% endif %}
+                    <img 
+                      src="{{ block.settings.size_chart_image_1 | image_url: width: 1200 }}"
+                      alt="{{ block.settings.size_chart_image_1_label | default: 'Size guide' }}"
+                      loading="lazy"
+                      class="pf-size-chart-image"
+                    >
+                  </div>
+                {% endif %}
+                {% if block.settings.size_chart_image_2 != blank %}
+                  <div class="pf-size-chart-image-wrapper">
+                    {% if block.settings.size_chart_image_2_label != blank %}
+                      <{{ section.settings.size_chart_label_tag | default: 'span' }} class="pf-size-chart-image-label">{{ block.settings.size_chart_image_2_label }}</{{ section.settings.size_chart_label_tag | default: 'span' }}>
+                    {% endif %}
+                    <img 
+                      src="{{ block.settings.size_chart_image_2 | image_url: width: 1200 }}"
+                      alt="{{ block.settings.size_chart_image_2_label | default: 'Size guide' }}"
+                      loading="lazy"
+                      class="pf-size-chart-image"
+                    >
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+
+            <!-- Size Chart Content -->
+            {% if block.settings.size_chart_page != blank %}
+              {{ pages[block.settings.size_chart_page].content }}
+            {% elsif block.settings.size_chart_custom_content != blank %}
+              {{ block.settings.size_chart_custom_content }}
+            {% endif %}
+          </div>
+          {% assign is_first_match = false %}
+        {% endif %}
+      {% endfor %}
+      
+      <!-- Global fallback -->
+      {% if matching_ids_array.size == 0 %}
+        <div class="pf-size-chart-table active">
+          <!-- Global Size Chart Images -->
+          {% if section.settings.size_chart_global_image_1 != blank or section.settings.size_chart_global_image_2 != blank %}
+            <div class="pf-size-chart-images">
+              {% if section.settings.size_chart_global_image_1 != blank %}
+                <div class="pf-size-chart-image-wrapper">
+                  {% if section.settings.size_chart_global_image_1_label != blank %}
+                    <{{ section.settings.size_chart_label_tag | default: 'span' }} class="pf-size-chart-image-label">{{ section.settings.size_chart_global_image_1_label }}</{{ section.settings.size_chart_label_tag | default: 'span' }}>
+                  {% endif %}
+                  <img 
+                    src="{{ section.settings.size_chart_global_image_1 | image_url: width: 1200 }}"
+                    alt="{{ section.settings.size_chart_global_image_1_label | default: 'Size guide' }}"
+                    loading="lazy"
+                    class="pf-size-chart-image"
+                  >
+                </div>
+              {% endif %}
+              {% if section.settings.size_chart_global_image_2 != blank %}
+                <div class="pf-size-chart-image-wrapper">
+                  {% if section.settings.size_chart_global_image_2_label != blank %}
+                    <{{ section.settings.size_chart_label_tag | default: 'span' }} class="pf-size-chart-image-label">{{ section.settings.size_chart_global_image_2_label }}</{{ section.settings.size_chart_label_tag | default: 'span' }}>
+                  {% endif %}
+                  <img 
+                    src="{{ section.settings.size_chart_global_image_2 | image_url: width: 1200 }}"
+                    alt="{{ section.settings.size_chart_global_image_2_label | default: 'Size guide' }}"
+                    loading="lazy"
+                    class="pf-size-chart-image"
+                  >
+                </div>
+              {% endif %}
+            </div>
+          {% endif %}
+
+          {% if section.settings.size_chart_page != blank %}
+            {{ pages[section.settings.size_chart_page].content }}
+          {% elsif section.settings.size_chart_custom_content != blank %}
+            {{ section.settings.size_chart_custom_content }}
+          {% else %}
+            <p>Please add size chart content in the theme settings or add a Garment Type block.</p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+<!-- Product Details Drawer - Outside section for proper z-index layering -->
+{% if product.description != blank %}
+<div class="pf-details-drawer" data-product-details-drawer>
+  <div class="pf-details-drawer-content">
+    <button type="button" class="pf-details-drawer-close" data-product-details-close>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="pf-details-inner">
+      <{{ section.settings.details_title_tag | default: 'h2' }} class="pf-details-title">
+        {{ section.settings.details_title_text | default: 'Product Details' }}
+      </{{ section.settings.details_title_tag | default: 'h2' }}>
+      <div class="pf-details-description">
+        {{ product.description }}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Custom Tab Drawers - Outside section for proper z-index layering -->
+{% for block in section.blocks %}
+  {% if block.type == 'link_tab' and block.settings.custom_content != blank %}
+  <div class="pf-details-drawer" data-custom-tab-drawer="{{ block.id }}">
+    <div class="pf-details-drawer-content">
+      <button type="button" class="pf-details-drawer-close" data-custom-tab-close="{{ block.id }}">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="pf-details-inner">
+        <{{ section.settings.details_title_tag | default: 'h2' }} class="pf-details-title">
+          {{ block.settings.link_text }}
+        </{{ section.settings.details_title_tag | default: 'h2' }}>
+        <div class="pf-details-description">
+          {{ block.settings.custom_content }}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+{% endfor %}
+
+<!-- Cart Notification Block - Outside section for proper z-index layering -->
+{% for block in section.blocks %}
+  {% if block.type == 'cart_notification' %}
+    <style>
+      /* ===== Cart Notification Banner ===== */
+      .pf-cart-notification {
+        position: fixed;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%) translateY(-150%);
+        background: {{ block.settings.bg_color | default: '#0000FF' }};
+        color: {{ block.settings.text_color | default: '#FFFFFF' }};
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        z-index: 99999999 !important;
+        border-radius: 0 0 8px 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        min-width: 300px;
+        max-width: 90vw;
+        will-change: transform;
+        backface-visibility: hidden;
+        
+        /* Font variables */
+        --notification-message-family: var(--font-{{ block.settings.notification_tag | default: 'p' }}--family);
+        --notification-message-weight: var(--font-{{ block.settings.notification_tag | default: 'p' }}--weight);
+        --notification-message-style: var(--font-{{ block.settings.notification_tag | default: 'p' }}--style);
+        --notification-button-family: var(--font-{{ block.settings.button_tag | default: 'span' }}--family);
+        --notification-button-weight: var(--font-{{ block.settings.button_tag | default: 'span' }}--weight);
+        --notification-button-style: var(--font-{{ block.settings.button_tag | default: 'span' }}--style);
+      }
+      .pf-cart-notification.is-visible {
+        transform: translateX(-50%) translateY(0);
+      }
+      .pf-cart-notification:not(.is-visible) {
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .pf-cart-notification-message {
+        flex: 1;
+        margin: 0;
+        font-family: var(--notification-message-family);
+        font-weight: var(--notification-message-weight);
+        font-style: var(--notification-message-style);
+        font-size: {{ block.settings.message_font_size | default: 14 }}px;
+        text-align: center;
+      }
+      .pf-cart-notification-message * {
+        font-size: inherit !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: inherit !important;
+      }
+      .pf-cart-notification-link {
+        color: {{ block.settings.text_color | default: '#FFFFFF' }};
+        text-decoration: underline;
+        font-family: var(--notification-button-family);
+        font-weight: var(--notification-button-weight);
+        font-style: var(--notification-button-style);
+        font-size: {{ block.settings.button_font_size | default: 12 }}px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        cursor: pointer;
+        background: none;
+        border: none;
+        padding: 0;
+      }
+      .pf-cart-notification-link * {
+        font-size: inherit !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: inherit !important;
+      }
+      .pf-cart-notification-link:hover {
+        opacity: 0.9;
+      }
+      
+      /* Mobile: Full-width notification at top with safe area */
+      @media (max-width: 768px) {
+        .pf-cart-notification {
+          left: 0;
+          right: 0;
+          transform: translateX(0) translateY(-200%);
+          border-radius: 0 0 8px 8px;
+          min-width: unset;
+          max-width: unset;
+          width: 100%;
+          padding: 12px 20px;
+          padding-top: calc(12px + env(safe-area-inset-top, 20px));
+          justify-content: space-between;
+        }
+        .pf-cart-notification.is-visible {
+          transform: translateX(0) translateY(0);
+        }
+        .pf-cart-notification-message {
+          text-align: left;
+        }
+      }
+
+      /* Typography Integration for Size Chart Drawer Title */
+      h1.pf-drawer-title { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+      h2.pf-drawer-title { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+      h3.pf-drawer-title { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+      h4.pf-drawer-title { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+      h5.pf-drawer-title { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+      h6.pf-drawer-title { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+      p.pf-drawer-title { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+      span.pf-drawer-title { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+      /* Typography Integration for Size Chart Image Labels */
+      h1.pf-size-chart-image-label { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+      h2.pf-size-chart-image-label { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+      h3.pf-size-chart-image-label { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+      h4.pf-size-chart-image-label { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+      h5.pf-size-chart-image-label { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+      h6.pf-size-chart-image-label { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+      p.pf-size-chart-image-label { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+      span.pf-size-chart-image-label { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+    </style>
+    
+    <div class="pf-cart-notification" role="alert" aria-live="polite" data-pf-cart-notification {{ block.shopify_attributes }}>
+      <{{ block.settings.notification_tag | default: 'p' }} class="pf-cart-notification-message">{{ block.settings.notification_text | default: 'Item added to shopping bag' }}</{{ block.settings.notification_tag | default: 'p' }}>
+      <button type="button" class="pf-cart-notification-link" data-pf-cart-notification-link>
+        <{{ block.settings.button_tag | default: 'span' }}>{{ block.settings.button_text | default: 'VIEW' }}</{{ block.settings.button_tag | default: 'span' }}>
+      </button>
+    </div>
+  {% endif %}
+{% endfor %}
+
+<!-- Variant JSON with inventory data for inventory checking -->
+<script type="application/json" data-product-variants-inventory>
+  [
+    {%- for variant in product.variants -%}
+      {
+        "id": {{ variant.id }},
+        "title": {{ variant.title | json }},
+        "price": {{ variant.price }},
+        "compare_at_price": {{ variant.compare_at_price | default: 'null' }},
+        "available": {{ variant.available }},
+        "options": {{ variant.options | json }},
+        "inventory_quantity": {{ variant.inventory_quantity | default: 'null' }},
+        "inventory_management": {{ variant.inventory_management | json }},
+        "inventory_policy": {{ variant.inventory_policy | json }}
+      }{%- unless forloop.last -%},{%- endunless -%}
+    {%- endfor -%}
+  ]
+</script>
+
+<script>
+  {% render 'product-scripts' %}
+</script>
+
+<script>
+  // Calculate floating ATC panel height and set CSS variable
+  (function() {
+    function updateFloatingPanelHeight() {
+      const floatingPanel = document.querySelector('.pf-floating-atc');
+      if (floatingPanel && window.innerWidth <= 768) {
+        const panelHeight = floatingPanel.offsetHeight;
+        document.documentElement.style.setProperty('--floating-atc-height', panelHeight + 20 + 'px');
+      } else {
+        document.documentElement.style.setProperty('--floating-atc-height', '0px');
+      }
+    }
+    
+    // Run on load
+    updateFloatingPanelHeight();
+    
+    // Run on resize
+    window.addEventListener('resize', updateFloatingPanelHeight);
+    
+    // Run after DOM changes (for dynamic content)
+    const observer = new MutationObserver(updateFloatingPanelHeight);
+    const floatingPanel = document.querySelector('.pf-floating-atc');
+    if (floatingPanel) {
+      observer.observe(floatingPanel, { childList: true, subtree: true, attributes: true });
+    }
+    
+    // Also run after a short delay to catch any late renders
+    setTimeout(updateFloatingPanelHeight, 500);
+    setTimeout(updateFloatingPanelHeight, 1000);
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Product",
+  "tag": "section",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "\ud83d\udccc FIXED HEADER"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "checkbox",
+      "id": "account_for_header",
+      "label": "Account for fixed header",
+      "default": false,
+      "info": "Enable when using a non-transparent header on product pages"
+    },
+    {
+      "type": "range",
+      "id": "header_height_offset",
+      "label": "Header height",
+      "min": 40,
+      "max": 120,
+      "step": 5,
+      "unit": "px",
+      "default": 60,
+      "info": "Set this to match your header height setting"
+    },
+    {
+      "type": "checkbox",
+      "id": "account_for_announcement",
+      "label": "Also account for announcement bar",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "announcement_height_offset",
+      "label": "Announcement bar height",
+      "min": 20,
+      "max": 80,
+      "step": 5,
+      "unit": "px",
+      "default": 45,
+      "info": "Set this to match your announcement bar height"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "\ud83c\udfa8 LAYOUT"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "Image Side"
+    },
+    {
+      "type": "color",
+      "id": "image_bg_color",
+      "label": "Background color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "range",
+      "id": "image_gap",
+      "label": "Gap between images",
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "desktop_image_padding_left",
+      "label": "Desktop padding left",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 0,
+      "info": "Adds padding to the left of the image gallery on desktop"
+    },
+    {
+      "type": "header",
+      "content": "⏳ Image Preloader"
+    },
+    {
+      "type": "paragraph",
+      "content": "Image preloader is now controlled globally in Theme Settings → Image Preloader. Enable it there to show pulsing text while product images load."
+    },
+    {
+      "type": "header",
+      "content": "Info Side"
+    },
+    {
+      "type": "color",
+      "id": "info_bg_color",
+      "label": "Background color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "range",
+      "id": "info_padding",
+      "label": "Padding",
+      "min": 20,
+      "max": 120,
+      "step": 1,
+      "unit": "px",
+      "default": 60
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "\ud83d\udcdd TYPOGRAPHY"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "Product Title"
+    },
+    {
+      "type": "select",
+      "id": "title_tag",
+      "label": "Title tag",
+      "default": "h3",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "label": "Font size",
+      "min": 16,
+      "max": 48,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Text color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "title_spacing",
+      "label": "Bottom spacing",
+      "min": 0,
+      "max": 80,
+      "step": 1,
+      "unit": "px",
+      "default": 8,
+      "info": "Space between title and price"
+    },
+    {
+      "type": "header",
+      "content": "Price"
+    },
+    {
+      "type": "select",
+      "id": "price_tag",
+      "label": "Price tag",
+      "default": "h5",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "price_size",
+      "label": "Font size",
+      "min": 10,
+      "max": 36,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "price_color",
+      "label": "Text color",
+      "default": "#000000"
+    },
+    {
+      "type": "select",
+      "id": "compare_price_tag",
+      "label": "Compare price tag",
+      "default": "h5",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "compare_price_size",
+      "label": "Font size",
+      "min": 10,
+      "max": 36,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "compare_price_color",
+      "label": "Text color",
+      "default": "#999999"
+    },
+    {
+      "type": "range",
+      "id": "price_spacing",
+      "label": "Bottom spacing",
+      "min": 0,
+      "max": 80,
+      "step": 1,
+      "unit": "px",
+      "default": 32,
+      "info": "Space between price and color selector"
+    },
+    {
+      "type": "header",
+      "content": "Form Labels & Options"
+    },
+    {
+      "type": "paragraph",
+      "content": "Labels: Color Label, Size Dropdown, Drawer Titles"
+    },
+    {
+      "type": "select",
+      "id": "form_label_tag",
+      "label": "Tag",
+      "default": "h3",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "form_label_size",
+      "label": "Font size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "form_label_color",
+      "label": "Color",
+      "default": "#000000"
+    },
+    {
+      "type": "paragraph",
+      "content": "Options: Color Name, Size Options, Measurements"
+    },
+    {
+      "type": "select",
+      "id": "form_option_tag",
+      "label": "Tag",
+      "default": "h5",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "form_option_size",
+      "label": "Font size",
+      "min": 10,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "form_option_color",
+      "label": "Color",
+      "default": "#111111"
+    },
+    {
+      "type": "select",
+      "id": "ui_state_tag",
+      "label": "Tag",
+      "default": "span",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "ui_state_size",
+      "label": "Font size",
+      "min": 10,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "sold_out_color",
+      "label": "Sold out text color",
+      "default": "#9B9B9B",
+      "info": "Color for 'Sold Out' on unavailable options"
+    },
+    {
+      "type": "color",
+      "id": "error_message_color",
+      "label": "Error message color",
+      "default": "#DC2626",
+      "info": "Color for error messages like 'Please select a size'"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "\ud83c\udfa8 COLOR SELECTOR"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "range",
+      "id": "color_label_gap",
+      "label": "Gap between label and swatches",
+      "min": 0,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "swatch_size",
+      "label": "Swatch size",
+      "min": 10,
+      "max": 50,
+      "step": 1,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "swatch_border_width",
+      "label": "Selected border width",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "swatch_border_offset",
+      "label": "Selected border offset",
+      "min": 2,
+      "max": 10,
+      "step": 1,
+      "unit": "px",
+      "default": 4
+    },
+    {
+      "type": "color",
+      "id": "swatch_selected_border",
+      "label": "Selected border color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "color_spacing",
+      "label": "Bottom spacing",
+      "min": 0,
+      "max": 80,
+      "step": 1,
+      "unit": "px",
+      "default": 26,
+      "info": "Space between color selector and size selector"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "\ud83d\udccf SIZE SELECTOR"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "Size Menu Style"
+    },
+    {
+      "type": "select",
+      "id": "size_menu_style",
+      "label": "Size menu style (Desktop only)",
+      "options": [
+        {
+          "value": "drawer",
+          "label": "Drawer (slides from right)"
+        }
+      ],
+      "default": "drawer",
+      "info": "Size options slide in from the right on desktop. Mobile always uses full-screen drawer."
+    },
+    {
+      "type": "header",
+      "content": "Select Size Box"
+    },
+    {
+      "type": "color",
+      "id": "input_bg_color",
+      "label": "Background color",
+      "default": "#FFFFFF",
+      "info": "Background color for size selector button and dropdown menu"
+    },
+    {
+      "type": "color",
+      "id": "size_select_border_color",
+      "label": "'Select size' border color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "size_select_border_width",
+      "label": "'Select size' border width",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "size_box_padding_vertical",
+      "label": "Size box vertical padding",
+      "min": 4,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 10,
+      "info": "Top and bottom padding for 'Select Size' and 'Size Chart' boxes - lower value makes them slimmer"
+    },
+    {
+      "type": "range",
+      "id": "size_box_padding_horizontal",
+      "label": "Size box horizontal padding",
+      "min": 10,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 10,
+      "info": "Left and right padding for size boxes"
+    },
+    {
+      "type": "header",
+      "content": "Size Chart Box"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_size_chart",
+      "label": "Show size chart button",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "size_chart_size",
+      "label": "Size Chart font size",
+      "min": 10,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "size_chart_color",
+      "label": "Size Chart text color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "size_chart_bg",
+      "label": "Size Chart background",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "size_chart_border_color",
+      "label": "Size Chart border color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "size_chart_border_width",
+      "label": "Size Chart border width",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "size_spacing",
+      "label": "Bottom spacing",
+      "min": 0,
+      "max": 80,
+      "step": 1,
+      "unit": "px",
+      "default": 24,
+      "info": "Space between size selector and button"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "\ud83d\udeaa SIZE DRAWER"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "paragraph",
+      "content": "Drawer for size selection (always on mobile)"
+    },
+    {
+      "type": "text",
+      "id": "size_drawer_title",
+      "label": "Size drawer title",
+      "default": "Select Size"
+    },
+    {
+      "type": "text",
+      "id": "color_drawer_title",
+      "label": "Color drawer title",
+      "default": "Select Color"
+    },
+    {
+      "type": "range",
+      "id": "size_drawer_width",
+      "label": "Drawer width (Desktop only)",
+      "min": 30,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 50,
+      "info": "On mobile, drawer is always 100% width (full-screen)"
+    },
+    {
+      "type": "color",
+      "id": "size_drawer_bg",
+      "label": "Drawer background color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "range",
+      "id": "size_drawer_padding",
+      "label": "Drawer padding",
+      "min": 20,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "size_drawer_option_size",
+      "label": "Size option font size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "size_drawer_border_color",
+      "label": "Border color",
+      "default": "#E5E5E5"
+    },
+    {
+      "type": "color",
+      "id": "size_drawer_close_color",
+      "label": "Close button color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "\ud83d\udcd0 SIZE CHART DRAWER"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_size_chart_content",
+      "label": "Show size chart content in drawer",
+      "default": true,
+      "info": "Toggle off to hide size chart content and only show 'How to Measure' section. Drawer title remains visible."
+    },
+    {
+      "type": "text",
+      "id": "size_chart_drawer_title",
+      "label": "Drawer title",
+      "default": "Size Chart"
+    },
+    {
+      "type": "select",
+      "id": "size_chart_title_tag",
+      "label": "Drawer Title HTML Tag",
+      "default": "h3",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "size_chart_label_tag",
+      "label": "Image Label HTML Tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "page",
+      "id": "size_chart_page",
+      "label": "Size chart page"
+    },
+    {
+      "type": "html",
+      "id": "size_chart_custom_content",
+      "label": "Or enter custom HTML content"
+    },
+    {
+      "type": "header",
+      "content": "📷 Size Chart Images"
+    },
+    {
+      "type": "image_picker",
+      "id": "size_chart_global_image_1",
+      "label": "Image 1",
+      "info": "First measurement guide image"
+    },
+    {
+      "type": "text",
+      "id": "size_chart_global_image_1_label",
+      "label": "Image 1 label",
+      "default": "Men"
+    },
+    {
+      "type": "image_picker",
+      "id": "size_chart_global_image_2",
+      "label": "Image 2",
+      "info": "Second measurement guide image"
+    },
+    {
+      "type": "text",
+      "id": "size_chart_global_image_2_label",
+      "label": "Image 2 label",
+      "default": "Women"
+    },
+    {
+      "type": "range",
+      "id": "drawer_padding",
+      "label": "Drawer padding",
+      "min": 10,
+      "max": 60,
+      "step": 1,
+      "unit": "px",
+      "default": 30
+    },
+    {
+      "type": "color",
+      "id": "drawer_bg_color",
+      "label": "Drawer background",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "drawer_border_color",
+      "label": "Drawer border color",
+      "default": "#E5E5E5"
+    },
+    {
+      "type": "color",
+      "id": "drawer_close_color",
+      "label": "Close button color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "drawer_table_header_bg",
+      "label": "Table header background",
+      "default": "#F8F8F8"
+    },
+    {
+      "type": "color",
+      "id": "drawer_table_header_color",
+      "label": "Table header text color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "\ud83d\udecd\ufe0f ADD TO BAG BUTTON"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "select",
+      "id": "button_text_tag",
+      "label": "Button text tag",
+      "default": "h3",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "button_text_size",
+      "label": "Font size",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "header",
+      "content": "Styling"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Background color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "button_border_color",
+      "label": "Border color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "button_border_width",
+      "label": "Border width",
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "button_border_radius",
+      "label": "Border radius",
+      "min": 0,
+      "max": 50,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "button_padding_vertical",
+      "label": "Vertical padding",
+      "min": 4,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 12,
+      "info": "Top and bottom padding - lower value makes button slimmer"
+    },
+    {
+      "type": "range",
+      "id": "button_padding_horizontal",
+      "label": "Horizontal padding",
+      "min": 10,
+      "max": 50,
+      "step": 1,
+      "unit": "px",
+      "default": 24,
+      "info": "Left and right padding"
+    },
+    {
+      "type": "header",
+      "content": "Hover State"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_bg",
+      "label": "Hover background",
+      "default": "#333333"
+    },
+    {
+      "type": "header",
+      "content": "Error State"
+    },
+    {
+      "type": "color",
+      "id": "button_error_bg",
+      "label": "Background color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "button_error_text_color",
+      "label": "Text color",
+      "default": "#FF0000"
+    },
+    {
+      "type": "color",
+      "id": "button_error_border_color",
+      "label": "Border color",
+      "default": "#FF0000"
+    },
+    {
+      "type": "range",
+      "id": "button_error_border_width",
+      "label": "Border width",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "button_spacing",
+      "label": "Bottom spacing",
+      "min": 0,
+      "max": 80,
+      "step": 1,
+      "unit": "px",
+      "default": 24,
+      "info": "Space between button and text links"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "\ud83d\udd17 PRODUCT DETAILS"
+    },
+    {
+      "type": "header",
+      "content": "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+    },
+    {
+      "type": "header",
+      "content": "Links"
+    },
+    {
+      "type": "text",
+      "id": "details_link_text",
+      "label": "Product Details link text",
+      "default": "Product Details",
+      "info": "Text shown for the Product Details link"
+    },
+    {
+      "type": "select",
+      "id": "link_tag",
+      "label": "Text tag",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ],
+      "default": "h4",
+      "info": "HTML tag for all link text"
+    },
+    {
+      "type": "range",
+      "id": "link_font_size",
+      "label": "Font size",
+      "min": 8,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "link_color",
+      "label": "Text color",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "link_text_color",
+      "label": "Link color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "link_underline_thickness",
+      "label": "Underline thickness (hover)",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "link_underline_gap",
+      "label": "Underline gap (hover)",
+      "min": 0,
+      "max": 10,
+      "step": 1,
+      "unit": "px",
+      "default": 2,
+      "info": "Space between text and underline on hover"
+    },
+    {
+      "type": "range",
+      "id": "link_spacing",
+      "label": "Space between links",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 8,
+      "info": "Vertical spacing between each link/tab"
+    },
+    {
+      "type": "header",
+      "content": "Details Drawer"
+    },
+    {
+      "type": "select",
+      "id": "details_title_tag",
+      "label": "Title tag",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ],
+      "default": "h3"
+    },
+    {
+      "type": "text",
+      "id": "details_title_text",
+      "label": "Title text",
+      "default": "Product Details"
+    },
+    {
+      "type": "range",
+      "id": "details_title_size",
+      "label": "Title font size",
+      "min": 16,
+      "max": 48,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "color",
+      "id": "details_title_color",
+      "label": "Title color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "details_title_spacing",
+      "label": "Title bottom spacing",
+      "min": 0,
+      "max": 50,
+      "step": 2,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "select",
+      "id": "details_desc_tag",
+      "label": "Description font tag",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ],
+      "default": "p"
+    },
+    {
+      "type": "range",
+      "id": "details_desc_size",
+      "label": "Description font size",
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "details_desc_color",
+      "label": "Description color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "details_drawer_bg",
+      "label": "Drawer background",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "range",
+      "id": "details_drawer_padding",
+      "label": "Drawer padding",
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 60
+    },
+    {
+      "type": "color",
+      "id": "details_close_color",
+      "label": "Close button color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "details_close_top",
+      "label": "Close button top position",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 30
+    },
+    {
+      "type": "range",
+      "id": "details_close_right",
+      "label": "Close button right position",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 30
+    }
+  ],
+  "blocks": [
+    {
+      "type": "@app"
+    },
+    {
+      "type": "new_badge",
+      "name": "\ud83c\udd95 NEW IN Badge",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Display a badge when products have the 'new-in' tag. Control all styling from this block."
+        },
+        {
+          "type": "header",
+          "content": "\ud83c\udd95 NEW IN Badge"
+        },
+        {
+          "type": "text",
+          "id": "new_badge_text",
+          "label": "Badge text",
+          "default": "NEW IN",
+          "info": "Shows when product has 'new-in' tag"
+        },
+        {
+          "type": "select",
+          "id": "new_badge_tag",
+          "label": "Badge tag",
+          "default": "h5",
+          "options": [
+            {
+              "value": "h1",
+              "label": "H1"
+            },
+            {
+              "value": "h2",
+              "label": "H2"
+            },
+            {
+              "value": "h3",
+              "label": "H3"
+            },
+            {
+              "value": "h4",
+              "label": "H4"
+            },
+            {
+              "value": "h5",
+              "label": "H5"
+            },
+            {
+              "value": "h6",
+              "label": "H6"
+            },
+            {
+              "value": "p",
+              "label": "Paragraph"
+            },
+            {
+              "value": "span",
+              "label": "Span"
+            }
+          ]
+        },
+        {
+          "type": "range",
+          "id": "new_badge_size",
+          "label": "Font size",
+          "min": 8,
+          "max": 24,
+          "step": 1,
+          "unit": "px",
+          "default": 10
+        },
+        {
+          "type": "color",
+          "id": "new_badge_text_color",
+          "label": "Text color",
+          "default": "#000000"
+        },
+        {
+          "type": "color",
+          "id": "new_badge_bg_color",
+          "label": "Background color",
+          "default": "rgba(0,0,0,0)"
+        },
+        {
+          "type": "range",
+          "id": "new_badge_padding",
+          "label": "Padding",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "unit": "px",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "new_badge_radius",
+          "label": "Border radius",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "unit": "px",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "new_badge_letter_spacing",
+          "label": "Letter spacing",
+          "min": 0,
+          "max": 5,
+          "step": 0.5,
+          "unit": "px",
+          "default": 1
+        },
+        {
+          "type": "range",
+          "id": "new_badge_spacing",
+          "label": "Bottom spacing",
+          "min": 0,
+          "max": 40,
+          "step": 1,
+          "unit": "px",
+          "default": 4,
+          "info": "Space between badge and title"
+        }
+      ]
+    },
+    {
+      "type": "sale_badge",
+      "name": "\ud83c\udff7\ufe0f Sale Badge",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Display a sale badge when products are on sale. Shows either custom text or discount percentage."
+        },
+        {
+          "type": "header",
+          "content": "\ud83c\udff7\ufe0f Sale Badge"
+        },
+        {
+          "type": "select",
+          "id": "sale_badge_display",
+          "label": "Badge display type",
+          "default": "text",
+          "options": [
+            {
+              "value": "text",
+              "label": "Custom text (e.g., SALE)"
+            },
+            {
+              "value": "percentage",
+              "label": "Discount percentage (e.g., -20%)"
+            }
+          ],
+          "info": "Choose to show custom text or calculated discount percentage"
+        },
+        {
+          "type": "text",
+          "id": "sale_badge_text",
+          "label": "Badge text",
+          "default": "SALE",
+          "info": "Shows when 'Custom text' is selected"
+        },
+        {
+          "type": "text",
+          "id": "sale_badge_percentage_format",
+          "label": "Percentage format",
+          "default": "-{percent}%",
+          "info": "Format for percentage display. Use {percent} as placeholder. Examples: '-{percent}%', '{percent}% OFF', 'SAVE {percent}%'"
+        },
+        {
+          "type": "select",
+          "id": "sale_badge_tag",
+          "label": "Badge tag",
+          "default": "h5",
+          "options": [
+            {
+              "value": "h1",
+              "label": "H1"
+            },
+            {
+              "value": "h2",
+              "label": "H2"
+            },
+            {
+              "value": "h3",
+              "label": "H3"
+            },
+            {
+              "value": "h4",
+              "label": "H4"
+            },
+            {
+              "value": "h5",
+              "label": "H5"
+            },
+            {
+              "value": "h6",
+              "label": "H6"
+            },
+            {
+              "value": "p",
+              "label": "Paragraph"
+            },
+            {
+              "value": "span",
+              "label": "Span"
+            }
+          ]
+        },
+        {
+          "type": "range",
+          "id": "sale_badge_size",
+          "label": "Font size",
+          "min": 8,
+          "max": 24,
+          "step": 1,
+          "unit": "px",
+          "default": 10
+        },
+        {
+          "type": "color",
+          "id": "sale_badge_text_color",
+          "label": "Text color",
+          "default": "#FFFFFF"
+        },
+        {
+          "type": "color",
+          "id": "sale_badge_bg_color",
+          "label": "Background color",
+          "default": "#FF0000"
+        },
+        {
+          "type": "range",
+          "id": "sale_badge_padding",
+          "label": "Padding",
+          "min": 2,
+          "max": 20,
+          "step": 1,
+          "unit": "px",
+          "default": 4
+        },
+        {
+          "type": "range",
+          "id": "sale_badge_radius",
+          "label": "Border radius",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "unit": "px",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "type": "pagination_dots",
+      "name": "\ud83d\udccd Image Pagination Dots",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Add pagination dots to show which image is currently being viewed. Fully customizable position, size, and colors."
+        },
+        {
+          "type": "header",
+          "content": "\ud83d\udccd Image Pagination Dots"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_pagination",
+          "label": "Show pagination dots",
+          "default": false
+        },
+        {
+          "type": "range",
+          "id": "pagination_dot_size",
+          "label": "Dot size",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "unit": "px",
+          "default": 8
+        },
+        {
+          "type": "range",
+          "id": "pagination_dot_radius",
+          "label": "Dot border radius",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "default": 0,
+          "info": "50% = circle, 0% = square"
+        },
+        {
+          "type": "color",
+          "id": "pagination_dot_color",
+          "label": "Dot color (inactive)",
+          "default": "#999999"
+        },
+        {
+          "type": "range",
+          "id": "pagination_dot_border_width",
+          "label": "Inactive dot border width",
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "unit": "px",
+          "default": 1,
+          "info": "Add a thin border around inactive dots (0 = no border)"
+        },
+        {
+          "type": "color",
+          "id": "pagination_dot_border_color",
+          "label": "Inactive dot border color",
+          "default": "#FFFFFF",
+          "info": "Only visible if border width > 0"
+        },
+        {
+          "type": "color",
+          "id": "pagination_active_color",
+          "label": "Dot color (active)",
+          "default": "#000000"
+        },
+        {
+          "type": "color",
+          "id": "pagination_hover_color",
+          "label": "Dot hover color",
+          "default": "#000000"
+        },
+        {
+          "type": "range",
+          "id": "pagination_active_scale",
+          "label": "Active dot scale",
+          "min": 1,
+          "max": 2,
+          "step": 0.1,
+          "default": 1
+        },
+        {
+          "type": "range",
+          "id": "pagination_gap",
+          "label": "Gap between dots",
+          "min": 4,
+          "max": 20,
+          "step": 1,
+          "unit": "px",
+          "default": 8
+        },
+        {
+          "type": "range",
+          "id": "pagination_bottom",
+          "label": "Distance from bottom",
+          "min": 10,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "default": 20
+        },
+        {
+          "type": "range",
+          "id": "pagination_left",
+          "label": "Distance from left",
+          "min": 10,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "default": 20
+        },
+        {
+          "type": "paragraph",
+          "content": "**Mobile Settings**"
+        },
+        {
+          "type": "range",
+          "id": "pagination_dot_size_mobile",
+          "label": "Dot size (mobile)",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "unit": "px",
+          "default": 8,
+          "info": "Separate size control for mobile devices"
+        },
+        {
+          "type": "range",
+          "id": "pagination_gap_mobile",
+          "label": "Gap between dots (mobile)",
+          "min": 4,
+          "max": 20,
+          "step": 1,
+          "unit": "px",
+          "default": 8
+        },
+        {
+          "type": "range",
+          "id": "pagination_bottom_mobile",
+          "label": "Distance from bottom (mobile)",
+          "min": 50,
+          "max": 300,
+          "step": 5,
+          "unit": "px",
+          "default": 185,
+          "info": "Position above bottom sheet (collapsed state is ~165px)"
+        },
+        {
+          "type": "range",
+          "id": "pagination_left_mobile",
+          "label": "Distance from left (mobile)",
+          "min": 10,
+          "max": 50,
+          "step": 2,
+          "unit": "px",
+          "default": 16
+        }
+      ]
+    },
+    {
+      "type": "fullscreen_modal",
+      "name": "\ud83d\uddbc\ufe0f Fullscreen Viewer",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Allow customers to view product images in fullscreen mode with zoom capability. Click any product image to open."
+        },
+        {
+          "type": "header",
+          "content": "\ud83d\uddbc\ufe0f Fullscreen Modal"
+        },
+        {
+          "type": "color",
+          "id": "fullscreen_bg",
+          "label": "Background color",
+          "default": "#FFFFFFFA"
+        },
+        {
+          "type": "range",
+          "id": "fullscreen_padding",
+          "label": "Padding (desktop)",
+          "min": 20,
+          "max": 120,
+          "step": 1,
+          "unit": "px",
+          "default": 60
+        },
+        {
+          "type": "range",
+          "id": "fullscreen_max_width",
+          "label": "Max image width",
+          "min": 800,
+          "max": 2000,
+          "step": 50,
+          "unit": "px",
+          "default": 1200
+        },
+        {
+          "type": "range",
+          "id": "fullscreen_image_gap",
+          "label": "Gap between images",
+          "min": 20,
+          "max": 100,
+          "step": 5,
+          "unit": "px",
+          "default": 40
+        },
+        {
+          "type": "range",
+          "id": "fullscreen_zoom_scale_1",
+          "label": "Zoom level 1 (first click)",
+          "min": 1.2,
+          "max": 2,
+          "step": 0.1,
+          "default": 1.5
+        },
+        {
+          "type": "range",
+          "id": "fullscreen_zoom_scale_2",
+          "label": "Zoom level 2 (second click)",
+          "min": 1.5,
+          "max": 3,
+          "step": 0.1,
+          "default": 2
+        },
+        {
+          "type": "range",
+          "id": "fullscreen_zoom_scale_3",
+          "label": "Zoom level 3 (third click)",
+          "min": 2,
+          "max": 4,
+          "step": 0.1,
+          "default": 2.5,
+          "info": "Fourth click resets to normal view"
+        },
+        {
+          "type": "range",
+          "id": "fullscreen_close_size",
+          "label": "Close button size",
+          "min": 30,
+          "max": 60,
+          "step": 1,
+          "unit": "px",
+          "default": 40
+        },
+        {
+          "type": "color",
+          "id": "fullscreen_close_color",
+          "label": "Close button color",
+          "default": "#000000"
+        },
+        {
+          "type": "range",
+          "id": "fullscreen_close_top",
+          "label": "Close button top position (desktop)",
+          "min": 10,
+          "max": 200,
+          "step": 5,
+          "unit": "px",
+          "default": 150
+        },
+        {
+          "type": "range",
+          "id": "fullscreen_close_right",
+          "label": "Close button right position (desktop)",
+          "min": 10,
+          "max": 60,
+          "step": 1,
+          "unit": "px",
+          "default": 20
+        }
+      ]
+    },
+    {
+      "type": "dynamic_checkout",
+      "name": "\ud83d\udcb3 Dynamic Checkout",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Add Shop Pay, Apple Pay, Google Pay, PayPal and other express checkout buttons. Which buttons appear depends on your Payment settings and what's available to the customer."
+        },
+        {
+          "type": "header",
+          "content": "\ud83d\ude80 Buy Now Mode"
+        },
+        {
+          "type": "checkbox",
+          "id": "buy_now_mode",
+          "label": "Enable Buy Now button",
+          "default": false,
+          "info": "Replace payment buttons with a simple 'Buy Now' button that adds to cart and goes directly to checkout. Ideal for Cash on Delivery stores."
+        },
+        {
+          "type": "text",
+          "id": "buy_now_text",
+          "label": "Buy Now button text",
+          "default": "BUY IT NOW"
+        },
+        {
+          "type": "header",
+          "content": "\ud83d\udccf Spacing"
+        },
+        {
+          "type": "range",
+          "id": "spacing_top",
+          "label": "Top spacing",
+          "min": 0,
+          "max": 40,
+          "step": 2,
+          "unit": "px",
+          "default": 12,
+          "info": "Space above the buttons"
+        },
+        {
+          "type": "range",
+          "id": "spacing_bottom",
+          "label": "Bottom spacing",
+          "min": 0,
+          "max": 80,
+          "step": 2,
+          "unit": "px",
+          "default": 24,
+          "info": "Space below the buttons"
+        },
+        {
+          "type": "header",
+          "content": "\u2797 Separator ('OR' Line)"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_separator",
+          "label": "Show separator",
+          "default": true,
+          "info": "Display divider line with text between Add to Bag and express checkout"
+        },
+        {
+          "type": "text",
+          "id": "separator_text",
+          "label": "Separator text",
+          "default": "or",
+          "info": "Text shown in the separator"
+        },
+        {
+          "type": "range",
+          "id": "separator_spacing",
+          "label": "Vertical spacing",
+          "min": 8,
+          "max": 32,
+          "step": 2,
+          "unit": "px",
+          "default": 16
+        },
+        {
+          "type": "range",
+          "id": "separator_gap",
+          "label": "Gap between text and lines",
+          "min": 8,
+          "max": 24,
+          "step": 2,
+          "unit": "px",
+          "default": 12
+        },
+        {
+          "type": "range",
+          "id": "separator_font_size",
+          "label": "Text size",
+          "min": 10,
+          "max": 16,
+          "step": 1,
+          "unit": "px",
+          "default": 12
+        },
+        {
+          "type": "color",
+          "id": "separator_text_color",
+          "label": "Text color",
+          "default": "#666666"
+        },
+        {
+          "type": "color",
+          "id": "separator_color",
+          "label": "Line color",
+          "default": "#d0d0d0"
+        },
+        {
+          "type": "range",
+          "id": "separator_height",
+          "label": "Line height",
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "unit": "px",
+          "default": 1
+        },
+        {
+          "type": "header",
+          "content": "\ud83c\udfa8 Button Styling"
+        },
+        {
+          "type": "paragraph",
+          "content": "These settings affect generic payment buttons. Branded buttons (Apple Pay, Google Pay) keep their official styling but will use your height and radius settings."
+        },
+        {
+          "type": "range",
+          "id": "btn_height",
+          "label": "Button height",
+          "min": 4,
+          "max": 60,
+          "step": 1,
+          "unit": "px",
+          "default": 48
+        },
+        {
+          "type": "range",
+          "id": "btn_gap",
+          "label": "Gap between buttons",
+          "min": 4,
+          "max": 20,
+          "step": 2,
+          "unit": "px",
+          "default": 8,
+          "info": "Space when multiple payment methods show side-by-side"
+        },
+        {
+          "type": "range",
+          "id": "btn_radius",
+          "label": "Border radius",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "px",
+          "default": 0
+        },
+        {
+          "type": "range",
+          "id": "btn_font_size",
+          "label": "Font size",
+          "min": 12,
+          "max": 18,
+          "step": 1,
+          "unit": "px",
+          "default": 14
+        },
+        {
+          "type": "color",
+          "id": "btn_bg",
+          "label": "Background color",
+          "default": "#5a5a5a"
+        },
+        {
+          "type": "color",
+          "id": "btn_bg_hover",
+          "label": "Hover background",
+          "default": "#404040"
+        },
+        {
+          "type": "color",
+          "id": "btn_text",
+          "label": "Text color",
+          "default": "#ffffff"
+        },
+        {
+          "type": "color",
+          "id": "btn_border_color",
+          "label": "Border color",
+          "default": "#5a5a5a"
+        },
+        {
+          "type": "range",
+          "id": "btn_border_width",
+          "label": "Border width",
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "unit": "px",
+          "default": 1
+        }
+      ]
+    },
+    {
+      "type": "garment_type",
+      "name": "Garment Type",
+      "settings": [
+        {
+          "type": "text",
+          "id": "garment_name",
+          "label": "Name",
+          "default": "Tees & Polos",
+          "info": "Used in dropdown when multiple garment types exist (e.g., Tees, Shirts, Pants)"
+        },
+        {
+          "type": "header",
+          "content": "\ud83c\udff7\ufe0f Product Assignment"
+        },
+        {
+          "type": "text",
+          "id": "product_tags",
+          "label": "Product tags (comma-separated)",
+          "info": "Enter product tags that should show this garment type. Example: tee, t-shirt, polo. Leave blank to show for ALL products."
+        },
+        {
+          "type": "header",
+          "content": "\ud83d\udcca Size Chart Content"
+        },
+        {
+          "type": "page",
+          "id": "size_chart_page",
+          "label": "Size chart page",
+          "info": "Select a page containing size chart for this garment type. Overrides global size chart."
+        },
+        {
+          "type": "html",
+          "id": "size_chart_custom_content",
+          "label": "Or enter custom HTML content",
+          "info": "Custom HTML size chart for this garment type. Used if no page is selected."
+        },
+        {
+          "type": "header",
+          "content": "📷 Size Chart Images"
+        },
+        {
+          "type": "image_picker",
+          "id": "size_chart_image_1",
+          "label": "Image 1",
+          "info": "First measurement guide image (e.g., Men's sizing or front view)"
+        },
+        {
+          "type": "text",
+          "id": "size_chart_image_1_label",
+          "label": "Image 1 label",
+          "default": "Men",
+          "info": "Label shown above the image"
+        },
+        {
+          "type": "image_picker",
+          "id": "size_chart_image_2",
+          "label": "Image 2",
+          "info": "Second measurement guide image (e.g., Women's sizing or back view)"
+        },
+        {
+          "type": "text",
+          "id": "size_chart_image_2_label",
+          "label": "Image 2 label",
+          "default": "Women",
+          "info": "Label shown above the image"
+        }
+      ]
+    },
+    {
+      "type": "quantity_selector",
+      "name": "Quantity Selector",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Add a quantity selector to your product form. On mobile, it only shows when the bottom sheet is expanded."
+        },
+        {
+          "type": "text",
+          "id": "quantity_label",
+          "label": "Label text",
+          "default": "Quantity:"
+        },
+        {
+          "type": "select",
+          "id": "quantity_label_tag",
+          "label": "Label tag",
+          "default": "label",
+          "options": [
+            {
+              "value": "h1",
+              "label": "H1"
+            },
+            {
+              "value": "h2",
+              "label": "H2"
+            },
+            {
+              "value": "h3",
+              "label": "H3"
+            },
+            {
+              "value": "h4",
+              "label": "H4"
+            },
+            {
+              "value": "h5",
+              "label": "H5"
+            },
+            {
+              "value": "h6",
+              "label": "H6"
+            },
+            {
+              "value": "p",
+              "label": "Paragraph"
+            },
+            {
+              "value": "span",
+              "label": "Span"
+            },
+            {
+              "value": "label",
+              "label": "Label"
+            }
+          ]
+        },
+        {
+          "type": "range",
+          "id": "quantity_label_size",
+          "label": "Label font size",
+          "min": 8,
+          "max": 24,
+          "step": 1,
+          "unit": "px",
+          "default": 14
+        },
+        {
+          "type": "color",
+          "id": "quantity_label_color",
+          "label": "Label color",
+          "default": "#000000"
+        },
+        {
+          "type": "select",
+          "id": "quantity_selected_tag",
+          "label": "Selected quantity tag",
+          "default": "span",
+          "options": [
+            {
+              "value": "h1",
+              "label": "H1"
+            },
+            {
+              "value": "h2",
+              "label": "H2"
+            },
+            {
+              "value": "h3",
+              "label": "H3"
+            },
+            {
+              "value": "h4",
+              "label": "H4"
+            },
+            {
+              "value": "h5",
+              "label": "H5"
+            },
+            {
+              "value": "h6",
+              "label": "H6"
+            },
+            {
+              "value": "p",
+              "label": "Paragraph"
+            },
+            {
+              "value": "span",
+              "label": "Span"
+            }
+          ]
+        },
+        {
+          "type": "range",
+          "id": "quantity_selected_size",
+          "label": "Selected quantity font size",
+          "min": 8,
+          "max": 24,
+          "step": 1,
+          "unit": "px",
+          "default": 14
+        },
+        {
+          "type": "color",
+          "id": "quantity_selected_color",
+          "label": "Selected quantity color",
+          "default": "#666666"
+        },
+        {
+          "type": "range",
+          "id": "quantity_label_gap",
+          "label": "Label bottom spacing",
+          "min": 6,
+          "max": 24,
+          "step": 2,
+          "unit": "px",
+          "default": 12
+        },
+        {
+          "type": "range",
+          "id": "quantity_height",
+          "label": "Selector height",
+          "min": 20,
+          "max": 80,
+          "step": 2,
+          "unit": "px",
+          "default": 48
+        },
+        {
+          "type": "range",
+          "id": "quantity_btn_width",
+          "label": "Button width",
+          "min": 20,
+          "max": 80,
+          "step": 2,
+          "unit": "px",
+          "default": 48
+        },
+        {
+          "type": "range",
+          "id": "quantity_input_size",
+          "label": "Input font size",
+          "min": 8,
+          "max": 24,
+          "step": 1,
+          "unit": "px",
+          "default": 16
+        },
+        {
+          "type": "color",
+          "id": "quantity_input_color",
+          "label": "Input text color",
+          "default": "#000000"
+        },
+        {
+          "type": "range",
+          "id": "quantity_btn_size",
+          "label": "Button icon size",
+          "min": 8,
+          "max": 32,
+          "step": 1,
+          "unit": "px",
+          "default": 18
+        },
+        {
+          "type": "range",
+          "id": "quantity_icon_size",
+          "label": "Icon size",
+          "min": 8,
+          "max": 32,
+          "step": 1,
+          "unit": "px",
+          "default": 16
+        },
+        {
+          "type": "color",
+          "id": "quantity_btn_color",
+          "label": "Button text/icon color",
+          "default": "#000000"
+        },
+        {
+          "type": "color",
+          "id": "quantity_btn_bg",
+          "label": "Button background",
+          "default": "transparent"
+        },
+        {
+          "type": "color",
+          "id": "quantity_btn_hover_bg",
+          "label": "Button hover background",
+          "default": "#f5f5f5"
+        },
+        {
+          "type": "color",
+          "id": "quantity_btn_active_bg",
+          "label": "Button active background",
+          "default": "#e5e5e5"
+        },
+        {
+          "type": "range",
+          "id": "quantity_border_width",
+          "label": "Border width",
+          "min": 0,
+          "max": 5,
+          "step": 1,
+          "unit": "px",
+          "default": 1
+        },
+        {
+          "type": "color",
+          "id": "quantity_border_color",
+          "label": "Border color",
+          "default": "#000000"
+        },
+        {
+          "type": "color",
+          "id": "quantity_bg_color",
+          "label": "Background color",
+          "default": "#ffffff"
+        },
+        {
+          "type": "range",
+          "id": "quantity_radius",
+          "label": "Border radius",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "unit": "px",
+          "default": 0
+        },
+        {
+          "type": "color",
+          "id": "quantity_divider_color",
+          "label": "Divider color",
+          "default": "#e0e0e0"
+        },
+        {
+          "type": "range",
+          "id": "quantity_min",
+          "label": "Minimum quantity",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 1
+        },
+        {
+          "type": "range",
+          "id": "quantity_max",
+          "label": "Maximum quantity",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "default": 99
+        },
+        {
+          "type": "range",
+          "id": "quantity_spacing",
+          "label": "Bottom spacing",
+          "min": 0,
+          "max": 60,
+          "step": 2,
+          "unit": "px",
+          "default": 24
+        }
+      ]
+    },
+    {
+      "type": "link_tab",
+      "name": "Link Tab",
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Add custom tabs like 'Shipping & Returns', 'Care Instructions', etc. You can either link to a URL OR add custom text content below. Font styling is controlled in 'Text Links' section settings."
+        },
+        {
+          "type": "text",
+          "id": "link_text",
+          "label": "Tab text",
+          "default": "Shipping & Returns",
+          "info": "Text shown for this tab"
+        },
+        {
+          "type": "url",
+          "id": "link_url",
+          "label": "Tab URL (optional)",
+          "info": "Link destination (e.g., /pages/shipping). Leave empty if using custom content below."
+        },
+        {
+          "type": "richtext",
+          "id": "custom_content",
+          "label": "Custom content (optional)",
+          "info": "If you add content here, clicking the tab will open a drawer with this content instead of going to a URL."
+        }
+      ]
+    },
+    {
+      "type": "shop_the_look",
+      "name": "\ud83d\udecd\ufe0f Shop the Look",
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Add a 'Shop the Look' or 'You Might Also Like' accordion that displays related products in a grid. Appears in the same location as Link Tabs."
+        },
+        {
+          "type": "text",
+          "id": "tab_title",
+          "label": "Tab title",
+          "default": "Shop the Look",
+          "info": "Text shown for the accordion trigger (e.g., 'Shop the Look', 'You Might Also Like', 'Complete the Look')"
+        },
+        {
+          "type": "header",
+          "content": "Product Source"
+        },
+        {
+          "type": "select",
+          "id": "product_source",
+          "label": "Product source",
+          "default": "collection",
+          "options": [
+            {
+              "value": "collection",
+              "label": "From collection"
+            },
+            {
+              "value": "recommendations",
+              "label": "Shopify recommendations"
+            },
+            {
+              "value": "manual",
+              "label": "Manual selection"
+            }
+          ],
+          "info": "Choose where to pull products from"
+        },
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection",
+          "info": "Select a collection to display products from (used when 'From collection' is selected)"
+        },
+        {
+          "type": "range",
+          "id": "product_count",
+          "label": "Number of products",
+          "min": 2,
+          "max": 9,
+          "step": 1,
+          "default": 4,
+          "info": "How many products to display (max 9 for 3x3 grid)"
+        },
+        {
+          "type": "header",
+          "content": "Manual Product Selection"
+        },
+        {
+          "type": "paragraph",
+          "content": "Select individual products below when using 'Manual selection' as the product source."
+        },
+        {
+          "type": "product",
+          "id": "product_1",
+          "label": "Product 1"
+        },
+        {
+          "type": "product",
+          "id": "product_2",
+          "label": "Product 2"
+        },
+        {
+          "type": "product",
+          "id": "product_3",
+          "label": "Product 3"
+        },
+        {
+          "type": "product",
+          "id": "product_4",
+          "label": "Product 4"
+        },
+        {
+          "type": "product",
+          "id": "product_5",
+          "label": "Product 5"
+        },
+        {
+          "type": "product",
+          "id": "product_6",
+          "label": "Product 6"
+        },
+        {
+          "type": "product",
+          "id": "product_7",
+          "label": "Product 7"
+        },
+        {
+          "type": "product",
+          "id": "product_8",
+          "label": "Product 8"
+        },
+        {
+          "type": "product",
+          "id": "product_9",
+          "label": "Product 9"
+        },
+        {
+          "type": "header",
+          "content": "Grid Layout"
+        },
+        {
+          "type": "select",
+          "id": "grid_columns",
+          "label": "Grid columns",
+          "default": "2",
+          "options": [
+            {
+              "value": "2",
+              "label": "2 columns"
+            }
+          ],
+          "info": "Products displayed in a 2-column grid"
+        },
+        {
+          "type": "range",
+          "id": "grid_gap",
+          "label": "Grid gap",
+          "min": 8,
+          "max": 32,
+          "step": 4,
+          "unit": "px",
+          "default": 16,
+          "info": "Space between grid items"
+        },
+        {
+          "type": "checkbox",
+          "id": "start_expanded",
+          "label": "Start expanded",
+          "default": false,
+          "info": "If checked, the accordion will be open by default"
+        },
+        {
+          "type": "header",
+          "content": "Product Title Styling"
+        },
+        {
+          "type": "select",
+          "id": "title_tag",
+          "label": "Title HTML tag",
+          "default": "p",
+          "options": [
+            {
+              "value": "h1",
+              "label": "H1"
+            },
+            {
+              "value": "h2",
+              "label": "H2"
+            },
+            {
+              "value": "h3",
+              "label": "H3"
+            },
+            {
+              "value": "h4",
+              "label": "H4"
+            },
+            {
+              "value": "h5",
+              "label": "H5"
+            },
+            {
+              "value": "h6",
+              "label": "H6"
+            },
+            {
+              "value": "p",
+              "label": "Paragraph"
+            },
+            {
+              "value": "span",
+              "label": "Span"
+            }
+          ]
+        },
+        {
+          "type": "range",
+          "id": "title_font_size",
+          "label": "Title font size",
+          "min": 8,
+          "max": 24,
+          "step": 1,
+          "unit": "px",
+          "default": 12
+        },
+        {
+          "type": "color",
+          "id": "title_color",
+          "label": "Title color",
+          "default": "#000000"
+        },
+        {
+          "type": "header",
+          "content": "Product Price Styling"
+        },
+        {
+          "type": "select",
+          "id": "price_tag",
+          "label": "Price HTML tag",
+          "default": "p",
+          "options": [
+            {
+              "value": "h1",
+              "label": "H1"
+            },
+            {
+              "value": "h2",
+              "label": "H2"
+            },
+            {
+              "value": "h3",
+              "label": "H3"
+            },
+            {
+              "value": "h4",
+              "label": "H4"
+            },
+            {
+              "value": "h5",
+              "label": "H5"
+            },
+            {
+              "value": "h6",
+              "label": "H6"
+            },
+            {
+              "value": "p",
+              "label": "Paragraph"
+            },
+            {
+              "value": "span",
+              "label": "Span"
+            }
+          ]
+        },
+        {
+          "type": "range",
+          "id": "price_font_size",
+          "label": "Price font size",
+          "min": 8,
+          "max": 24,
+          "step": 1,
+          "unit": "px",
+          "default": 12
+        },
+        {
+          "type": "color",
+          "id": "price_color",
+          "label": "Price color",
+          "default": "#000000"
+        }
+      ]
+    },
+    {
+      "type": "cart_notification",
+      "name": "\ud83d\uded2 Cart Notification",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "Display a notification banner when items are added to cart. Shows at the top of the screen with auto-hide after 3 seconds."
+        },
+        {
+          "type": "text",
+          "id": "notification_text",
+          "label": "Notification message",
+          "default": "Item added to shopping bag"
+        },
+        {
+          "type": "select",
+          "id": "notification_tag",
+          "label": "Message tag",
+          "default": "p",
+          "options": [
+            {
+              "value": "h1",
+              "label": "H1"
+            },
+            {
+              "value": "h2",
+              "label": "H2"
+            },
+            {
+              "value": "h3",
+              "label": "H3"
+            },
+            {
+              "value": "h4",
+              "label": "H4"
+            },
+            {
+              "value": "h5",
+              "label": "H5"
+            },
+            {
+              "value": "h6",
+              "label": "H6"
+            },
+            {
+              "value": "p",
+              "label": "Paragraph"
+            },
+            {
+              "value": "span",
+              "label": "Span"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "button_text",
+          "label": "Button text",
+          "default": "VIEW"
+        },
+        {
+          "type": "select",
+          "id": "button_tag",
+          "label": "Button tag",
+          "default": "span",
+          "options": [
+            {
+              "value": "h1",
+              "label": "H1"
+            },
+            {
+              "value": "h2",
+              "label": "H2"
+            },
+            {
+              "value": "h3",
+              "label": "H3"
+            },
+            {
+              "value": "h4",
+              "label": "H4"
+            },
+            {
+              "value": "h5",
+              "label": "H5"
+            },
+            {
+              "value": "h6",
+              "label": "H6"
+            },
+            {
+              "value": "p",
+              "label": "Paragraph"
+            },
+            {
+              "value": "span",
+              "label": "Span"
+            }
+          ]
+        },
+        {
+          "type": "color",
+          "id": "bg_color",
+          "label": "Background color",
+          "default": "#0000FF"
+        },
+        {
+          "type": "color",
+          "id": "text_color",
+          "label": "Text color",
+          "default": "#FFFFFF"
+        },
+        {
+          "type": "range",
+          "id": "message_font_size",
+          "label": "Message font size",
+          "min": 10,
+          "max": 24,
+          "step": 1,
+          "unit": "px",
+          "default": 14
+        },
+        {
+          "type": "range",
+          "id": "button_font_size",
+          "label": "Button font size",
+          "min": 10,
+          "max": 24,
+          "step": 1,
+          "unit": "px",
+          "default": 12
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product",
+      "category": "Commerce",
+      "settings": {
+        "link_font_size": 14
+      },
+      "blocks": []
+    }
+  ]
+}
+{% endschema %}

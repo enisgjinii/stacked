@@ -1,0 +1,164 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "tabs": {
+      "type": "client-services",
+      "blocks": {
+        "dropdown_question": {
+          "type": "dropdown_question",
+          "settings": {
+            "field_name": "inquiry_type",
+            "placeholder": "Select Inquiry Type",
+            "options": "General Question\nOrder Status\nReturns / Exchange\nProduct Information\nOther",
+            "required": true,
+            "error_message": "This field is required"
+          }
+        },
+        "tab_1": {
+          "type": "tab",
+          "settings": {
+            "tab_label": "General",
+            "tab_id": "general",
+            "page": ""
+          }
+        },
+        "faq_1": {
+          "type": "faq",
+          "settings": {
+            "tab": "general",
+            "question": "How can I contact you?",
+            "question_tag": "h3",
+            "question_size": 14,
+            "question_color": "#000000",
+            "answer": "<p>You can contact us through the form below or email us at support@yourstore.com</p>",
+            "answer_size": 14,
+            "answer_color": "#666666"
+          }
+        },
+        "tab_2": {
+          "type": "tab",
+          "settings": {
+            "tab_label": "Shipping",
+            "tab_id": "shipping",
+            "page": ""
+          }
+        },
+        "faq_2": {
+          "type": "faq",
+          "settings": {
+            "tab": "shipping",
+            "question": "How long does shipping take?",
+            "question_tag": "h3",
+            "question_size": 14,
+            "question_color": "#000000",
+            "answer": "<p>Standard shipping typically takes 5-7 business days.</p>",
+            "answer_size": 14,
+            "answer_color": "#666666"
+          }
+        },
+        "tab_3": {
+          "type": "tab",
+          "settings": {
+            "tab_label": "Returns",
+            "tab_id": "returns",
+            "page": ""
+          }
+        },
+        "faq_3": {
+          "type": "faq",
+          "settings": {
+            "tab": "returns",
+            "question": "What is your return policy?",
+            "question_tag": "h3",
+            "question_size": 14,
+            "question_color": "#000000",
+            "answer": "<p>We accept returns within 30 days of delivery. Items must be unused and in original packaging.</p>",
+            "answer_size": 14,
+            "answer_color": "#666666"
+          }
+        }
+      },
+      "block_order": ["dropdown_question", "tab_1", "faq_1", "tab_2", "faq_2", "tab_3", "faq_3"],
+      "settings": {
+        "hide_client_services_tab": false,
+        "left_label": "CUSTOMER SERVICE",
+        "page_client_services": "",
+        "label_tag": "h3",
+        "label_size": 12,
+        "label_color": "#000000",
+        "tab_tag": "h5",
+        "tab_size": 12,
+        "tab_color": "#000000",
+        "show_divider": true,
+        "intro": "Select a topic above for more information.",
+        "intro_tag": "h6",
+        "intro_size": 12,
+        "intro_color": "#666666",
+        "intro_line_height": 1.6,
+        "intro_letter_spacing": 0,
+        "intro_align": "center",
+        "intro_hide_mobile": false,
+        "intro_hide_desktop": false,
+        "show_hours": true,
+        "hours_text": "Monday – Friday, 9am – 5pm",
+        "hours_label_tag": "h6",
+        "hours_label_size": 12,
+        "hours_label_color": "#000000",
+        "hours_label_line_height": 1.6,
+        "hours_label_letter_spacing": 0,
+        "hours_label_align": "center",
+        "hours_text_tag": "h6",
+        "hours_text_size": 12,
+        "hours_text_color": "#666666",
+        "hours_text_line_height": 1.6,
+        "hours_text_letter_spacing": 0,
+        "hours_text_align": "center",
+        "hours_text_hide_mobile": false,
+        "hours_text_hide_desktop": false,
+        "show_contact_info": true,
+        "contact_info": "For additional support, please fill out the form below.",
+        "contact_info_tag": "h6",
+        "contact_info_size": 12,
+        "contact_info_color": "#666666",
+        "contact_info_line_height": 1.6,
+        "contact_info_letter_spacing": 0,
+        "contact_info_align": "center",
+        "contact_info_hide_mobile": false,
+        "contact_info_hide_desktop": false,
+        "show_form": true,
+        "form_title": "CONTACT FORM",
+        "form_title_tag": "h3",
+        "form_title_size": 14,
+        "form_title_color": "#000000",
+        "form_title_line_height": 1.4,
+        "form_title_letter_spacing": 0.1,
+        "form_title_align": "left",
+        "form_title_hide_mobile": false,
+        "form_title_hide_desktop": false,
+        "show_order_field": true,
+        "order_placeholder": "Order Number (optional)",
+        "show_subject": true,
+        "subject_required": true,
+        "subject_placeholder": "Subject",
+        "show_description": true,
+        "description_required": true,
+        "description_placeholder": "Message",
+        "show_attachment_note": true,
+        "attachment_note": "ADD ATTACHMENT",
+        "submit_text": "Submit",
+        "success_text": "Thank you! We'll respond within 1-2 business days.",
+        "padding_top": 60,
+        "padding_bottom": 60
+      }
+    }
+  },
+  "order": ["tabs"]
+}

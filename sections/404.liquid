@@ -1,0 +1,428 @@
+{% comment %}
+  404 Page — Customizable
+  - Full text customization (tags, sizes, colors)
+  - Button with customizable link destination
+  - Clean centered layout
+{% endcomment %}
+
+{% liquid
+  # HTML tags
+  assign error_code_tag = section.settings.error_code_tag | default: 'h1'
+  assign message_tag = section.settings.message_tag | default: 'p'
+  
+  # Button link
+  assign button_link = section.settings.button_link | default: routes.root_url
+%}
+
+<section 
+  id="Error404-{{ section.id }}"
+  class="error-404"
+>
+  <style>
+    /* ===== CSS Variables ===== */
+    #Error404-{{ section.id }} {
+      --bg-color:         {{ section.settings.bg_color }};
+      --code-size:        {{ section.settings.error_code_size_px }}px;
+      --code-color:       {{ section.settings.error_code_color }};
+      --message-size:     {{ section.settings.message_size_px }}px;
+      --message-color:    {{ section.settings.message_color }};
+      --button-bg:        {{ section.settings.button_bg_color }};
+      --button-text:      {{ section.settings.button_text_color }};
+      --button-hover-bg:  {{ section.settings.button_hover_bg }};
+      --button-hover-text:{{ section.settings.button_hover_text }};
+      --button-radius:    {{ section.settings.button_radius_px }}px;
+      --pad-t:            {{ section.settings.pad_t }}px;
+      --pad-b:            {{ section.settings.pad_b }}px;
+    }
+
+    /* ===== Container ===== */
+    .error-404 {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 60vh;
+      padding: var(--pad-t) 20px var(--pad-b);
+      background-color: var(--bg-color);
+      text-align: center;
+    }
+
+    /* ===== Error Code ===== */
+    .error-404__code {
+      font-size: var(--code-size);
+      color: var(--code-color);
+      margin: 0 0 24px 0;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    /* ===== Font inheritance for error code ===== */
+    .error-404__code.h1 {
+      font-family: var(--font-h1--family);
+      font-weight: var(--font-h1--weight);
+      font-style: var(--font-h1--style);
+    }
+    .error-404__code.h2 {
+      font-family: var(--font-h2--family);
+      font-weight: var(--font-h2--weight);
+      font-style: var(--font-h2--style);
+    }
+    .error-404__code.h3 {
+      font-family: var(--font-h3--family);
+      font-weight: var(--font-h3--weight);
+      font-style: var(--font-h3--style);
+    }
+    .error-404__code.h4 {
+      font-family: var(--font-h4--family);
+      font-weight: var(--font-h4--weight);
+      font-style: var(--font-h4--style);
+    }
+    .error-404__code.h5 {
+      font-family: var(--font-h5--family);
+      font-weight: var(--font-h5--weight);
+      font-style: var(--font-h5--style);
+    }
+    .error-404__code.h6 {
+      font-family: var(--font-h6--family);
+      font-weight: var(--font-h6--weight);
+      font-style: var(--font-h6--style);
+    }
+    .error-404__code.p {
+      font-family: var(--font-paragraph--family);
+      font-weight: var(--font-paragraph--weight);
+      font-style: var(--font-paragraph--style);
+    }
+    .error-404__code.span {
+      font-family: var(--font-span--family);
+      font-weight: var(--font-span--weight);
+      font-style: var(--font-span--style);
+    }
+
+    /* ===== Message ===== */
+    .error-404__message {
+      font-size: var(--message-size);
+      color: var(--message-color);
+      margin: 0 0 40px 0;
+      max-width: 600px;
+      line-height: 1.6;
+    }
+
+    /* ===== Font inheritance for message ===== */
+    .error-404__message.h1 {
+      font-family: var(--font-h1--family);
+      font-weight: var(--font-h1--weight);
+      font-style: var(--font-h1--style);
+    }
+    .error-404__message.h2 {
+      font-family: var(--font-h2--family);
+      font-weight: var(--font-h2--weight);
+      font-style: var(--font-h2--style);
+    }
+    .error-404__message.h3 {
+      font-family: var(--font-h3--family);
+      font-weight: var(--font-h3--weight);
+      font-style: var(--font-h3--style);
+    }
+    .error-404__message.h4 {
+      font-family: var(--font-h4--family);
+      font-weight: var(--font-h4--weight);
+      font-style: var(--font-h4--style);
+    }
+    .error-404__message.h5 {
+      font-family: var(--font-h5--family);
+      font-weight: var(--font-h5--weight);
+      font-style: var(--font-h5--style);
+    }
+    .error-404__message.h6 {
+      font-family: var(--font-h6--family);
+      font-weight: var(--font-h6--weight);
+      font-style: var(--font-h6--style);
+    }
+    .error-404__message.p {
+      font-family: var(--font-paragraph--family);
+      font-weight: var(--font-paragraph--weight);
+      font-style: var(--font-paragraph--style);
+    }
+    .error-404__message.span {
+      font-family: var(--font-span--family);
+      font-weight: var(--font-span--weight);
+      font-style: var(--font-span--style);
+    }
+
+    /* ===== Button ===== */
+    .error-404__button {
+      display: inline-block;
+      padding: 16px 48px;
+      background-color: var(--button-bg);
+      color: var(--button-text);
+      text-decoration: none;
+      border-radius: var(--button-radius);
+      font-size: 14px;
+      font-weight: 500;
+      text-transform: {{ section.settings.button_text_transform }};
+      letter-spacing: 0.5px;
+      transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+    }
+    .error-404__button:hover {
+      background-color: var(--button-hover-bg);
+      color: var(--button-hover-text);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    /* ===== Mobile Responsive ===== */
+    @media (max-width: 768px) {
+      .error-404 {
+        min-height: 50vh;
+        padding: calc(var(--pad-t) * 0.7) 16px calc(var(--pad-b) * 0.7);
+      }
+      .error-404__code {
+        font-size: calc(var(--code-size) * 0.7);
+        margin-bottom: 20px;
+      }
+      .error-404__message {
+        font-size: calc(var(--message-size) * 0.9);
+        margin-bottom: 32px;
+      }
+      .error-404__button {
+        padding: 14px 40px;
+        font-size: 13px;
+      }
+    }
+  </style>
+
+  {%- comment -%} Error Code {%- endcomment -%}
+  <{{ error_code_tag }} class="error-404__code {{ error_code_tag }}">
+    {{ section.settings.error_code_text }}
+  </{{ error_code_tag }}>
+
+  {%- comment -%} Message {%- endcomment -%}
+  <{{ message_tag }} class="error-404__message {{ message_tag }}">
+    {{ section.settings.message_text }}
+  </{{ message_tag }}>
+
+  {%- comment -%} Button {%- endcomment -%}
+  <a href="{{ button_link }}" class="error-404__button">
+    {{ section.settings.button_text }}
+  </a>
+</section>
+
+{% schema %}
+{
+  "name": "404 Page",
+  "class": "section-404",
+  "settings": [
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "📝 ERROR CODE (404)"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "text",
+      "id": "error_code_text",
+      "label": "Error code text",
+      "default": "404"
+    },
+    {
+      "type": "select",
+      "id": "error_code_tag",
+      "label": "Error code HTML tag",
+      "default": "h1",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "error_code_size_px",
+      "label": "Error code font size (px)",
+      "min": 32,
+      "max": 120,
+      "step": 4,
+      "default": 80
+    },
+    {
+      "type": "color",
+      "id": "error_code_color",
+      "label": "Error code color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "💬 MESSAGE"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "textarea",
+      "id": "message_text",
+      "label": "Message text",
+      "default": "The page you are looking for cannot be found."
+    },
+    {
+      "type": "select",
+      "id": "message_tag",
+      "label": "Message HTML tag",
+      "default": "p",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "message_size_px",
+      "label": "Message font size (px)",
+      "min": 12,
+      "max": 32,
+      "step": 1,
+      "default": 18
+    },
+    {
+      "type": "color",
+      "id": "message_color",
+      "label": "Message color",
+      "default": "#4A2C22"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "🔘 BUTTON"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button text",
+      "default": "Back to homepage"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "Button link",
+      "info": "Leave empty to link to homepage"
+    },
+    {
+      "type": "select",
+      "id": "button_text_transform",
+      "label": "Button text transform",
+      "default": "none",
+      "options": [
+        { "value": "none", "label": "Normal" },
+        { "value": "uppercase", "label": "UPPERCASE" },
+        { "value": "lowercase", "label": "lowercase" },
+        { "value": "capitalize", "label": "Capitalize Each Word" }
+      ]
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Button background color",
+      "default": "#4A2C22"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_bg",
+      "label": "Button hover background",
+      "default": "#3A1C12"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_text",
+      "label": "Button hover text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "range",
+      "id": "button_radius_px",
+      "label": "Button corner radius (px)",
+      "min": 0,
+      "max": 50,
+      "step": 2,
+      "default": 4
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "🎨 BACKGROUND & SPACING"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "range",
+      "id": "pad_t",
+      "label": "Padding top (px)",
+      "min": 40,
+      "max": 200,
+      "step": 10,
+      "default": 100
+    },
+    {
+      "type": "range",
+      "id": "pad_b",
+      "label": "Padding bottom (px)",
+      "min": 40,
+      "max": 200,
+      "step": 10,
+      "default": 100
+    }
+  ],
+  "presets": [
+    {
+      "name": "404 Page",
+      "category": "Utility"
+    }
+  ]
+}
+{% endschema %}

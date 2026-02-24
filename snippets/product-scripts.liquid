@@ -1,0 +1,2864 @@
+(function() {
+  const section = document.querySelector('[data-section-id="{{ section.id }}"]');
+  if (!section) return;
+
+  // ===== IMAGE PRELOADER =====
+  {% if settings.enable_image_preloader and settings.preloader_product_page %}
+  const productImages = section.querySelectorAll('.pf-product-image');
+  productImages.forEach((img) => {
+    const preloader = img.closest('.pf-image-container')?.querySelector('[data-image-preloader]');
+    if (!preloader) return;
+    
+    if (img.complete && img.naturalHeight !== 0) {
+      preloader.classList.add('loaded');
+    } else {
+      img.addEventListener('load', () => preloader.classList.add('loaded'));
+      img.addEventListener('error', () => preloader.classList.add('loaded'));
+    }
+  });
+  
+  const productVideos = section.querySelectorAll('.pf-product-video');
+  productVideos.forEach((video) => {
+    const preloader = video.closest('.pf-image-container')?.querySelector('[data-image-preloader]');
+    if (!preloader) return;
+    
+    if (video.readyState >= 3) {
+      preloader.classList.add('loaded');
+    } else {
+      video.addEventListener('canplay', () => preloader.classList.add('loaded'));
+      video.addEventListener('loadeddata', () => preloader.classList.add('loaded'));
+    }
+  });
+  {% endif %}
+
+  // ===== ACCESSIBILITY HELPER FUNCTIONS =====
+  // Announce to screen readers
+  function announceToScreenReader(message) {
+    const statusEl = section.querySelector('[data-cart-status]');
+    if (statusEl) {
+      statusEl.textContent = message;
+      setTimeout(() => {
+        statusEl.textContent = '';
+      }, 3000);
+    }
+  }
+
+  // ===== INVENTORY CHECK SYSTEM =====
+  // Get variants with inventory data (use document.querySelector because the JSON is outside the section)
+  const variantsInventoryEl = document.querySelector('[data-product-variants-inventory]');
+  const variantsInventory = variantsInventoryEl ? JSON.parse(variantsInventoryEl.textContent) : [];
+
+  // Helper: Get variant's inventory quantity by ID
+  function getVariantInventory(variantId) {
+    const variant = variantsInventory.find(v => v.id === parseInt(variantId));
+    // If inventory not tracked or null, return high number (no limit)
+    if (!variant || variant.inventory_quantity === null || variant.inventory_management === null) {
+      return 99999;
+    }
+    // If inventory policy is "continue" (allow overselling), return high number
+    if (variant.inventory_policy === 'continue') {
+      return 99999;
+    }
+    return variant.inventory_quantity;
+  }
+
+  // Helper: Check cart for quantity of a specific variant
+  async function getCartQuantityForVariant(variantId) {
+    try {
+      const res = await fetch('/cart.js');
+      const cart = await res.json();
+      const item = cart.items.find(i => i.variant_id === parseInt(variantId));
+      return item ? item.quantity : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  // Helper: Show inventory error on button
+  function showInventoryError(button, textEl, message, originalText) {
+    if (button) button.classList.add('error');
+    if (textEl) textEl.textContent = message;
+    
+    setTimeout(() => {
+      if (button) button.classList.remove('error');
+      if (textEl) textEl.textContent = originalText;
+    }, 2500);
+  }
+
+  // Update ARIA attributes
+  function updateAriaExpanded(element, isExpanded) {
+    if (element) {
+      element.setAttribute('aria-expanded', isExpanded);
+    }
+  }
+
+  // Focus management
+  function trapFocus(element) {
+    const focusableElements = element.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    const firstFocusable = focusableElements[0];
+    const lastFocusable = focusableElements[focusableElements.length - 1];
+
+    function handleTabKey(e) {
+      if (e.key !== 'Tab') return;
+
+      if (e.shiftKey) {
+        if (document.activeElement === firstFocusable) {
+          e.preventDefault();
+          lastFocusable.focus();
+        }
+      } else {
+        if (document.activeElement === lastFocusable) {
+          e.preventDefault();
+          firstFocusable.focus();
+        }
+      }
+    }
+
+    element.addEventListener('keydown', handleTabKey);
+    if (firstFocusable) firstFocusable.focus();
+
+    return () => element.removeEventListener('keydown', handleTabKey);
+  }
+
+  // ===== MOBILE BOTTOM SHEET FUNCTIONALITY WITH SMOOTH SWIPE =====
+  const infoSide = section.querySelector('.pf-info-side');
+  const sheetHandle = section.querySelector('.pf-sheet-handle');
+  const peekContent = section.querySelector('.pf-peek-content');
+  
+  let isExpanded = false;
+  
+  // Touch tracking variables for swipe gesture
+  let touchStartY = 0;
+  let touchStartTime = 0;
+  let currentTouchY = 0;
+  let isDragging = false;
+  let initialScrollTop = 0;
+
+  // Check if mobile
+  function isMobile() {
+    return window.innerWidth <= 768;
+  }
+  
+  // Helper functions to manage body overflow
+  // On mobile, we keep body fixed to prevent Safari URL bar from hiding
+  function lockBodyScroll() {
+    // Add class to body to lock header position
+    document.body.classList.add('drawer-open');
+    
+    // Lock header and announcement position
+    const header = document.querySelector('.site-header');
+    const announcement = document.querySelector('.announcement-slider-wrapper');
+    
+    if (header) {
+      header.classList.add('header-position-locked');
+      // Store current header top position
+      const currentTop = header.style.top || window.getComputedStyle(header).top;
+      document.documentElement.style.setProperty('--current-header-top', currentTop);
+    }
+    
+    if (announcement) {
+      announcement.classList.add('announcement-position-locked');
+      // Store current announcement transform
+      const currentTransform = window.getComputedStyle(announcement).transform;
+      if (currentTransform && currentTransform !== 'none') {
+        document.documentElement.style.setProperty('--current-announcement-transform', currentTransform);
+      }
+    }
+    
+    // On mobile (<=768px), the body is already fixed for Safari URL bar fix
+    // So we just need to prevent scrolling in the image side
+    if (window.innerWidth <= 768) {
+      // Disable scrolling on the image side container
+      const imageSide = section.querySelector('.pf-image-side');
+      if (imageSide) {
+        imageSide.style.overflow = 'hidden';
+      }
+    } else {
+      // Desktop: Lock body scroll by fixing position
+      const scrollY = window.scrollY;
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.width = '100%';
+      document.body.style.overflow = 'hidden';
+    }
+  }
+  
+  function unlockBodyScroll() {
+    // Remove class from body to unlock header position
+    document.body.classList.remove('drawer-open');
+    
+    // Unlock header and announcement position
+    const header = document.querySelector('.site-header');
+    const announcement = document.querySelector('.announcement-slider-wrapper');
+    if (header) {
+      header.classList.remove('header-position-locked');
+    }
+    if (announcement) {
+      announcement.classList.remove('announcement-position-locked');
+    }
+    
+    // Clear stored positions
+    document.documentElement.style.removeProperty('--current-header-top');
+    document.documentElement.style.removeProperty('--current-announcement-transform');
+    
+    // On mobile (<=768px), restore scrolling to the image side
+    if (window.innerWidth <= 768) {
+      const imageSide = section.querySelector('.pf-image-side');
+      if (imageSide) {
+        imageSide.style.overflow = 'auto';
+      }
+    } else {
+      // Desktop: Unlock body scroll and restore position
+      const scrollY = document.body.style.top;
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.width = '';
+      document.body.style.overflow = '';
+      // Restore scroll position
+      if (scrollY) {
+        window.scrollTo(0, parseInt(scrollY || '0') * -1);
+      }
+    }
+  }
+
+  // Toggle expanded/collapsed state
+  function toggleSheet() {
+    if (!isMobile() || !infoSide) return;
+    
+    if (isExpanded) {
+      collapseSheet();
+    } else {
+      expandSheet();
+    }
+  }
+
+  function expandSheet() {
+    if (!isMobile() || !infoSide) return;
+    infoSide.classList.remove('collapsed');
+    infoSide.classList.add('expanded');
+    infoSide.style.transform = ''; // Clear any transform
+    isExpanded = true;
+    // Body overflow is controlled by CSS on mobile to prevent Safari URL bar from hiding
+    
+    // Update ARIA attributes
+    updateAriaExpanded(sheetHandle, true);
+    announceToScreenReader('Product details expanded');
+    
+    // Update mobile button for expanded state
+    updateMobileButtonForExpandedState();
+  }
+
+  function collapseSheet() {
+    if (!isMobile() || !infoSide) return;
+    infoSide.classList.remove('expanded');
+    infoSide.classList.add('collapsed');
+    infoSide.style.transform = ''; // Clear any transform
+    isExpanded = false;
+    // Body overflow is controlled by CSS on mobile to prevent Safari URL bar from hiding
+    
+    // Update ARIA attributes
+    updateAriaExpanded(sheetHandle, false);
+    announceToScreenReader('Product details collapsed');
+    
+    // Restore size name in mobile button when collapsing
+    if (currentSelectedSize && mobileAtcButton && !mobileAtcButton.disabled) {
+      updateMobileButtonText(currentSelectedSize);
+    }
+  }
+
+  // ===== SMOOTH SWIPE GESTURE HANDLING =====
+  if (infoSide && isMobile()) {
+    // Touchstart - capture initial position
+    infoSide.addEventListener('touchstart', function(e) {
+      // Only handle touches on the peek content area or handle when collapsed
+      const touchTarget = e.target;
+      const isInteractiveElement = touchTarget.closest('button') || 
+                                    touchTarget.closest('a') || 
+                                    touchTarget.closest('input') || 
+                                    touchTarget.closest('select');
+      
+      // If expanded and scrollable, check if we're at the top
+      if (isExpanded) {
+        initialScrollTop = infoSide.scrollTop;
+        // Only allow dragging down to collapse if scrolled to top
+        if (initialScrollTop > 5) {
+          return; // Let the normal scroll happen
+        }
+      }
+      
+      // Don't interfere with interactive elements
+      if (isInteractiveElement) {
+        return;
+      }
+      
+      touchStartY = e.touches[0].clientY;
+      touchStartTime = Date.now();
+      currentTouchY = touchStartY;
+      isDragging = false;
+    }, { passive: true });
+    
+    // Touchmove - track movement and apply visual feedback
+    infoSide.addEventListener('touchmove', function(e) {
+      if (touchStartY === 0) return;
+      
+      const touchTarget = e.target;
+      const isInteractiveElement = touchTarget.closest('button') || 
+                                    touchTarget.closest('a') || 
+                                    touchTarget.closest('input') || 
+                                    touchTarget.closest('select');
+      
+      if (isInteractiveElement) return;
+      
+      // If expanded and scrolling content, let it scroll naturally
+      if (isExpanded && initialScrollTop > 5) {
+        return;
+      }
+      
+      currentTouchY = e.touches[0].clientY;
+      const deltaY = currentTouchY - touchStartY;
+      const absDeltaY = Math.abs(deltaY);
+      
+      // Start dragging if moved more than 10px
+      if (absDeltaY > 10) {
+        isDragging = true;
+      }
+      
+      if (!isDragging) return;
+      
+      // Prevent default scrolling when dragging
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+      
+      // Apply rubber-band effect
+      let translateY = deltaY;
+      
+      if (!isExpanded && deltaY < 0) {
+        // Swiping up while collapsed - allow full movement for expansion
+        translateY = deltaY;
+      } else if (!isExpanded && deltaY > 0) {
+        // Swiping down while collapsed - rubber band effect (already at bottom)
+        translateY = deltaY * 0.3;
+      } else if (isExpanded && deltaY > 0) {
+        // Swiping down while expanded - allow full movement for collapse
+        translateY = deltaY;
+      } else if (isExpanded && deltaY < 0) {
+        // Swiping up while expanded - rubber band effect (already at top)
+        translateY = deltaY * 0.3;
+      }
+      
+      // Apply the transform
+      infoSide.style.transition = 'none';
+      infoSide.style.transform = `translateY(${translateY}px)`;
+      
+    }, { passive: false });
+    
+    // Touchend - determine action based on velocity and distance
+    infoSide.addEventListener('touchend', function(e) {
+      if (touchStartY === 0) return;
+      
+      const touchTarget = e.target;
+      const isInteractiveElement = touchTarget.closest('button') || 
+                                    touchTarget.closest('a') || 
+                                    touchTarget.closest('input') || 
+                                    touchTarget.closest('select');
+      
+      if (isInteractiveElement) {
+        touchStartY = 0;
+        isDragging = false;
+        return;
+      }
+      
+      const deltaY = currentTouchY - touchStartY;
+      const deltaTime = Date.now() - touchStartTime;
+      const velocity = Math.abs(deltaY) / deltaTime; // pixels per millisecond
+      const absDeltaY = Math.abs(deltaY);
+      
+      // Re-enable smooth transitions
+      infoSide.style.transition = '';
+      infoSide.style.transform = '';
+      
+      // Determine action based on velocity and distance
+      const VELOCITY_THRESHOLD = 0.5; // px/ms - quick swipe
+      const DISTANCE_THRESHOLD = 100; // px - drag distance
+      
+      if (isDragging) {
+        if (!isExpanded) {
+          // COLLAPSED STATE - detect swipe up to expand
+          if (deltaY < 0 && (velocity > VELOCITY_THRESHOLD || absDeltaY > DISTANCE_THRESHOLD)) {
+            // Swipe up detected - EXPAND!
+            expandSheet();
+          }
+        } else {
+          // EXPANDED STATE - detect swipe down to collapse
+          if (deltaY > 0 && (velocity > VELOCITY_THRESHOLD || absDeltaY > DISTANCE_THRESHOLD)) {
+            // Swipe down detected - COLLAPSE!
+            collapseSheet();
+          }
+        }
+      }
+      
+      // Reset tracking variables
+      touchStartY = 0;
+      currentTouchY = 0;
+      isDragging = false;
+      initialScrollTop = 0;
+      
+    }, { passive: true });
+    
+    // Handle touchcancel
+    infoSide.addEventListener('touchcancel', function() {
+      infoSide.style.transition = '';
+      infoSide.style.transform = '';
+      touchStartY = 0;
+      currentTouchY = 0;
+      isDragging = false;
+      initialScrollTop = 0;
+    }, { passive: true });
+  }
+
+  // Handle click on backdrop
+  if (infoSide) {
+    infoSide.addEventListener('click', function(e) {
+      if (isMobile() && isExpanded && e.target === infoSide) {
+        collapseSheet();
+      }
+    });
+  }
+
+  // Handle clicks on handle, close text, and peek content
+  if (sheetHandle) {
+    sheetHandle.addEventListener('click', toggleSheet);
+    // Keyboard accessibility for handle
+    sheetHandle.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleSheet();
+      }
+    });
+  }
+  
+  // Handle close text click
+  const handleCloseText = section.querySelector('.pf-handle-close-text');
+  if (handleCloseText) {
+    handleCloseText.addEventListener('click', toggleSheet);
+  }
+  
+  // Handle open text click
+  const handleOpenText = section.querySelector('.pf-handle-open-text');
+  if (handleOpenText) {
+    handleOpenText.addEventListener('click', toggleSheet);
+  }
+
+  if (peekContent) {
+    peekContent.addEventListener('click', function(e) {
+      // Don't expand if clicking on interactive elements
+      if (!e.target.closest('button') && !e.target.closest('a') && !isMobile()) return;
+      if (isMobile() && !e.target.closest('button') && !e.target.closest('a')) {
+        expandSheet();
+      }
+    });
+  }
+
+  // Initialize collapsed state on mobile
+  if (isMobile() && infoSide) {
+    // Ensure collapsed class is present
+    infoSide.classList.add('collapsed');
+    infoSide.classList.remove('expanded');
+    isExpanded = false;
+  }
+
+  // Handle resize
+  let resizeTimeout;
+  window.addEventListener('resize', function() {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(function() {
+      if (!isMobile() && infoSide) {
+        infoSide.classList.remove('collapsed', 'expanded', 'dragging');
+        infoSide.style.transform = '';
+        unlockBodyScroll();
+        isExpanded = false;
+      } else if (isMobile() && !isExpanded && infoSide) {
+        collapseSheet();
+      }
+    }, 250);
+  });
+  
+  // ===== END BOTTOM SHEET FUNCTIONALITY =====
+  
+  // ===== MOBILE BUTTON IN PEEK CONTENT =====
+  const mobileAtcButton = section.querySelector('[data-mobile-atc-button]');
+  const mobileAtcText = section.querySelector('[data-mobile-atc-text]');
+  const sizeMenuDrawer = document.querySelector('[data-size-menu-drawer]');
+  const drawerOverlay = document.querySelector('[data-drawer-overlay]');
+  let currentSelectedSize = '';
+  
+  // Handle mobile button click
+  if (mobileAtcButton) {
+    mobileAtcButton.addEventListener('click', function(e) {
+      e.stopPropagation(); // Prevent triggering sheet expand
+      e.preventDefault(); // Prevent any default behavior
+      
+      // Don't do anything if button is disabled (sold out)
+      if (this.disabled) {
+        return;
+      }
+      
+      const buttonText = mobileAtcText ? mobileAtcText.textContent.trim() : '';
+      
+      // If button says "Select Size", open size drawer
+      if (buttonText === 'Select Size') {
+        if (sizeMenuDrawer && drawerOverlay) {
+          sizeMenuDrawer.classList.add('active');
+          drawerOverlay.classList.add('active');
+          lockBodyScroll();
+        }
+      } 
+      // If size is selected OR product has no size variant, add to cart via AJAX
+      else {
+        const productForm = section.querySelector('#ProductForm');
+        if (productForm) {
+          // Trigger form submit event (which is handled by our AJAX handler)
+          const submitEvent = new Event('submit', { cancelable: true, bubbles: true });
+          productForm.dispatchEvent(submitEvent);
+        }
+      }
+    });
+  }
+  
+  // Function to update mobile button text
+  function updateMobileButtonText(sizeName) {
+    if (!mobileAtcText || !mobileAtcButton) return;
+    
+    if (sizeName) {
+      // Size is selected
+      currentSelectedSize = sizeName;
+      mobileAtcText.textContent = sizeName + ' - ADD TO BAG';
+      mobileAtcButton.disabled = false;
+    }
+  }
+  
+  // Function to reset mobile button
+  function resetMobileButton() {
+    if (mobileAtcText && mobileAtcButton) {
+      currentSelectedSize = '';
+      // Only reset to "Select Size" if not sold out AND product has size variants
+      if (mobileAtcText.textContent !== 'Sold Out') {
+        // Check if size dropdown exists (meaning product has size variants)
+        const hasSizeDropdown = section.querySelector('[data-size-dropdown]') !== null;
+        if (hasSizeDropdown) {
+          mobileAtcText.textContent = 'Select Size';
+        } else {
+          mobileAtcText.textContent = 'ADD TO BAG';
+        }
+      }
+      mobileAtcButton.disabled = (mobileAtcText.textContent === 'Sold Out');
+    }
+  }
+  
+  // Update button to "ADD TO BAG" when expanded (shows selected size in Size Box)
+  function updateMobileButtonForExpandedState() {
+    if (mobileAtcText && currentSelectedSize) {
+      mobileAtcText.textContent = 'ADD TO BAG';
+    }
+  }
+  
+  // ===== END MOBILE BUTTON =====
+  
+  // ===== MOVE ADDITIONAL SECTIONS ON MOBILE =====
+  // DISABLED: This was for the old bottom sheet panel layout.
+  // Option 4 mobile layout keeps sections in their normal position.
+  /*
+  let sectionsMoved = false; // Track if sections have been moved
+  
+  function handleAdditionalSections() {
+    if (!isMobile() || sectionsMoved) return;
+    
+    const additionalSectionsContainer = section.querySelector('[data-additional-sections]');
+    if (!additionalSectionsContainer) return;
+    
+    // Find the Shopify section wrapper that contains the product form
+    // In Shopify, sections are wrapped in .shopify-section divs
+    const shopifySectionWrapper = section.closest('.shopify-section');
+    if (!shopifySectionWrapper) {
+      console.log('Could not find .shopify-section wrapper');
+      return;
+    }
+    
+    // Get all next sibling Shopify sections
+    let nextSection = shopifySectionWrapper.nextElementSibling;
+    const sectionsToMove = [];
+    
+    while (nextSection) {
+      // Only move Shopify section wrappers
+      if (nextSection.classList && nextSection.classList.contains('shopify-section')) {
+        sectionsToMove.push(nextSection);
+      }
+      nextSection = nextSection.nextElementSibling;
+    }
+    
+    // Move sections into the additional sections container
+    if (sectionsToMove.length > 0) {
+      console.log('Moving ' + sectionsToMove.length + ' sections to expanded state');
+      sectionsToMove.forEach(sectionEl => {
+        additionalSectionsContainer.appendChild(sectionEl);
+      });
+      sectionsMoved = true;
+    } else {
+      console.log('No additional sections found to move');
+    }
+  }
+  
+  // Initialize on mobile with longer delay to ensure all sections are loaded
+  if (isMobile()) {
+    // Use setTimeout to ensure DOM is fully loaded
+    setTimeout(handleAdditionalSections, 500);
+    
+    // Also try again after page load in case sections load dynamically
+    window.addEventListener('load', function() {
+      if (!sectionsMoved) {
+        setTimeout(handleAdditionalSections, 200);
+      }
+    });
+  }
+  */
+  
+
+  // ===== Color Swatch Selection =====
+  const colorSwatches = section.querySelectorAll('.pf-color-swatch');
+  const colorNameDisplay = section.querySelector('[data-color-name]');
+  
+  // Function to update size availability based on selected color
+  function updateSizeAvailabilityForColor(colorValue) {
+    const variants = {{ product.variants | json }};
+    // Get size options from both dropdown (inside section) and drawer (outside section)
+    const dropdownSizeOptions = section.querySelectorAll('[data-size-value]');
+    const drawerSizeOptions = document.querySelectorAll('[data-size-menu-drawer] [data-size-value]');
+    const allSizeOptions = [...dropdownSizeOptions, ...drawerSizeOptions];
+    const atcButton = section.querySelector('.pf-atc-button');
+    const atcButtonText = section.querySelector('.pf-atc-text');
+    const mobileAtcButton = section.querySelector('[data-mobile-atc-button]');
+    const mobileAtcText = section.querySelector('[data-mobile-atc-text]');
+    
+    let hasAnyAvailableSize = false;
+    
+    // Check if product has size variants
+    const hasSizeVariants = allSizeOptions.length > 0;
+    
+    if (hasSizeVariants) {
+      // Product has size variants - check each size
+      allSizeOptions.forEach(sizeOption => {
+        const sizeValue = sizeOption.getAttribute('data-size-value');
+        
+        // Check if this size is available for the selected color
+        const isAvailableForColor = variants.some(variant => {
+          return variant.available && 
+                 variant.options.includes(colorValue) && 
+                 variant.options.includes(sizeValue);
+        });
+        
+        if (isAvailableForColor) {
+          hasAnyAvailableSize = true;
+        }
+        
+        // Update the size option's availability
+        if (isAvailableForColor) {
+          sizeOption.classList.remove('sold-out');
+          sizeOption.removeAttribute('disabled');
+          sizeOption.removeAttribute('aria-disabled');
+          sizeOption.setAttribute('data-size-available', 'true');
+        } else {
+          sizeOption.classList.add('sold-out');
+          sizeOption.setAttribute('disabled', '');
+          sizeOption.setAttribute('aria-disabled', 'true');
+          sizeOption.setAttribute('data-size-available', 'false');
+        }
+      });
+    } else {
+      // No size variants - just check if the color variant is available
+      hasAnyAvailableSize = variants.some(variant => {
+        return variant.available && variant.options.includes(colorValue);
+      });
+    }
+    
+    // Update button state based on whether any size is available for this color
+    if (atcButton) {
+      if (hasAnyAvailableSize) {
+        atcButton.disabled = false;
+        atcButton.setAttribute('aria-label', 'Add to cart');
+        if (atcButtonText) {
+          atcButtonText.textContent = 'ADD TO BAG';
+        }
+      } else {
+        atcButton.disabled = true;
+        atcButton.setAttribute('aria-label', 'Sold out');
+        if (atcButtonText) {
+          atcButtonText.textContent = 'SOLD OUT';
+        }
+      }
+    }
+    
+    // Update mobile button state
+    if (mobileAtcButton && mobileAtcText) {
+      if (hasAnyAvailableSize) {
+        mobileAtcButton.disabled = false;
+        if (mobileAtcText.textContent === 'Sold Out') {
+          mobileAtcText.textContent = hasSizeVariants ? 'Select Size' : 'ADD TO BAG';
+        }
+      } else {
+        mobileAtcButton.disabled = true;
+        mobileAtcText.textContent = 'Sold Out';
+      }
+    }
+  }
+  
+  colorSwatches.forEach(swatch => {
+    swatch.addEventListener('click', function() {
+      const colorValue = this.dataset.color;
+      
+      // Update selected state
+      colorSwatches.forEach(s => {
+        s.classList.remove('selected');
+        s.setAttribute('aria-checked', 'false');
+        s.setAttribute('tabindex', '-1');
+      });
+      this.classList.add('selected');
+      this.setAttribute('aria-checked', 'true');
+      this.setAttribute('tabindex', '0');
+      
+      // Announce to screen readers
+      announceToScreenReader(colorValue + ' color selected');
+      
+      // Update color name display
+      if (colorNameDisplay) {
+        colorNameDisplay.textContent = colorValue;
+      }
+      
+      // Filter images by color
+      filterImagesByColor(colorValue);
+      
+      // Update size availability for this color
+      updateSizeAvailabilityForColor(colorValue);
+      
+      // Find variant with this color
+      const variants = {{ product.variants | json }};
+      const selectedSize = section.querySelector('[data-size-select]')?.value;
+      
+      let matchingVariant = variants.find(v => {
+        const hasColor = v.options.some(opt => opt === colorValue);
+        const hasSize = selectedSize ? v.options.some(opt => opt === selectedSize) : true;
+        return hasColor && hasSize;
+      });
+      
+      if (!matchingVariant) {
+        matchingVariant = variants.find(v => v.options.some(opt => opt === colorValue));
+      }
+      
+      if (matchingVariant) {
+        updateVariant(matchingVariant);
+      }
+    });
+
+    // Keyboard navigation for color swatches
+    swatch.addEventListener('keydown', function(e) {
+      const swatchesArray = Array.from(colorSwatches);
+      const currentIndex = swatchesArray.indexOf(this);
+
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.click();
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const nextIndex = (currentIndex + 1) % swatchesArray.length;
+        swatchesArray[nextIndex].focus();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prevIndex = (currentIndex - 1 + swatchesArray.length) % swatchesArray.length;
+        swatchesArray[prevIndex].focus();
+      }
+    });
+  });
+  
+  // Initialize size availability for the initially selected color
+  const initiallySelectedColor = section.querySelector('.pf-color-swatch.selected');
+  const allSizeOptions = section.querySelectorAll('[data-size-value]');
+  const hasSizeVariants = allSizeOptions.length > 0;
+  
+  if (initiallySelectedColor) {
+    updateSizeAvailabilityForColor(initiallySelectedColor.dataset.color);
+  } else if (!hasSizeVariants) {
+    // No size variants and no color variants - ensure button is enabled if product is available
+    const variants = {{ product.variants | json }};
+    const atcButton = section.querySelector('.pf-atc-button');
+    const atcButtonText = section.querySelector('.pf-atc-text');
+    
+    // Check if any variant is available
+    const hasAvailableVariant = variants.some(v => v.available);
+    
+    if (atcButton && hasAvailableVariant) {
+      // Product has no size variants and is available
+      atcButton.disabled = false;
+      atcButton.setAttribute('aria-label', 'Add to cart');
+      if (atcButtonText) {
+        atcButtonText.textContent = 'ADD TO BAG';
+      }
+    }
+    
+    // Also handle mobile button
+    const mobileAtcButton = section.querySelector('[data-mobile-atc-button]');
+    const mobileAtcText = section.querySelector('[data-mobile-atc-text]');
+    if (mobileAtcButton && mobileAtcText && hasAvailableVariant) {
+      mobileAtcButton.disabled = false;
+      if (mobileAtcText.textContent === 'Sold Out' || mobileAtcText.textContent === 'Select Size') {
+        mobileAtcText.textContent = 'ADD TO BAG';
+      }
+    }
+  }
+  
+  // ===== Mobile Color Swatches Scroll Detection =====
+  const mobileSwatchesWrapper = section.querySelector('[data-mobile-swatches-wrapper]');
+  const mobileSwatchesContainer = section.querySelector('[data-mobile-swatches]');
+  
+  function checkMobileSwatchesOverflow() {
+    if (mobileSwatchesWrapper && mobileSwatchesContainer) {
+      const isScrollable = mobileSwatchesContainer.scrollWidth > mobileSwatchesContainer.clientWidth;
+      
+      if (isScrollable) {
+        mobileSwatchesWrapper.classList.add('has-overflow');
+      } else {
+        mobileSwatchesWrapper.classList.remove('has-overflow');
+      }
+    }
+  }
+  
+  // Check on load and when window resizes
+  if (mobileSwatchesContainer) {
+    checkMobileSwatchesOverflow();
+    window.addEventListener('resize', checkMobileSwatchesOverflow);
+    
+    // Update fade on scroll
+    mobileSwatchesContainer.addEventListener('scroll', function() {
+      const isAtEnd = this.scrollLeft + this.clientWidth >= this.scrollWidth - 5;
+      if (isAtEnd) {
+        mobileSwatchesWrapper.classList.remove('has-overflow');
+      } else {
+        mobileSwatchesWrapper.classList.add('has-overflow');
+      }
+    });
+  }
+  
+  // ===== Filter Images by Color =====
+  function filterImagesByColor(colorValue) {
+    const colorLower = colorValue.toLowerCase();
+    const imageContainers = section.querySelectorAll('.pf-image-container[data-image-color]');
+    const fullscreenImageContainers = document.querySelectorAll('.pf-fullscreen-image-container[data-image-color]');
+    const paginationContainer = section.querySelector('[data-pagination]');
+    
+    // Filter main gallery images
+    imageContainers.forEach(container => {
+      const imageColor = container.dataset.imageColor;
+      
+      // Show image if: no color assigned (show all) OR color matches
+      if (imageColor === '' || imageColor === colorLower) {
+        container.classList.remove('hidden-color');
+      } else {
+        container.classList.add('hidden-color');
+      }
+    });
+    
+    // Filter fullscreen images
+    fullscreenImageContainers.forEach(container => {
+      const imageColor = container.dataset.imageColor;
+      
+      if (imageColor === '' || imageColor === colorLower) {
+        container.classList.remove('hidden-color');
+      } else {
+        container.classList.add('hidden-color');
+      }
+    });
+    
+    // Update pagination dots
+    if (paginationContainer) {
+      updatePaginationDots();
+    }
+  }
+  
+  // ===== Update Pagination Dots =====
+  function updatePaginationDots() {
+    const visibleImages = Array.from(section.querySelectorAll('.pf-image-container:not(.hidden-color)'));
+    const paginationContainer = section.querySelector('[data-pagination]');
+    
+    if (!paginationContainer) return;
+    
+    // Clear existing dots
+    paginationContainer.innerHTML = '';
+    
+    // Create dots only for visible images
+    visibleImages.forEach((image, index) => {
+      const dot = document.createElement('div');
+      dot.className = 'pf-pagination-dot' + (index === 0 ? ' active' : '');
+      dot.dataset.paginationIndex = image.dataset.imageIndex;
+      paginationContainer.appendChild(dot);
+      
+      // Add click handler
+      dot.addEventListener('click', function() {
+        image.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+    
+    // Update scroll detection
+    setupPaginationScrollDetection();
+  }
+
+  // ===== Custom Size Dropdown =====
+  
+  const sizeDropdown = section.querySelector('[data-size-dropdown]');
+  if (sizeDropdown) {
+    const trigger = sizeDropdown.querySelector('[data-size-trigger]');
+    const menu = sizeDropdown.querySelector('[data-size-menu]');
+    const options = sizeDropdown.querySelectorAll('[data-size-value]');
+    const hiddenSelect = sizeDropdown.querySelector('[data-size-select]');
+    const selectedText = sizeDropdown.querySelector('[data-size-text]');
+    
+    // Always default to "Select Size" on page load - no initialization with variant
+    
+    // Size drawer elements
+    const sizeMenuClose = document.querySelector('[data-size-menu-close]');
+    const drawerOptions = document.querySelectorAll('[data-drawer-size-option]');
+    const sizeMenuStyle = '{{ section.settings.size_menu_style }}';
+    
+    // Modified size trigger to handle both dropdown and drawer
+    // Force drawer on mobile (≤768px), use setting on desktop
+    trigger.addEventListener('click', function(e) {
+      e.stopPropagation();
+      
+      const isMobileDevice = window.innerWidth <= 768;
+      const useDrawer = isMobileDevice || sizeMenuStyle === 'drawer';
+      
+      if (useDrawer) {
+        // Open drawer
+        if (sizeMenuDrawer && drawerOverlay) {
+          sizeMenuDrawer.classList.add('active');
+          drawerOverlay.classList.add('active');
+          lockBodyScroll();
+        }
+      } else {
+        // Toggle dropdown (desktop only when dropdown mode is selected)
+        const isOpen = sizeDropdown.getAttribute('data-open') === 'true';
+        sizeDropdown.setAttribute('data-open', !isOpen);
+      }
+    });
+    
+    // Close drawer function
+    function closeSizeDrawer() {
+      // Remove active class from drawer
+      if (sizeMenuDrawer) {
+        sizeMenuDrawer.classList.remove('active');
+      }
+      
+      // Remove active class from overlay
+      if (drawerOverlay) {
+        drawerOverlay.classList.remove('active');
+      }
+      
+      // Restore body scroll
+      unlockBodyScroll();
+    }
+    
+    if (sizeMenuClose) {
+      sizeMenuClose.addEventListener('click', closeSizeDrawer);
+    }
+    
+    // Close size drawer on Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && sizeMenuDrawer && sizeMenuDrawer.classList.contains('active')) {
+        closeSizeDrawer();
+      }
+    });
+    
+    // Close size drawer when clicking overlay
+    if (drawerOverlay) {
+      drawerOverlay.addEventListener('click', function() {
+        if (sizeMenuDrawer && sizeMenuDrawer.classList.contains('active')) {
+          closeSizeDrawer();
+        }
+      });
+    }
+    
+    // Handle size selection from drawer
+    drawerOptions.forEach(option => {
+      option.addEventListener('click', function(e) {
+        // Stop propagation to prevent interference
+        e.stopPropagation();
+        
+        // Don't select if sold out
+        if (this.classList.contains('sold-out')) {
+          return;
+        }
+        
+        const value = this.dataset.sizeValue;
+        
+        // Function to update all size text elements
+        function updateSizeText(sizeValue) {
+          // Method 1: Use the selectedText variable from parent scope
+          if (selectedText) {
+            selectedText.textContent = sizeValue;
+          }
+          
+          // Method 2: Query directly from section using data attribute
+          const sizeButtonText = section.querySelector('.pf-size-select-button [data-size-text]');
+          if (sizeButtonText) {
+            sizeButtonText.textContent = sizeValue;
+          }
+          
+          // Method 3: Query using class selector
+          const sizeTextByClass = section.querySelector('.pf-size-selected-text');
+          if (sizeTextByClass) {
+            sizeTextByClass.textContent = sizeValue;
+          }
+          
+          // Method 4: Query all elements with data-size-text and update them
+          const allSizeTexts = section.querySelectorAll('[data-size-text]');
+          allSizeTexts.forEach(el => {
+            el.textContent = sizeValue;
+          });
+        }
+        
+        // Update BEFORE closing drawer
+        updateSizeText(value);
+        
+        // Update hidden select
+        if (hiddenSelect) {
+          hiddenSelect.value = value;
+        }
+        
+        // CLOSE DRAWER
+        closeSizeDrawer();
+        
+        // Update AGAIN after a short delay to ensure DOM is ready after drawer closes
+        setTimeout(function() {
+          updateSizeText(value);
+        }, 50);
+        
+        // IMPORTANT: Clear selected state from ALL size options (both dropdown and drawer)
+        options.forEach(opt => opt.classList.remove('selected'));
+        drawerOptions.forEach(opt => opt.classList.remove('selected'));
+        
+        // Now add selected to this drawer option
+        this.classList.add('selected');
+        
+        // Find and select matching option in dropdown
+        const matchingDropdownOption = section.querySelector(`[data-size-value="${value}"]:not([data-drawer-size-option])`);
+        if (matchingDropdownOption) {
+          matchingDropdownOption.classList.add('selected');
+        }
+        
+        // Update mobile button with size name
+        updateMobileButtonText(value);
+        
+        // Trigger variant update
+        const variants = {{ product.variants | json }};
+        const selectedColor = section.querySelector('.pf-color-swatch.selected')?.dataset.color;
+        
+        let matchingVariant = variants.find(v => {
+          const hasSize = v.options.some(opt => opt === value);
+          const hasColor = selectedColor ? v.options.some(opt => opt === selectedColor) : true;
+          return hasSize && hasColor;
+        });
+        
+        if (!matchingVariant) {
+          matchingVariant = variants.find(v => v.options.some(opt => opt === value));
+        }
+        
+        if (matchingVariant) {
+          updateVariant(matchingVariant);
+        }
+        
+        // Also ensure dropdown is closed
+        if (sizeDropdown) {
+          sizeDropdown.setAttribute('data-open', 'false');
+        }
+        
+        // Collapse the sheet after size selection on mobile
+        if (isMobile()) {
+          setTimeout(() => {
+            collapseSheet();
+          }, 100);
+        }
+      });
+    });
+    options.forEach(option => {
+      option.addEventListener('click', function() {
+        // Don't allow selection of sold-out sizes
+        if (this.classList.contains('sold-out')) {
+          return;
+        }
+        
+        const value = this.getAttribute('data-size-value');
+        
+        // Update selected text - use multiple methods to ensure it works
+        // Method 1: Use the selectedText variable from parent scope
+        if (selectedText) {
+          selectedText.textContent = value;
+        }
+        
+        // Method 2: Query directly from section using data attribute (most reliable)
+        const sizeButtonText = section.querySelector('.pf-size-select-button [data-size-text]');
+        if (sizeButtonText) {
+          sizeButtonText.textContent = value;
+        }
+        
+        // Method 3: Also try with the class selector as additional backup
+        const sizeTextByClass = section.querySelector('.pf-size-selected-text');
+        if (sizeTextByClass) {
+          sizeTextByClass.textContent = value;
+        }
+        
+        // Update hidden select
+        if (hiddenSelect) {
+          hiddenSelect.value = value;
+        }
+        
+        // IMPORTANT: Clear selected state from ALL size options (both dropdown and drawer)
+        options.forEach(opt => opt.classList.remove('selected'));
+        drawerOptions.forEach(opt => opt.classList.remove('selected'));
+        
+        // Now add selected to this dropdown option
+        this.classList.add('selected');
+        
+        // Find and select matching option in drawer
+        const matchingDrawerOption = document.querySelector(`[data-drawer-size-option][data-size-value="${value}"]`);
+        if (matchingDrawerOption) {
+          matchingDrawerOption.classList.add('selected');
+        }
+        
+        // Update mobile button with size name
+        updateMobileButtonText(value);
+        
+        // Close dropdown
+        sizeDropdown.setAttribute('data-open', 'false');
+        
+        // Close drawer as well (in case it was open)
+        closeSizeDrawer();
+        
+        // Trigger variant update
+        const sizeValue = value;
+        const variants = {{ product.variants | json }};
+        const selectedColor = section.querySelector('.pf-color-swatch.selected')?.dataset.color;
+        
+        let matchingVariant = variants.find(v => {
+          const hasSize = v.options.some(opt => opt === sizeValue);
+          const hasColor = selectedColor ? v.options.some(opt => opt === selectedColor) : true;
+          return hasSize && hasColor;
+        });
+        
+        if (!matchingVariant) {
+          matchingVariant = variants.find(v => v.options.some(opt => opt === sizeValue));
+        }
+        
+        if (matchingVariant) {
+          updateVariant(matchingVariant);
+        }
+      });
+    });
+    
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function() {
+      sizeDropdown.setAttribute('data-open', 'false');
+    });
+  }
+
+  // ===== Update Variant =====
+  function updateVariant(variant) {
+    // Update hidden input
+    const variantInput = section.querySelector('input[name="id"]');
+    if (variantInput) {
+      variantInput.value = variant.id;
+    }
+    
+    // Update price
+    const priceElement = section.querySelector('.pf-price');
+    if (priceElement && variant.price) {
+      priceElement.textContent = Shopify.formatMoney(variant.price);
+    }
+    
+    // Update button state
+    const button = section.querySelector('.pf-atc-button');
+    const buttonText = section.querySelector('.pf-atc-text');
+    if (button && buttonText) {
+      if (variant.available) {
+        button.disabled = false;
+        buttonText.textContent = 'ADD TO BAG';
+      } else {
+        button.disabled = true;
+        buttonText.textContent = 'SOLD OUT';
+      }
+    }
+    
+    // Update URL
+    const url = new URL(window.location);
+    url.searchParams.set('variant', variant.id);
+    window.history.replaceState({}, '', url);
+  }
+
+  // ===== Form Validation - Require Size Selection =====
+  const productForm = section.querySelector('#ProductForm');
+  const sizeDropdownForValidation = section.querySelector('[data-size-dropdown]');
+  const addToBagButton = section.querySelector('.pf-atc-button');
+  const addToBagText = section.querySelector('.pf-atc-text');
+  
+  // Helper function to handle successful add to cart
+  function handleAddToCartSuccess() {
+    // Check if cart notification exists
+    const notification = document.querySelector('[data-pf-cart-notification]');
+    
+    // If no notification, redirect to cart page
+    if (!notification) {
+      window.location.href = '/cart';
+      return;
+    }
+    
+    // Show success state on desktop button
+    if (addToBagButton) addToBagButton.classList.add('success');
+    if (addToBagText) addToBagText.textContent = 'PRODUCT ADDED TO BAG';
+    
+    // Show success state on mobile button
+    if (mobileAtcButton) mobileAtcButton.classList.add('success');
+    if (mobileAtcText) mobileAtcText.textContent = 'ADDED TO BAG';
+    
+    // Update cart counter in header
+    fetch('/cart.js')
+      .then(res => res.json())
+      .then(cart => {
+        const cartCounters = document.querySelectorAll('[data-cart-count]');
+        cartCounters.forEach(counter => {
+          counter.textContent = cart.item_count;
+        });
+      });
+    
+    // Show cart notification
+    notification.classList.add('is-visible');
+    
+    // Auto-hide after 3 seconds
+    setTimeout(() => {
+      notification.classList.remove('is-visible');
+    }, 3000);
+    
+    // Reset size dropdown after success (only if it exists)
+    if (sizeDropdownForValidation) {
+      const sizeSelectedText = sizeDropdownForValidation.querySelector('[data-size-text]');
+      const hiddenSizeSelect = sizeDropdownForValidation.querySelector('[data-size-select]');
+      const sizeOptions = sizeDropdownForValidation.querySelectorAll('[data-size-value]');
+      
+      if (sizeSelectedText) {
+        sizeSelectedText.textContent = 'Select Size';
+      }
+      if (hiddenSizeSelect) {
+        hiddenSizeSelect.value = '';
+      }
+      sizeOptions.forEach(opt => opt.classList.remove('selected'));
+    }
+    
+    // Reset dynamic checkout buttons to disabled state (only if size dropdown exists)
+    if (sizeDropdownForValidation) {
+      const dynamicCheckoutWrappers = section.querySelectorAll('.pf-dynamic-checkout-wrapper');
+      dynamicCheckoutWrappers.forEach(wrapper => {
+        const dynamicCheckoutButtons = wrapper.querySelector('.pf-dynamic-checkout-buttons');
+        if (dynamicCheckoutButtons) {
+          dynamicCheckoutButtons.style.pointerEvents = 'none';
+          dynamicCheckoutButtons.style.opacity = '0.5';
+          wrapper.setAttribute('data-disabled', 'true');
+        }
+      });
+    }
+    
+    // Reset buttons after 2 seconds
+    setTimeout(() => {
+      // Reset desktop button
+      if (addToBagButton) addToBagButton.classList.remove('success');
+      if (addToBagText) addToBagText.textContent = 'ADD TO BAG';
+      
+      // Reset mobile button
+      if (mobileAtcButton) mobileAtcButton.classList.remove('success');
+      resetMobileButton();
+    }, 2000);
+  }
+  
+  // Helper function to handle add to cart error
+  function handleAddToCartError(error) {
+    console.error('Error adding to cart:', error);
+    // Reset button on error
+    if (addToBagButton) addToBagButton.classList.remove('success');
+    if (addToBagText) addToBagText.textContent = 'ADD TO BAG';
+  }
+  
+  // Add form submit handler - works for ALL products (with or without size variants)
+  if (productForm) {
+    productForm.addEventListener('submit', async function(e) {
+      // Always prevent default form submission (we'll use AJAX instead)
+      e.preventDefault();
+      e.stopPropagation();
+      
+      // If product has size variants, validate size selection
+      if (sizeDropdownForValidation) {
+        const hiddenSizeSelect = sizeDropdownForValidation.querySelector('[data-size-select]');
+        
+        // Check if a size is selected
+        if (hiddenSizeSelect && !hiddenSizeSelect.value) {
+          // Show error state on button
+          if (addToBagButton) addToBagButton.classList.add('error');
+          if (addToBagText) {
+            addToBagText.textContent = 'SELECT SIZE';
+          }
+          
+          // Remove error state after 3 seconds
+          setTimeout(() => {
+            if (addToBagButton) addToBagButton.classList.remove('error');
+            if (addToBagText) addToBagText.textContent = 'ADD TO BAG';
+          }, 3000);
+          
+          // Optional: Scroll to the size selector
+          sizeDropdownForValidation.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          
+          return false;
+        }
+      }
+      
+      // ===== INVENTORY CHECK =====
+      const formData = new FormData(productForm);
+      const variantId = formData.get('id');
+      const addQty = parseInt(formData.get('quantity') || 1);
+      const inventoryQty = getVariantInventory(variantId);
+      
+      // Show checking state on both desktop and mobile buttons
+      if (addToBagButton) addToBagButton.disabled = true;
+      if (addToBagText) addToBagText.textContent = 'CHECKING...';
+      if (mobileAtcButton) mobileAtcButton.disabled = true;
+      if (mobileAtcText) mobileAtcText.textContent = 'CHECKING...';
+      
+      // Check how many are already in cart
+      const cartQty = await getCartQuantityForVariant(variantId);
+      const totalAfterAdd = cartQty + addQty;
+      
+      // If adding would exceed inventory, show error
+      if (totalAfterAdd > inventoryQty) {
+        const remaining = inventoryQty - cartQty;
+        const errorMsg = remaining <= 0 ? 'MAX IN CART' : `ONLY ${remaining} LEFT`;
+        
+        // Show error on desktop button
+        showInventoryError(addToBagButton, addToBagText, errorMsg, 'ADD TO BAG');
+        
+        // Show error on mobile button
+        if (mobileAtcButton) mobileAtcButton.classList.add('error');
+        if (mobileAtcText) mobileAtcText.textContent = errorMsg;
+        
+        setTimeout(() => {
+          if (mobileAtcButton) mobileAtcButton.classList.remove('error');
+          // Reset mobile button text based on state
+          if (mobileAtcText) {
+            const hasSizeDropdown = section.querySelector('[data-size-dropdown]') !== null;
+            if (hasSizeDropdown && currentSelectedSize) {
+              mobileAtcText.textContent = currentSelectedSize + ' - ADD TO BAG';
+            } else if (hasSizeDropdown) {
+              mobileAtcText.textContent = 'Select Size';
+            } else {
+              mobileAtcText.textContent = 'ADD TO BAG';
+            }
+          }
+        }, 2500);
+        
+        if (addToBagButton) addToBagButton.disabled = false;
+        if (mobileAtcButton) mobileAtcButton.disabled = false;
+        return false;
+      }
+      
+      // Re-enable buttons for adding
+      if (addToBagButton) addToBagButton.disabled = false;
+      if (mobileAtcButton) mobileAtcButton.disabled = false;
+      
+      // Add to cart via AJAX
+      fetch('/cart/add.js', {
+        method: 'POST',
+        body: formData
+      })
+      .then(response => {
+        return response.json().then(data => {
+          if (!response.ok) {
+            // Shopify returned an error - throw with the actual error message
+            const errorMsg = data.description || data.message || 'Failed to add to cart';
+            throw new Error(errorMsg);
+          }
+          return data;
+        });
+      })
+      .then(data => {
+        // Fetch updated cart and dispatch cart:change event
+        fetch('/cart.js')
+          .then(res => res.json())
+          .then(cart => {
+            document.dispatchEvent(new CustomEvent('cart:change', { detail: cart }));
+          });
+        handleAddToCartSuccess();
+      })
+      .catch(error => {
+        // Show the actual Shopify error message
+        const errorMessage = error.message || 'Failed to add to cart';
+        
+        // Show error on desktop button
+        showInventoryError(addToBagButton, addToBagText, errorMessage.toUpperCase().slice(0, 20), 'ADD TO BAG');
+        
+        // Show error on mobile button
+        if (mobileAtcButton) mobileAtcButton.classList.add('error');
+        if (mobileAtcText) mobileAtcText.textContent = errorMessage.toUpperCase().slice(0, 20);
+        
+        setTimeout(() => {
+          if (mobileAtcButton) mobileAtcButton.classList.remove('error');
+          if (mobileAtcText) {
+            const hasSizeDropdown = section.querySelector('[data-size-dropdown]') !== null;
+            if (hasSizeDropdown && currentSelectedSize) {
+              mobileAtcText.textContent = currentSelectedSize + ' - ADD TO BAG';
+            } else if (hasSizeDropdown) {
+              mobileAtcText.textContent = 'Select Size';
+            } else {
+              mobileAtcText.textContent = 'ADD TO BAG';
+            }
+          }
+        }, 2500);
+      });
+      
+      return false;
+    });
+    
+    // Remove error state when size is selected (only if size dropdown exists)
+    if (sizeDropdownForValidation) {
+      const sizeOptions = sizeDropdownForValidation.querySelectorAll('[data-size-value]');
+      sizeOptions.forEach(option => {
+        option.addEventListener('click', function() {
+          if (addToBagButton) addToBagButton.classList.remove('error');
+          if (addToBagText && addToBagText.textContent === 'SELECT SIZE') {
+            addToBagText.textContent = 'ADD TO BAG';
+          }
+        });
+      });
+    }
+  }
+
+  // ===== Dynamic Checkout Button Validation =====
+  // Prevent dynamic checkout buttons from being clicked until size is selected
+  const dynamicCheckoutWrappers = section.querySelectorAll('.pf-dynamic-checkout-wrapper');
+  
+  dynamicCheckoutWrappers.forEach(wrapper => {
+    const dynamicCheckoutButtons = wrapper.querySelector('.pf-dynamic-checkout-buttons');
+    const buyNowBtn = wrapper.querySelector('[data-buy-now-btn]');
+    const buyNowText = wrapper.querySelector('[data-buy-now-text]');
+    const hiddenSizeSelect = section.querySelector('[data-size-select]');
+    const isBuyNowMode = wrapper.getAttribute('data-buy-now-mode') === 'true';
+    
+    // ===== Buy Now Mode Handler =====
+    if (isBuyNowMode && buyNowBtn) {
+      const originalBuyNowText = buyNowText ? buyNowText.textContent : 'BUY IT NOW';
+      
+      // Function to check if size is selected
+      function isSizeSelectedForBuyNow() {
+        if (!hiddenSizeSelect) return true; // No size variants
+        return hiddenSizeSelect.value && hiddenSizeSelect.value !== '';
+      }
+      
+      // Function to update Buy Now button state
+      function updateBuyNowState() {
+        if (hiddenSizeSelect) {
+          if (isSizeSelectedForBuyNow()) {
+            buyNowBtn.style.pointerEvents = 'auto';
+            buyNowBtn.style.opacity = '1';
+            wrapper.removeAttribute('data-disabled');
+          } else {
+            buyNowBtn.style.pointerEvents = 'none';
+            buyNowBtn.style.opacity = '0.5';
+            wrapper.setAttribute('data-disabled', 'true');
+          }
+        }
+      }
+      
+      // Initial state
+      updateBuyNowState();
+      
+      // Buy Now button click handler
+      buyNowBtn.addEventListener('click', async function(e) {
+        e.preventDefault();
+        
+        // Check if size is selected (if product has sizes)
+        if (hiddenSizeSelect && !isSizeSelectedForBuyNow()) {
+          // Show error
+          buyNowBtn.classList.add('error');
+          if (buyNowText) buyNowText.textContent = 'SELECT SIZE';
+          
+          // Also show error on Add to Bag button
+          if (addToBagButton) addToBagButton.classList.add('error');
+          if (addToBagText) addToBagText.textContent = 'SELECT SIZE';
+          
+          // Remove error state after 3 seconds
+          setTimeout(() => {
+            buyNowBtn.classList.remove('error');
+            if (buyNowText) buyNowText.textContent = originalBuyNowText;
+            if (addToBagButton) addToBagButton.classList.remove('error');
+            if (addToBagText) addToBagText.textContent = 'ADD TO BAG';
+          }, 3000);
+          
+          // Scroll to size selector
+          const sizeDropdown = section.querySelector('[data-size-dropdown]');
+          if (sizeDropdown) {
+            sizeDropdown.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          
+          return;
+        }
+        
+        // Get variant ID
+        const variantInput = productForm ? productForm.querySelector('input[name="id"]') : null;
+        const variantId = variantInput ? variantInput.value : null;
+        
+        if (!variantId) {
+          console.error('No variant ID found');
+          return;
+        }
+        
+        // Get quantity
+        const quantityInput = section.querySelector('[data-quantity-input]');
+        const quantity = quantityInput ? parseInt(quantityInput.value) || 1 : 1;
+        
+        // Show loading state
+        buyNowBtn.classList.add('loading');
+        if (buyNowText) buyNowText.textContent = 'CHECKING...';
+        
+        // ===== INVENTORY CHECK FOR BUY NOW =====
+        const inventoryQty = getVariantInventory(variantId);
+        const cartQty = await getCartQuantityForVariant(variantId);
+        const totalAfterAdd = cartQty + quantity;
+        
+        if (totalAfterAdd > inventoryQty) {
+          const remaining = inventoryQty - cartQty;
+          buyNowBtn.classList.remove('loading');
+          buyNowBtn.classList.add('error');
+          if (remaining <= 0) {
+            if (buyNowText) buyNowText.textContent = 'MAX IN CART';
+          } else {
+            if (buyNowText) buyNowText.textContent = `ONLY ${remaining} LEFT`;
+          }
+          
+          setTimeout(() => {
+            buyNowBtn.classList.remove('error');
+            if (buyNowText) buyNowText.textContent = originalBuyNowText;
+          }, 2500);
+          return;
+        }
+        
+        if (buyNowText) buyNowText.textContent = 'PROCESSING...';
+        
+        // Add to cart via AJAX
+        fetch('/cart/add.js', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            id: variantId,
+            quantity: quantity
+          })
+        })
+        .then(response => {
+          return response.json().then(data => {
+            if (!response.ok) {
+              // Shopify returned an error
+              const errorMsg = data.description || data.message || 'Failed to add';
+              throw new Error(errorMsg);
+            }
+            return data;
+          });
+        })
+        .then(data => {
+          // Redirect to checkout
+          window.location.href = '/checkout';
+        })
+        .catch(error => {
+          console.error('Error adding to cart:', error);
+          buyNowBtn.classList.remove('loading');
+          buyNowBtn.classList.add('error');
+          // Show Shopify's actual error message
+          const errorMsg = error.message || 'ERROR';
+          if (buyNowText) buyNowText.textContent = errorMsg.toUpperCase().slice(0, 18);
+          
+          setTimeout(() => {
+            buyNowBtn.classList.remove('error');
+            if (buyNowText) buyNowText.textContent = originalBuyNowText;
+          }, 2500);
+        });
+      });
+      
+      // Update state when size changes
+      if (hiddenSizeSelect) {
+        const sizeOptionsForBuyNow = section.querySelectorAll('[data-size-value]');
+        const drawerSizeOptionsForBuyNow = document.querySelectorAll('[data-size-menu-drawer] [data-size-value]');
+        const allSizeOptionsForBuyNow = [...sizeOptionsForBuyNow, ...drawerSizeOptionsForBuyNow];
+        
+        allSizeOptionsForBuyNow.forEach(option => {
+          option.addEventListener('click', function() {
+            setTimeout(() => {
+              updateBuyNowState();
+              // Also remove error state if it was showing
+              buyNowBtn.classList.remove('error');
+              if (buyNowText && buyNowText.textContent === 'SELECT SIZE') {
+                buyNowText.textContent = originalBuyNowText;
+              }
+            }, 50);
+          });
+        });
+        
+        // Watch for value changes
+        hiddenSizeSelect.addEventListener('change', updateBuyNowState);
+        hiddenSizeSelect.addEventListener('input', updateBuyNowState);
+      }
+    }
+    
+    // ===== Standard Dynamic Checkout Buttons Handler =====
+    if (dynamicCheckoutButtons && hiddenSizeSelect && addToBagButton && addToBagText) {
+      
+      // Function to check if size is selected
+      function isSizeSelected() {
+        return hiddenSizeSelect.value && hiddenSizeSelect.value !== '';
+      }
+      
+      // Function to update dynamic checkout state
+      function updateDynamicCheckoutState() {
+        if (isSizeSelected()) {
+          // Enable dynamic checkout buttons
+          dynamicCheckoutButtons.style.pointerEvents = 'auto';
+          dynamicCheckoutButtons.style.opacity = '1';
+          wrapper.removeAttribute('data-disabled');
+        } else {
+          // Disable dynamic checkout buttons
+          dynamicCheckoutButtons.style.pointerEvents = 'none';
+          dynamicCheckoutButtons.style.opacity = '0.5';
+          wrapper.setAttribute('data-disabled', 'true');
+        }
+      }
+      
+      // Initial state - disable buttons
+      updateDynamicCheckoutState();
+      
+      // Add click interceptor on the wrapper
+      wrapper.addEventListener('click', function(e) {
+        if (wrapper.getAttribute('data-disabled') === 'true') {
+          e.preventDefault();
+          e.stopPropagation();
+          
+          // Show error on Add to Bag button
+          addToBagButton.classList.add('error');
+          const originalText = addToBagText.textContent;
+          addToBagText.textContent = 'SELECT SIZE';
+          
+          // Remove error state after 3 seconds
+          setTimeout(() => {
+            addToBagButton.classList.remove('error');
+            addToBagText.textContent = originalText;
+          }, 3000);
+          
+          // Scroll to size selector
+          const sizeDropdown = section.querySelector('[data-size-dropdown]');
+          if (sizeDropdown) {
+            sizeDropdown.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          
+          return false;
+        }
+      }, true); // Use capture phase to intercept before Shopify's handlers
+      
+      // Update state when size changes
+      const sizeOptions = section.querySelectorAll('[data-size-value]');
+      const drawerSizeOptionsForCheckout = document.querySelectorAll('[data-size-menu-drawer] [data-size-value]');
+      const allSizeOptionsForCheckout = [...sizeOptions, ...drawerSizeOptionsForCheckout];
+      allSizeOptionsForCheckout.forEach(option => {
+        option.addEventListener('click', function() {
+          // Small delay to ensure value is updated
+          setTimeout(() => {
+            updateDynamicCheckoutState();
+          }, 50);
+        });
+      });
+      
+      // Also watch for direct changes to the hidden select (fallback)
+      const observer = new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+          if (mutation.type === 'attributes' && mutation.attributeName === 'value') {
+            updateDynamicCheckoutState();
+          }
+        });
+      });
+      
+      observer.observe(hiddenSizeSelect, {
+        attributes: true,
+        attributeOldValue: true
+      });
+      
+      // Watch for value changes via input event
+      hiddenSizeSelect.addEventListener('change', updateDynamicCheckoutState);
+      hiddenSizeSelect.addEventListener('input', updateDynamicCheckoutState);
+    }
+  });
+
+  // ===== Size Chart Drawer =====
+  const drawerTriggers = document.querySelectorAll('[data-drawer-trigger]');
+  const drawer = document.querySelector('[data-size-chart-drawer]');
+  const drawerClose = drawer ? drawer.querySelector('[data-drawer-close]') : null;
+  
+  if (drawerTriggers.length > 0 && drawer && drawerOverlay) {
+    // Open drawer from any trigger
+    drawerTriggers.forEach(trigger => {
+      trigger.addEventListener('click', function(e) {
+        e.preventDefault();
+        drawer.classList.add('active');
+        drawerOverlay.classList.add('active');
+        lockBodyScroll();
+      });
+    });
+    
+    // Close drawer
+    function closeDrawer() {
+      drawer.classList.remove('active');
+      drawerOverlay.classList.remove('active');
+      unlockBodyScroll();
+    }
+    
+    if (drawerClose) {
+      drawerClose.addEventListener('click', closeDrawer);
+    }
+    
+    drawerOverlay.addEventListener('click', closeDrawer);
+    
+    // Close on Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && drawer.classList.contains('active')) {
+        closeDrawer();
+      }
+    });
+  }
+
+  // ===== Product Details Drawer =====
+  const productDetailsTrigger = section.querySelector('[data-product-details-trigger]');
+  const productDetailsDrawer = document.querySelector('[data-product-details-drawer]');
+  const productDetailsClose = document.querySelector('[data-product-details-close]');
+  
+  if (productDetailsTrigger && productDetailsDrawer && drawerOverlay) {
+    // Open drawer
+    productDetailsTrigger.addEventListener('click', function(e) {
+      e.preventDefault();
+      productDetailsDrawer.classList.add('active');
+      drawerOverlay.classList.add('active');
+      lockBodyScroll();
+    });
+    
+    // Close drawer
+    function closeProductDetailsDrawer() {
+      productDetailsDrawer.classList.remove('active');
+      drawerOverlay.classList.remove('active');
+      unlockBodyScroll();
+    }
+    
+    if (productDetailsClose) {
+      productDetailsClose.addEventListener('click', closeProductDetailsDrawer);
+    }
+    
+    drawerOverlay.addEventListener('click', function() {
+      // Close all drawers if clicking overlay
+      closeProductDetailsDrawer();
+      if (drawer) {
+        drawer.classList.remove('active');
+      }
+      
+      // Close size menu drawer if it exists
+      if (sizeMenuDrawer) {
+        sizeMenuDrawer.classList.remove('active');
+      }
+      
+      // Close all custom tab drawers
+      const customDrawers = document.querySelectorAll('[data-custom-tab-drawer]');
+      customDrawers.forEach(function(customDrawer) {
+        customDrawer.classList.remove('active');
+      });
+      
+      drawerOverlay.classList.remove('active');
+      unlockBodyScroll();
+    });
+    
+    // Close on Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && productDetailsDrawer.classList.contains('active')) {
+        closeProductDetailsDrawer();
+      }
+    });
+  }
+
+  // ===== Custom Tab Drawers =====
+  const customTabTriggers = section.querySelectorAll('[data-custom-tab-trigger]');
+  
+  customTabTriggers.forEach(function(trigger) {
+    const blockId = trigger.getAttribute('data-custom-tab-trigger');
+    const customDrawer = document.querySelector('[data-custom-tab-drawer="' + blockId + '"]');
+    const customClose = document.querySelector('[data-custom-tab-close="' + blockId + '"]');
+    
+    if (customDrawer && drawerOverlay) {
+      // Open custom tab drawer
+      trigger.addEventListener('click', function(e) {
+        e.preventDefault();
+        customDrawer.classList.add('active');
+        drawerOverlay.classList.add('active');
+        lockBodyScroll();
+      });
+      
+      // Close custom tab drawer
+      function closeCustomDrawer() {
+        customDrawer.classList.remove('active');
+        drawerOverlay.classList.remove('active');
+        unlockBodyScroll();
+      }
+      
+      if (customClose) {
+        customClose.addEventListener('click', closeCustomDrawer);
+      }
+      
+      // Close on overlay click
+      drawerOverlay.addEventListener('click', function() {
+        if (customDrawer.classList.contains('active')) {
+          closeCustomDrawer();
+        }
+      });
+      
+      // Close on Escape key
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && customDrawer.classList.contains('active')) {
+          closeCustomDrawer();
+        }
+      });
+    }
+  });
+
+  // ===== Shop the Look / You Might Also Like Accordions =====
+  const shopLookTriggers = section.querySelectorAll('[data-shop-look-trigger]');
+  
+  shopLookTriggers.forEach(function(trigger) {
+    const blockId = trigger.getAttribute('data-shop-look-trigger');
+    const accordion = section.querySelector('[data-shop-look-accordion="' + blockId + '"]');
+    
+    if (accordion) {
+      trigger.addEventListener('click', function(e) {
+        e.preventDefault();
+        accordion.classList.toggle('is-open');
+      });
+    }
+  });
+  
+  // Load product recommendations if any recommendation blocks exist
+  const recommendationContainers = section.querySelectorAll('[data-shop-look-recommendations]');
+  
+  recommendationContainers.forEach(function(container) {
+    const productId = container.getAttribute('data-shop-look-recommendations');
+    const currentProductId = container.getAttribute('data-current-product');
+    const limit = parseInt(container.getAttribute('data-limit')) || 4;
+    const titleTag = container.getAttribute('data-title-tag') || 'p';
+    const priceTag = container.getAttribute('data-price-tag') || 'p';
+    const parentGrid = container.parentElement; // Get the grid container
+    
+    if (productId && parentGrid) {
+      // Request more products than needed in case we need to filter some out
+      fetch('/recommendations/products.json?product_id=' + productId + '&limit=' + (limit + 5))
+        .then(response => response.json())
+        .then(data => {
+          if (data.products && data.products.length > 0) {
+            // Remove the placeholder container first
+            container.remove();
+            
+            // Filter out current product and limit to requested count
+            let shownCount = 0;
+            data.products.forEach(function(product) {
+              // Skip if this is the current product or we've shown enough
+              if (product.id == currentProductId || shownCount >= limit) {
+                return;
+              }
+              
+              const imageUrl = product.featured_image ? product.featured_image.replace(/\.([^\.]+)$/, '_400x.$1') : '';
+              const priceFormatted = Shopify.formatMoney ? Shopify.formatMoney(product.price) : ('$' + (product.price / 100).toFixed(2));
+              
+              const itemLink = document.createElement('a');
+              itemLink.href = product.url;
+              itemLink.className = 'pf-shop-look-item';
+              
+              let itemHTML = '';
+              if (imageUrl) {
+                itemHTML += '<img class="pf-shop-look-item-image" src="' + imageUrl + '" alt="' + product.title + '" loading="lazy">';
+              }
+              itemHTML += '<' + titleTag + ' class="pf-shop-look-item-title">' + product.title + '</' + titleTag + '>';
+              itemHTML += '<' + priceTag + ' class="pf-shop-look-item-price">' + priceFormatted + '</' + priceTag + '>';
+              
+              itemLink.innerHTML = itemHTML;
+              parentGrid.appendChild(itemLink);
+              shownCount++;
+            });
+            
+            if (shownCount === 0) {
+              parentGrid.innerHTML = '<p style="font-size: 12px; color: #999;">No recommendations available</p>';
+            }
+          } else {
+            container.innerHTML = '<p style="font-size: 12px; color: #999;">No recommendations available</p>';
+          }
+        })
+        .catch(function(error) {
+          container.innerHTML = '<p style="font-size: 12px; color: #999;">Unable to load recommendations</p>';
+        });
+    }
+  });
+
+  // ===== Image Pagination Dots =====
+  // Function to setup pagination scroll detection (called initially and after filtering)
+  function setupPaginationScrollDetection() {
+    const paginationContainer = section.querySelector('[data-pagination]');
+    const paginationDots = section.querySelectorAll('[data-pagination-index]');
+    const imageSide = section.querySelector('.pf-image-side');
+    
+    if (!paginationContainer || paginationDots.length === 0) return;
+    
+    // Show dots initially (on page load)
+    paginationContainer.classList.remove('hidden');
+    
+    // Update active dot and visibility based on scroll position
+    function updateActiveDot() {
+      const windowHeight = window.innerHeight;
+      
+      // On mobile, get scroll from image container; on desktop, from window
+      let scrollTop;
+      if (isMobile() && imageSide) {
+        scrollTop = imageSide.scrollTop;
+      } else {
+        scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      }
+      
+      const scrollMiddle = scrollTop + (windowHeight / 2);
+      
+      // Get currently visible images (not hidden by color filter)
+      const visibleImageContainers = Array.from(section.querySelectorAll('.pf-image-container:not(.hidden-color)'));
+      
+      if (visibleImageContainers.length === 0) {
+        paginationContainer.classList.add('hidden');
+        return;
+      }
+      
+      // Update active dot based on which image is in view
+      let activeIndex = 0;
+      visibleImageContainers.forEach((container, index) => {
+        const rect = container.getBoundingClientRect();
+        
+        // On mobile, calculate position relative to container scroll
+        let containerTop;
+        if (isMobile() && imageSide) {
+          // Use offsetTop relative to the scrollable container
+          containerTop = container.offsetTop;
+        } else {
+          containerTop = rect.top + scrollTop;
+        }
+        
+        const containerMiddle = containerTop + (rect.height / 2);
+        
+        if (scrollMiddle >= containerMiddle - (windowHeight / 3)) {
+          activeIndex = index;
+        }
+      });
+      
+      // Hide dots when viewing the last image OR when scrolled past all images
+      const isLastImage = activeIndex === visibleImageContainers.length - 1;
+      const lastImageRect = visibleImageContainers[visibleImageContainers.length - 1].getBoundingClientRect();
+      const lastImageVisible = lastImageRect.top < windowHeight && lastImageRect.bottom > 0;
+      
+      if (isLastImage && lastImageVisible) {
+        // Viewing the last image - hide dots
+        paginationContainer.classList.add('hidden');
+      } else if (lastImageRect.bottom < 0) {
+        // Scrolled past all images - hide dots
+        paginationContainer.classList.add('hidden');
+      } else {
+        // Viewing images 1 to second-to-last - show dots
+        paginationContainer.classList.remove('hidden');
+      }
+      
+      const currentDots = section.querySelectorAll('[data-pagination-index]');
+      currentDots.forEach((dot, index) => {
+        if (index === activeIndex) {
+          dot.classList.add('active');
+        } else {
+          dot.classList.remove('active');
+        }
+      });
+    }
+    
+    // Update on scroll with throttling for better performance
+    let ticking = false;
+    function handleScroll() {
+      if (!ticking) {
+        window.requestAnimationFrame(function() {
+          updateActiveDot();
+          ticking = false;
+        });
+        ticking = true;
+      }
+    }
+    
+    // Remove old listeners
+    window.removeEventListener('scroll', handleScroll);
+    if (imageSide) {
+      imageSide.removeEventListener('scroll', handleScroll);
+    }
+    
+    // Add scroll listener to appropriate element based on device
+    if (isMobile() && imageSide) {
+      // On mobile, listen to image container scroll
+      imageSide.addEventListener('scroll', handleScroll, { passive: true });
+    } else {
+      // On desktop, listen to window scroll
+      window.addEventListener('scroll', handleScroll, { passive: true });
+    }
+    
+    // Initial check after a brief delay to ensure images are loaded
+    setTimeout(function() {
+      updateActiveDot();
+    }, 100);
+  }
+  
+  // Initial pagination setup
+  setupPaginationScrollDetection();
+  
+  // Re-setup pagination on resize to switch between window and container scroll
+  let paginationResizeTimeout;
+  window.addEventListener('resize', function() {
+    clearTimeout(paginationResizeTimeout);
+    paginationResizeTimeout = setTimeout(function() {
+      setupPaginationScrollDetection();
+    }, 250);
+  });
+
+  // ===== Fullscreen Image Modal =====
+  const fullscreenOverlay = document.querySelector('[data-fullscreen-overlay]');
+  const fullscreenClose = document.querySelector('[data-fullscreen-close]');
+  const fullscreenContent = document.querySelector('[data-fullscreen-content]');
+  const fullscreenTriggers = section.querySelectorAll('[data-fullscreen-trigger]');
+  const fullscreenImageContainers = document.querySelectorAll('[data-fullscreen-image-index]');
+  
+  if (fullscreenOverlay && fullscreenTriggers.length > 0) {
+    // Track zoom level for each image
+    const imageZoomLevels = new Map();
+    
+    // Initialize zoom levels
+    fullscreenImageContainers.forEach((container, index) => {
+      imageZoomLevels.set(index, 0);
+    });
+    
+    // Open fullscreen modal
+    fullscreenTriggers.forEach((trigger, index) => {
+      trigger.addEventListener('click', function() {
+        fullscreenOverlay.classList.add('active');
+        lockBodyScroll();
+        
+        // Scroll to corresponding image in fullscreen
+        const fullscreenImage = document.querySelector(`[data-fullscreen-image-index="${index}"]`);
+        if (fullscreenImage) {
+          setTimeout(() => {
+            // Use inline for horizontal scroll on mobile, block for vertical on desktop
+            const isMobile = window.innerWidth <= 768;
+            if (isMobile) {
+              fullscreenImage.scrollIntoView({ behavior: 'auto', inline: 'center' });
+            } else {
+              fullscreenImage.scrollIntoView({ behavior: 'auto', block: 'center' });
+            }
+          }, 100);
+        }
+      });
+    });
+    
+    // Close fullscreen
+    function closeFullscreen() {
+      fullscreenOverlay.classList.remove('active');
+      unlockBodyScroll();
+      
+      // Reset all zoom levels and classes
+      fullscreenImageContainers.forEach((container, index) => {
+        container.classList.remove('zoom-1', 'zoom-2', 'zoom-3');
+        imageZoomLevels.set(index, 0);
+      });
+    }
+    
+    if (fullscreenClose) {
+      fullscreenClose.addEventListener('click', closeFullscreen);
+    }
+    
+    fullscreenOverlay.addEventListener('click', function(e) {
+      if (e.target === fullscreenOverlay || e.target === fullscreenContent) {
+        closeFullscreen();
+      }
+    });
+    
+    // Escape key to close
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && fullscreenOverlay.classList.contains('active')) {
+        closeFullscreen();
+      }
+    });
+    
+    // Progressive zoom on each click
+    fullscreenImageContainers.forEach((container, index) => {
+      container.addEventListener('click', function(e) {
+        e.stopPropagation();
+        
+        const isMobile = window.innerWidth <= 768;
+        
+        // Store current scroll position before zoom
+        const scrollPos = isMobile ? fullscreenContent.scrollLeft : fullscreenContent.scrollTop;
+        const containerPos = isMobile ? this.offsetLeft : this.offsetTop;
+        const relativeScroll = scrollPos - containerPos;
+        
+        // Get current zoom level for this image
+        let currentZoom = imageZoomLevels.get(index) || 0;
+        
+        // Remove all zoom classes first
+        this.classList.remove('zoom-1', 'zoom-2', 'zoom-3');
+        
+        // Cycle through zoom levels: 0 -> 1 -> 2 -> 3 -> 0
+        currentZoom = (currentZoom + 1) % 4;
+        
+        // Apply appropriate zoom class
+        if (currentZoom === 1) {
+          this.classList.add('zoom-1');
+        } else if (currentZoom === 2) {
+          this.classList.add('zoom-2');
+        } else if (currentZoom === 3) {
+          this.classList.add('zoom-3');
+        }
+        
+        // Update zoom level
+        imageZoomLevels.set(index, currentZoom);
+        
+        // Restore scroll position after zoom to prevent jumping
+        requestAnimationFrame(() => {
+          const newContainerPos = isMobile ? this.offsetLeft : this.offsetTop;
+          if (isMobile) {
+            fullscreenContent.scrollLeft = newContainerPos + relativeScroll;
+          } else {
+            fullscreenContent.scrollTop = newContainerPos + relativeScroll;
+          }
+        });
+      });
+    });
+  }
+
+  // ===== GARMENT TYPE DROPDOWN (in size chart) =====
+  const garmentDropdown = document.querySelector('[data-garment-dropdown]');
+  if (garmentDropdown) {
+    const garmentTrigger = garmentDropdown.querySelector('[data-garment-trigger]');
+    const garmentSelected = garmentDropdown.querySelector('[data-garment-selected]');
+    const garmentOptions = garmentDropdown.querySelectorAll('[data-garment-id]');
+    const garmentContents = document.querySelectorAll('[data-garment-content]');
+
+    garmentTrigger.addEventListener('click', () => {
+      garmentDropdown.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!garmentDropdown.contains(e.target)) {
+        garmentDropdown.classList.remove('open');
+      }
+    });
+
+    garmentOptions.forEach(option => {
+      option.addEventListener('click', () => {
+        const garmentId = option.dataset.garmentId;
+        
+        // Update selected text
+        garmentSelected.textContent = option.textContent;
+        
+        // Update active state
+        garmentOptions.forEach(opt => opt.classList.remove('active'));
+        option.classList.add('active');
+        
+        // Show corresponding content
+        garmentContents.forEach(content => {
+          content.classList.toggle('active', content.dataset.garmentContent === garmentId);
+        });
+        
+        garmentDropdown.classList.remove('open');
+      });
+    });
+  }
+
+  // ===== QUANTITY SELECTOR =====
+  const quantityInput = section.querySelector('[data-quantity-input]');
+  const quantityDisplay = section.querySelector('[data-quantity-display]');
+  const decreaseBtn = section.querySelector('[data-quantity-decrease]');
+  const increaseBtn = section.querySelector('[data-quantity-increase]');
+  
+  if (quantityInput && decreaseBtn && increaseBtn) {
+    const minQty = parseInt(quantityInput.getAttribute('min')) || 1;
+    const maxQty = parseInt(quantityInput.getAttribute('max')) || 99;
+
+    function updateQuantityButtons() {
+      const currentQty = parseInt(quantityInput.value);
+      decreaseBtn.disabled = currentQty <= minQty;
+      increaseBtn.disabled = currentQty >= maxQty;
+      if (quantityDisplay) quantityDisplay.textContent = currentQty;
+    }
+
+    decreaseBtn.addEventListener('click', function() {
+      let currentQty = parseInt(quantityInput.value);
+      if (currentQty > minQty) {
+        quantityInput.value = currentQty - 1;
+        updateQuantityButtons();
+      }
+    });
+
+    increaseBtn.addEventListener('click', function() {
+      let currentQty = parseInt(quantityInput.value);
+      if (currentQty < maxQty) {
+        quantityInput.value = currentQty + 1;
+        updateQuantityButtons();
+      }
+    });
+
+    quantityInput.addEventListener('input', function() {
+      let value = parseInt(this.value);
+      if (isNaN(value) || value < minQty) {
+        this.value = minQty;
+      } else if (value > maxQty) {
+        this.value = maxQty;
+      }
+      updateQuantityButtons();
+    });
+
+    // Initialize
+    updateQuantityButtons();
+  }
+
+  // ===== Initialize on Page Load =====
+  // If a color is already selected (from URL or default), filter images on load
+  const selectedColorSwatch = section.querySelector('.pf-color-swatch.selected');
+  if (selectedColorSwatch) {
+    const preselectedColor = selectedColorSwatch.dataset.color;
+    if (preselectedColor) {
+      filterImagesByColor(preselectedColor);
+    }
+  }
+
+  // ===== Cart Notification View Button =====
+  const cartNotification = document.querySelector('[data-pf-cart-notification]');
+  const viewButton = document.querySelector('[data-pf-cart-notification-link]');
+  
+  if (cartNotification && viewButton) {
+    viewButton.addEventListener('click', () => {
+      // Navigate to cart page
+      window.location.href = '/cart';
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // MOBILE LAYOUT - OPTION 4: Carousel + Quick Info + Details Drawer
+  // ═══════════════════════════════════════════════════════════════════════════
+  
+  const mobileLayout = section.querySelector('[data-mobile-layout]');
+  
+  if (mobileLayout && window.innerWidth <= 768) {
+    
+    // ===== MOBILE CAROUSEL =====
+    const carouselTrack = mobileLayout.querySelector('[data-carousel-track]');
+    const mobileSlides = mobileLayout.querySelectorAll('.pf-mobile-slide');
+    const totalSlides = mobileSlides.length;
+    
+    // Get mobile pagination dots
+    const mobilePaginationDots = mobileLayout.querySelectorAll('[data-mobile-pagination-dot]');
+    
+    if (carouselTrack && totalSlides > 1) {
+      // Update active dot based on scroll position
+      function updateActiveDot() {
+        const scrollLeft = carouselTrack.scrollLeft;
+        const slideWidth = carouselTrack.clientWidth;
+        const slideIndex = Math.round(scrollLeft / slideWidth);
+        
+        // Update pagination dots
+        mobilePaginationDots.forEach((dot, i) => {
+          if (i === slideIndex) {
+            dot.classList.add('active');
+          } else {
+            dot.classList.remove('active');
+          }
+        });
+      }
+      
+      // Click handler for pagination dots - scroll to slide
+      mobilePaginationDots.forEach((dot, index) => {
+        dot.addEventListener('click', function() {
+          const slideWidth = carouselTrack.clientWidth;
+          carouselTrack.scrollTo({
+            left: index * slideWidth,
+            behavior: 'smooth'
+          });
+        });
+      });
+      
+      carouselTrack.addEventListener('scroll', updateActiveDot);
+      updateActiveDot();
+    }
+    
+    // ===== SIZE DRAWER =====
+    const sizeDrawer = mobileLayout.querySelector('[data-size-drawer]');
+    const sizeDrawerTrigger = mobileLayout.querySelector('[data-floating-size-trigger]');
+    const sizeDrawerCloseButtons = mobileLayout.querySelectorAll('[data-size-drawer-close]');
+    const floatingSizeText = mobileLayout.querySelector('[data-floating-size-text]');
+    const sizeDrawerOptions = mobileLayout.querySelectorAll('[data-size-drawer-value]');
+    let selectedFloatingSize = null;
+    let selectedMobileSize = null;
+    
+    // Mobile scroll lock helpers (iOS compatible)
+    let scrollPosition = 0;
+    
+    function lockMobileScroll() {
+      scrollPosition = window.pageYOffset;
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${scrollPosition}px`;
+      document.body.style.left = '0';
+      document.body.style.right = '0';
+      document.body.style.overflow = 'hidden';
+    }
+    
+    function unlockMobileScroll() {
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      document.body.style.overflow = '';
+      window.scrollTo(0, scrollPosition);
+    }
+    
+    function openSizeDrawer() {
+      if (sizeDrawer) {
+        sizeDrawer.classList.add('open');
+        lockMobileScroll();
+      }
+    }
+    
+    function closeSizeDrawer() {
+      if (sizeDrawer) {
+        sizeDrawer.classList.remove('open');
+        unlockMobileScroll();
+      }
+    }
+    
+    if (sizeDrawerTrigger) {
+      sizeDrawerTrigger.addEventListener('click', openSizeDrawer);
+    }
+    
+    // Prevent touchmove on overlay to stop background scroll
+    const sizeDrawerOverlay = mobileLayout.querySelector('[data-size-drawer-close].pf-size-drawer-overlay, .pf-size-drawer-overlay');
+    if (sizeDrawerOverlay) {
+      sizeDrawerOverlay.addEventListener('touchmove', function(e) {
+        e.preventDefault();
+      }, { passive: false });
+    }
+    
+    sizeDrawerCloseButtons.forEach(btn => {
+      btn.addEventListener('click', closeSizeDrawer);
+    });
+    
+    sizeDrawerOptions.forEach(option => {
+      option.addEventListener('click', function() {
+        if (this.disabled) return;
+        
+        const size = this.dataset.sizeDrawerValue;
+        selectedFloatingSize = size;
+        selectedMobileSize = size;
+        
+        sizeDrawerOptions.forEach(o => o.classList.remove('active'));
+        this.classList.add('active');
+        
+        if (floatingSizeText) {
+          floatingSizeText.textContent = size;
+        }
+        
+        // Close the drawer
+        closeSizeDrawer();
+        
+        // Update variant and button state
+        updateMobileVariant();
+        
+        // Enable the Add to Bag button
+        const atcBtn = mobileLayout.querySelector('[data-floating-atc-btn]');
+        if (atcBtn) {
+          atcBtn.disabled = false;
+        }
+        
+        // Sync with main form
+        const mainSizeSelect = section.querySelector('[data-size-select]');
+        if (mainSizeSelect) {
+          mainSizeSelect.value = size;
+          mainSizeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    });
+    
+    function updateSizeDrawerAvailability(colorValue) {
+      const variants = {{ product.variants | json }};
+      
+      sizeDrawerOptions.forEach(option => {
+        const sizeValue = option.dataset.sizeDrawerValue;
+        let isAvailable = false;
+        
+        variants.forEach(variant => {
+          if (variant.available) {
+            const hasSize = variant.options.includes(sizeValue);
+            const hasColor = !colorValue || variant.options.some(opt => opt.toLowerCase() === colorValue.toLowerCase());
+            if (hasSize && hasColor) {
+              isAvailable = true;
+            }
+          }
+        });
+        
+        option.disabled = !isAvailable;
+        option.dataset.sizeAvailable = isAvailable;
+        if (isAvailable) {
+          option.classList.remove('sold-out');
+        } else {
+          option.classList.add('sold-out');
+        }
+      });
+    }
+    
+    // ===== COLOR DRAWER =====
+    const colorDrawer = mobileLayout.querySelector('[data-color-drawer]');
+    const colorDrawerTrigger = mobileLayout.querySelector('[data-floating-color-trigger]');
+    const colorDrawerCloseButtons = mobileLayout.querySelectorAll('[data-color-drawer-close]');
+    const floatingColorText = mobileLayout.querySelector('[data-floating-color-text]');
+    const colorDrawerOptions = mobileLayout.querySelectorAll('[data-color-drawer-value]');
+    
+    function openColorDrawer() {
+      if (colorDrawer) {
+        colorDrawer.classList.add('open');
+        lockMobileScroll();
+      }
+    }
+    
+    function closeColorDrawer() {
+      if (colorDrawer) {
+        colorDrawer.classList.remove('open');
+        unlockMobileScroll();
+      }
+    }
+    
+    if (colorDrawerTrigger) {
+      colorDrawerTrigger.addEventListener('click', openColorDrawer);
+    }
+    
+    // Prevent touchmove on overlay to stop background scroll
+    const colorDrawerOverlay = mobileLayout.querySelector('[data-color-drawer-close].pf-color-drawer-overlay, .pf-color-drawer-overlay');
+    if (colorDrawerOverlay) {
+      colorDrawerOverlay.addEventListener('touchmove', function(e) {
+        e.preventDefault();
+      }, { passive: false });
+    }
+    
+    colorDrawerCloseButtons.forEach(btn => {
+      btn.addEventListener('click', closeColorDrawer);
+    });
+    
+    colorDrawerOptions.forEach(option => {
+      option.addEventListener('click', function() {
+        const color = this.dataset.colorDrawerValue;
+        
+        // Update active state
+        colorDrawerOptions.forEach(o => o.classList.remove('active'));
+        this.classList.add('active');
+        
+        // Update the button text
+        if (floatingColorText) {
+          floatingColorText.textContent = color;
+        }
+        
+        // Close the drawer
+        closeColorDrawer();
+        
+        // Filter images by color
+        filterMobileImagesByColor(color, false);
+        
+        // Update size drawer availability
+        updateSizeDrawerAvailability(color);
+        
+        // Update variant
+        updateMobileVariant();
+        
+        // Sync with main form color swatches
+        const mainColorSwatch = section.querySelector(`[data-color-swatch="${color}"]`);
+        if (mainColorSwatch) {
+          mainColorSwatch.click();
+        }
+      });
+    });
+    
+    function filterMobileImagesByColor(colorValue, isInitial) {
+      const colorLower = colorValue.toLowerCase();
+      let firstVisibleIndex = -1;
+      
+      mobileSlides.forEach((slide, index) => {
+        const slideColor = slide.dataset.slideColor;
+        if (slideColor === '' || slideColor === colorLower) {
+          slide.style.display = '';
+          slide.classList.remove('color-filtered');
+          if (firstVisibleIndex === -1) firstVisibleIndex = index;
+        } else {
+          slide.style.display = 'none';
+          slide.classList.add('color-filtered');
+        }
+      });
+      
+      // Also filter the mobile pagination dots
+      mobilePaginationDots.forEach((dot, index) => {
+        const slide = mobileSlides[index];
+        if (slide) {
+          const slideColor = slide.dataset.slideColor;
+          if (slideColor === '' || slideColor === colorLower) {
+            dot.classList.remove('hidden');
+          } else {
+            dot.classList.add('hidden');
+          }
+        }
+      });
+      
+      if (carouselTrack && firstVisibleIndex >= 0) {
+        // Don't scroll on initial load, only on color change
+        if (!isInitial) {
+          carouselTrack.scrollTo({ left: 0, behavior: 'smooth' });
+        }
+        // Reset active state to first visible
+        const visibleDots = Array.from(mobilePaginationDots).filter(d => !d.classList.contains('hidden'));
+        mobilePaginationDots.forEach(d => d.classList.remove('active'));
+        if (visibleDots.length > 0) {
+          visibleDots[0].classList.add('active');
+        }
+      }
+    }
+    
+    // Filter images/dots on initial page load based on selected color
+    // Use setTimeout to ensure DOM is fully rendered
+    function initializeColorFilter() {
+      // Try to get color from active color drawer option first
+      let initialColor = null;
+      const initialActiveOption = mobileLayout.querySelector('[data-color-drawer-value].active');
+      if (initialActiveOption) {
+        initialColor = initialActiveOption.dataset.colorDrawerValue;
+      }
+      
+      // Fallback: get first color option from color drawer
+      if (!initialColor) {
+        const firstOption = mobileLayout.querySelector('[data-color-drawer-value]');
+        if (firstOption) {
+          initialColor = firstOption.dataset.colorDrawerValue;
+        }
+      }
+      
+      if (initialColor) {
+        // Update the color button text
+        if (floatingColorText) {
+          floatingColorText.textContent = initialColor;
+        }
+        filterMobileImagesByColor(initialColor, true);
+        updateSizeDrawerAvailability(initialColor);
+        updateDrawerSizeAvailability(initialColor);
+      }
+    }
+    
+    // Run immediately after short delay
+    setTimeout(initializeColorFilter, 100);
+    
+    // Also run on window load as backup
+    window.addEventListener('load', initializeColorFilter);
+    
+    // ===== MOBILE DETAILS DRAWER =====
+    const mobileDetailsDrawer = mobileLayout.querySelector('[data-mobile-details-drawer]');
+    const mobileDetailsTrigger = mobileLayout.querySelector('[data-mobile-details-trigger]');
+    const mobileDetailsCloseButtons = mobileLayout.querySelectorAll('[data-mobile-details-close]');
+    
+    function openMobileDetailsDrawer() {
+      if (mobileDetailsDrawer) {
+        mobileDetailsDrawer.classList.add('open');
+        lockMobileScroll();
+      }
+    }
+    
+    function closeMobileDetailsDrawer() {
+      if (mobileDetailsDrawer) {
+        mobileDetailsDrawer.classList.remove('open');
+        unlockMobileScroll();
+      }
+    }
+    
+    if (mobileDetailsTrigger) {
+      mobileDetailsTrigger.addEventListener('click', openMobileDetailsDrawer);
+    }
+    
+    mobileDetailsCloseButtons.forEach(btn => {
+      btn.addEventListener('click', closeMobileDetailsDrawer);
+    });
+    
+    // ===== MOBILE CUSTOM TAB DRAWERS =====
+    const customTabTriggers = mobileLayout.querySelectorAll('[data-mobile-custom-tab-trigger]');
+    
+    customTabTriggers.forEach(trigger => {
+      const tabId = trigger.dataset.mobileCustomTabTrigger;
+      const drawer = mobileLayout.querySelector(`[data-mobile-custom-tab-drawer="${tabId}"]`);
+      const closeButtons = mobileLayout.querySelectorAll(`[data-mobile-custom-tab-close="${tabId}"]`);
+      
+      if (drawer) {
+        trigger.addEventListener('click', () => {
+          drawer.classList.add('open');
+          lockMobileScroll();
+        });
+        
+        closeButtons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            drawer.classList.remove('open');
+            unlockMobileScroll();
+          });
+        });
+      }
+    });
+    
+    // ===== FLOATING ATC BUTTON =====
+    const floatingAtc = mobileLayout.querySelector('[data-floating-atc]');
+    const floatingAtcBtn = mobileLayout.querySelector('[data-floating-atc-btn]');
+    const floatingBuyNowBtn = mobileLayout.querySelector('[data-floating-buy-now]');
+    
+    // Floating ATC opens size drawer if size not selected
+    if (floatingAtcBtn) {
+      floatingAtcBtn.addEventListener('click', function() {
+        const hasSize = sizeDrawer !== null;
+        const selectedSize = selectedMobileSize;
+        
+        if (hasSize && !selectedSize) {
+          openSizeDrawer();
+        } else {
+          addToCartFromMobile();
+        }
+      });
+    }
+    
+    // Buy Now button - add to cart and redirect to checkout
+    if (floatingBuyNowBtn) {
+      floatingBuyNowBtn.addEventListener('click', async function() {
+        const hasSize = sizeDrawer !== null;
+        const selectedSize = selectedMobileSize;
+        
+        if (hasSize && !selectedSize) {
+          openSizeDrawer();
+          return;
+        }
+        
+        // Find the matching variant
+        const activeColorOption = mobileLayout.querySelector('[data-color-drawer-value].active');
+        const selectedColor = activeColorOption ? activeColorOption.dataset.colorDrawerValue : null;
+        
+        let matchingVariant = null;
+        
+        if (selectedColor && selectedSize) {
+          matchingVariant = productVariants.find(v => {
+            const hasColor = v.options.includes(selectedColor);
+            const hasSelectedSize = v.options.includes(selectedSize);
+            return hasColor && hasSelectedSize;
+          });
+        } else if (selectedColor) {
+          matchingVariant = productVariants.find(v => v.options.includes(selectedColor));
+        } else if (selectedSize) {
+          matchingVariant = productVariants.find(v => v.options.includes(selectedSize));
+        } else {
+          matchingVariant = productVariants.find(v => v.available) || productVariants[0];
+        }
+        
+        if (!matchingVariant || !matchingVariant.available) return;
+        
+        floatingBuyNowBtn.disabled = true;
+        
+        try {
+          const response = await fetch('/cart/add.js', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: matchingVariant.id,
+              quantity: 1
+            })
+          });
+          
+          if (response.ok) {
+            window.location.href = '/checkout';
+          } else {
+            floatingBuyNowBtn.disabled = false;
+          }
+        } catch (error) {
+          console.error('Error:', error);
+          floatingBuyNowBtn.disabled = false;
+        }
+      });
+    }
+    
+    // ===== DRAWER SIZE SELECTION (removed - no longer needed) =====
+    let selectedMobileQuantity = 1;
+    
+    function updateDrawerSizeAvailability(colorValue) {
+      // No longer needed - size selection is in the size drawer
+    }
+    
+    function updateFloatingAtcText(size) {
+      const floatingText = mobileLayout.querySelector('[data-floating-atc-text]');
+      
+      if (floatingText) {
+        floatingText.textContent = size ? 'Add to Bag' : 'Add to Bag';
+      }
+    }
+    
+    function updateMobileVariant() {
+      const activeColorOption = mobileLayout.querySelector('[data-color-drawer-value].active');
+      const selectedColor = activeColorOption ? activeColorOption.dataset.colorDrawerValue : null;
+      
+      let matchingVariant = null;
+      
+      variantsInventory.forEach(variant => {
+        const options = variant.options.map(o => o.toLowerCase());
+        const hasSize = selectedMobileSize ? options.includes(selectedMobileSize.toLowerCase()) : true;
+        const hasColor = selectedColor ? options.includes(selectedColor.toLowerCase()) : true;
+        
+        if (hasSize && hasColor) {
+          matchingVariant = variant;
+        }
+      });
+      
+      if (matchingVariant) {
+        const floatingHeaderPrice = mobileLayout.querySelector('[data-floating-header-price]');
+        const floatingComparePrice = mobileLayout.querySelector('[data-floating-compare-price]');
+        const floatingSaleBadge = mobileLayout.querySelector('[data-floating-sale-badge]');
+        
+        const formattedPrice = (matchingVariant.price / 100).toLocaleString('en-US', { style: 'currency', currency: '{{ shop.currency }}' });
+        
+        if (floatingHeaderPrice) floatingHeaderPrice.textContent = formattedPrice;
+        
+        if (matchingVariant.compare_at_price && matchingVariant.compare_at_price > matchingVariant.price) {
+          const formattedCompare = (matchingVariant.compare_at_price / 100).toLocaleString('en-US', { style: 'currency', currency: '{{ shop.currency }}' });
+          
+          if (floatingComparePrice) {
+            floatingComparePrice.textContent = formattedCompare;
+            floatingComparePrice.style.display = '';
+          }
+          
+          // Update sale badge percentage
+          if (floatingSaleBadge) {
+            const discountPercent = Math.round((matchingVariant.compare_at_price - matchingVariant.price) / matchingVariant.compare_at_price * 100);
+            const saleBadgeDisplay = '{{ sale_badge_block.settings.sale_badge_display | default: "text" }}';
+            if (saleBadgeDisplay === 'percentage') {
+              floatingSaleBadge.textContent = '-' + discountPercent + '%';
+            }
+            floatingSaleBadge.style.display = '';
+          }
+        } else {
+          if (floatingComparePrice) floatingComparePrice.style.display = 'none';
+          if (floatingSaleBadge) floatingSaleBadge.style.display = 'none';
+        }
+        
+        if (floatingAtcBtn) floatingAtcBtn.disabled = !matchingVariant.available;
+        
+        const variantInput = section.querySelector('input[name="id"]');
+        if (variantInput) variantInput.value = matchingVariant.id;
+      }
+    }
+    
+    // ===== ADD TO CART FROM MOBILE =====
+    
+    async function addToCartFromMobile() {
+      const hasSize = sizeDrawer !== null;
+      
+      if (hasSize && !selectedMobileSize) {
+        openSizeDrawer();
+        return;
+      }
+      
+      const variantInput = section.querySelector('input[name="id"]');
+      if (!variantInput) return;
+      
+      const variantId = variantInput.value;
+      const quantity = selectedMobileQuantity || 1;
+      
+      const cartQty = await getCartQuantityForVariant(variantId);
+      const inventoryQty = getVariantInventory(variantId);
+      
+      if (cartQty + quantity > inventoryQty) {
+        const remainingQty = inventoryQty - cartQty;
+        if (remainingQty <= 0) {
+          alert('This item is out of stock');
+        } else {
+          alert('Only ' + remainingQty + ' left in stock');
+        }
+        return;
+      }
+      
+      const floatingAtcTextEl = mobileLayout.querySelector('[data-floating-atc-text]');
+      const originalFloatingText = floatingAtcTextEl ? floatingAtcTextEl.textContent : 'Add to Bag';
+      
+      if (floatingAtcBtn) floatingAtcBtn.disabled = true;
+      if (floatingAtcTextEl) floatingAtcTextEl.textContent = 'Adding...';
+      
+      try {
+        const response = await fetch('/cart/add.js', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: variantId, quantity: quantity })
+        });
+        
+        if (response.ok) {
+          if (floatingAtcTextEl) floatingAtcTextEl.textContent = 'Added!';
+          
+          setTimeout(() => {
+            if (floatingAtcTextEl) floatingAtcTextEl.textContent = originalFloatingText;
+            if (floatingAtcBtn) floatingAtcBtn.disabled = false;
+          }, 1500);
+          
+          const cartCountEls = document.querySelectorAll('[data-cart-count]');
+          const cartResponse = await fetch('/cart.js');
+          const cartData = await cartResponse.json();
+          cartCountEls.forEach(el => el.textContent = cartData.item_count);
+          
+          // Show cart notification
+          const cartNotification = document.querySelector('[data-pf-cart-notification]');
+          if (cartNotification) {
+            cartNotification.classList.add('is-visible');
+            
+            // Auto-hide after 3 seconds
+            setTimeout(() => {
+              cartNotification.classList.remove('is-visible');
+            }, 3000);
+          }
+          
+        } else {
+          throw new Error('Failed to add to cart');
+        }
+        
+      } catch (error) {
+        console.error('Add to cart error:', error);
+        if (floatingAtcTextEl) floatingAtcTextEl.textContent = 'Error';
+        
+        setTimeout(() => {
+          if (floatingAtcTextEl) floatingAtcTextEl.textContent = originalFloatingText;
+          if (floatingAtcBtn) floatingAtcBtn.disabled = false;
+        }, 2000);
+      }
+    }
+    
+  }
+
+})();

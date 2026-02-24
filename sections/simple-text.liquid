@@ -1,0 +1,416 @@
+{% comment %}
+  Simple Text Section
+  A customizable text block for any page
+{% endcomment %}
+
+<style>
+  #SimpleText-{{ section.id }} {
+    padding-top: {{ section.settings.padding_top }}px;
+    padding-bottom: {{ section.settings.padding_bottom }}px;
+    padding-left: {{ section.settings.padding_left }}px;
+    padding-right: {{ section.settings.padding_right }}px;
+    background-color: {{ section.settings.bg_color }};
+  }
+
+  #SimpleText-{{ section.id }} .simple-text-container {
+    max-width: {{ section.settings.max_width }}px;
+    margin: 0 auto;
+  }
+
+  #SimpleText-{{ section.id }} .simple-text-title {
+    font-size: {{ section.settings.title_size }}px;
+    color: {{ section.settings.title_color }};
+    text-align: {{ section.settings.title_align }};
+    line-height: {{ section.settings.title_line_height }};
+    letter-spacing: {{ section.settings.title_letter_spacing }}em;
+    margin: 0 0 {{ section.settings.title_margin_bottom }}px 0;
+    {% if section.settings.title_uppercase %}
+      text-transform: uppercase;
+    {% endif %}
+  }
+
+  #SimpleText-{{ section.id }} .simple-text-body {
+    font-size: {{ section.settings.body_size }}px;
+    color: {{ section.settings.body_color }};
+    text-align: {{ section.settings.body_align }};
+    line-height: {{ section.settings.body_line_height }};
+    letter-spacing: {{ section.settings.body_letter_spacing }}em;
+  }
+
+  #SimpleText-{{ section.id }} .simple-text-body p {
+    margin: 0 0 {{ section.settings.paragraph_spacing }}px 0;
+  }
+
+  #SimpleText-{{ section.id }} .simple-text-body p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Font family inheritance based on tag */
+  #SimpleText-{{ section.id }} .simple-text-title.h1 { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+  #SimpleText-{{ section.id }} .simple-text-title.h2 { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+  #SimpleText-{{ section.id }} .simple-text-title.h3 { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+  #SimpleText-{{ section.id }} .simple-text-title.h4 { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+  #SimpleText-{{ section.id }} .simple-text-title.h5 { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+  #SimpleText-{{ section.id }} .simple-text-title.h6 { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+  #SimpleText-{{ section.id }} .simple-text-title.p { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+  #SimpleText-{{ section.id }} .simple-text-title.span { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+  #SimpleText-{{ section.id }} .simple-text-body.h1 { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+  #SimpleText-{{ section.id }} .simple-text-body.h2 { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+  #SimpleText-{{ section.id }} .simple-text-body.h3 { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+  #SimpleText-{{ section.id }} .simple-text-body.h4 { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+  #SimpleText-{{ section.id }} .simple-text-body.h5 { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+  #SimpleText-{{ section.id }} .simple-text-body.h6 { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+  #SimpleText-{{ section.id }} .simple-text-body.p { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+  #SimpleText-{{ section.id }} .simple-text-body.span { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+  /* Mobile styles */
+  @media screen and (max-width: 768px) {
+    #SimpleText-{{ section.id }} {
+      padding-top: {{ section.settings.mobile_padding_top }}px;
+      padding-bottom: {{ section.settings.mobile_padding_bottom }}px;
+      padding-left: {{ section.settings.mobile_padding_left }}px;
+      padding-right: {{ section.settings.mobile_padding_right }}px;
+    }
+
+    #SimpleText-{{ section.id }} .simple-text-title {
+      font-size: {{ section.settings.mobile_title_size }}px;
+    }
+
+    #SimpleText-{{ section.id }} .simple-text-body {
+      font-size: {{ section.settings.mobile_body_size }}px;
+    }
+  }
+</style>
+
+<section id="SimpleText-{{ section.id }}">
+  <div class="simple-text-container">
+    {% if section.settings.title != blank %}
+      {%- assign title_tag = section.settings.title_tag | default: 'h2' -%}
+      <{{ title_tag }} class="simple-text-title {{ title_tag }}">
+        {{ section.settings.title }}
+      </{{ title_tag }}>
+    {% endif %}
+
+    {% if section.settings.body != blank %}
+      {%- assign body_tag = section.settings.body_tag | default: 'p' -%}
+      <div class="simple-text-body {{ body_tag }}">
+        {{ section.settings.body }}
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Simple Text",
+  "tag": "section",
+  "class": "simple-text-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Title"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "About"
+    },
+    {
+      "type": "select",
+      "id": "title_tag",
+      "label": "Title HTML tag",
+      "default": "h2",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "label": "Title font size",
+      "min": 10,
+      "max": 100,
+      "step": 1,
+      "default": 32,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "mobile_title_size",
+      "label": "Title font size (mobile)",
+      "min": 10,
+      "max": 80,
+      "step": 1,
+      "default": 24,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title color",
+      "default": "#000000"
+    },
+    {
+      "type": "select",
+      "id": "title_align",
+      "label": "Title alignment",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "title_line_height",
+      "label": "Title line height",
+      "min": 0.8,
+      "max": 2.0,
+      "step": 0.1,
+      "default": 1.2
+    },
+    {
+      "type": "range",
+      "id": "title_letter_spacing",
+      "label": "Title letter spacing",
+      "min": -0.1,
+      "max": 0.5,
+      "step": 0.1,
+      "default": 0,
+      "unit": "em"
+    },
+    {
+      "type": "checkbox",
+      "id": "title_uppercase",
+      "label": "Uppercase title",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "title_margin_bottom",
+      "label": "Space below title",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 30,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Body Text"
+    },
+    {
+      "type": "richtext",
+      "id": "body",
+      "label": "Body text",
+      "default": "<p>Add your text content here. You can use multiple paragraphs and basic formatting.</p>"
+    },
+    {
+      "type": "select",
+      "id": "body_tag",
+      "label": "Body HTML tag",
+      "default": "p",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "body_size",
+      "label": "Body font size",
+      "min": 10,
+      "max": 50,
+      "step": 1,
+      "default": 16,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "mobile_body_size",
+      "label": "Body font size (mobile)",
+      "min": 10,
+      "max": 40,
+      "step": 1,
+      "default": 14,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "body_color",
+      "label": "Body text color",
+      "default": "#000000"
+    },
+    {
+      "type": "select",
+      "id": "body_align",
+      "label": "Body alignment",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "body_line_height",
+      "label": "Body line height",
+      "min": 1.0,
+      "max": 2.5,
+      "step": 0.1,
+      "default": 1.6
+    },
+    {
+      "type": "range",
+      "id": "body_letter_spacing",
+      "label": "Body letter spacing",
+      "min": -0.1,
+      "max": 0.5,
+      "step": 0.1,
+      "default": 0,
+      "unit": "em"
+    },
+    {
+      "type": "range",
+      "id": "paragraph_spacing",
+      "label": "Space between paragraphs",
+      "min": 0,
+      "max": 50,
+      "step": 5,
+      "default": 20,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "max_width",
+      "label": "Max content width",
+      "min": 400,
+      "max": 1400,
+      "step": 50,
+      "default": 1000,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Desktop Padding"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Padding top",
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "default": 50,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Padding bottom",
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "default": 50,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "padding_left",
+      "label": "Padding left",
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "default": 20,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "padding_right",
+      "label": "Padding right",
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "default": 20,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Mobile Padding"
+    },
+    {
+      "type": "range",
+      "id": "mobile_padding_top",
+      "label": "Padding top (mobile)",
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "default": 30,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "mobile_padding_bottom",
+      "label": "Padding bottom (mobile)",
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "default": 30,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "mobile_padding_left",
+      "label": "Padding left (mobile)",
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "default": 15,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "mobile_padding_right",
+      "label": "Padding right (mobile)",
+      "min": 0,
+      "max": 150,
+      "step": 5,
+      "default": 15,
+      "unit": "px"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Simple Text",
+      "category": "Text"
+    }
+  ]
+}
+{% endschema %}

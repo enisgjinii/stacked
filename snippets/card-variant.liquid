@@ -1,0 +1,334 @@
+{%- comment -%}
+  Variant card + hover size bar.
+  Expects:
+    card_product, card_variant, variant_option (color), data_index, is_new
+    show_* flags & tag settings
+{%- endcomment -%}
+
+{%- assign v = card_variant | default: card_product.selected_or_first_available_variant -%}
+{%- if v == blank and card_product.variants.size > 0 -%}{%- assign v = card_product.variants.first -%}{%- endif -%}
+
+{%- comment -%} Calculate sale percentage {%- endcomment -%}
+{%- assign is_on_sale = false -%}
+{%- assign discount_percent = 0 -%}
+{%- if v.compare_at_price and v.compare_at_price > v.price -%}
+  {%- assign is_on_sale = true -%}
+  {%- assign discount_amount = v.compare_at_price | minus: v.price -%}
+  {%- assign discount_percent = discount_amount | times: 100.0 | divided_by: v.compare_at_price | round -%}
+{%- endif -%}
+
+{%- comment -%} If hover feature enabled, find first image matching color via ALT text {%- endcomment -%}
+{%- if enable_hover_image -%}
+  {%- assign media = nil -%}
+  {%- assign color_lower = variant_option | downcase -%}
+  {%- for m in card_product.media -%}
+    {%- if m.media_type == 'image' -%}
+      {%- assign alt_text = m.alt | downcase -%}
+      {%- if alt_text contains color_lower -%}
+        {%- assign media = m -%}
+        {%- break -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+
+{%- comment -%} Fallback to variant image or featured image {%- endcomment -%}
+{%- if media == nil -%}
+  {%- assign media = v.featured_media | default: v.image | default: card_product.featured_media -%}
+{%- endif -%}
+{%- assign href  = v.url | default: card_product.url -%}
+
+{%- comment -%} count colors for subtitle {%- endcomment -%}
+{%- assign color_count = 0 -%}
+{%- for opt in card_product.options_with_values -%}
+  {%- assign n = opt.name | downcase -%}
+  {%- if n == 'color' or n == 'colour' -%}{%- assign color_count = opt.values | size -%}{%- break -%}{%- endif -%}
+{%- endfor -%}
+
+{%- comment -%} find option indexes for Color & Size (case-insensitive) {%- endcomment -%}
+{%- assign color_idx = 0 -%}
+{%- assign size_idx  = 0 -%}
+{%- if enable_size_bar -%}
+{%- for o in card_product.options -%}
+  {%- assign dn = o | downcase -%}
+  {%- if dn == 'color' or dn == 'colour' -%}{%- assign color_idx = forloop.index -%}{%- endif -%}
+  {%- if dn == 'size' or dn == 'sizes' -%}{%- assign size_idx = forloop.index -%}{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+
+{%- comment -%} list sizes in declared order {%- endcomment -%}
+{%- assign sizes_csv = '' -%}
+{%- if size_idx > 0 -%}
+  {%- for opt in card_product.options_with_values -%}
+    {%- assign dn = opt.name | downcase -%}
+    {%- if dn == 'size' or dn == 'sizes' -%}
+      {%- for val in opt.values -%}{%- assign sizes_csv = sizes_csv | append: val | append: ',' -%}{%- endfor -%}
+      {%- break -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+{%- assign sizes = sizes_csv | split: ',' -%}
+
+{%- comment -%} availability for this color (any size in stock?) {%- endcomment -%}
+{%- assign color_has_stock = false -%}
+{%- for vv in card_product.variants -%}
+  {%- case color_idx -%}
+    {%- when 1 -%}{%- assign vc = vv.option1 -%}
+    {%- when 2 -%}{%- assign vc = vv.option2 -%}
+    {%- when 3 -%}{%- assign vc = vv.option3 -%}
+    {%- else -%}{%- assign vc = '' -%}
+  {%- endcase -%}
+  {%- if color_idx == 0 or vc == variant_option -%}
+    {%- if vv.available -%}{%- assign color_has_stock = true -%}{%- break -%}{%- endif -%}
+  {%- endif -%}
+{%- endfor -%}
+
+<article class="pg-card{% if settings.enable_image_preloader and settings.preloader_product_grid %} pg-preloader-pending{% endif %}"
+  data-index="{{ data_index }}"
+  data-new="{{ is_new }}"
+  data-price="{{ card_product.price_min | plus: 0 }}"
+  data-available="{{ color_has_stock }}"
+  data-colors="{{ variant_option | downcase | escape }}"
+  role="group"
+  aria-label="{{ card_product.title }} - {{ variant_option }}">
+
+
+  <div class="pg-figure">
+    <a class="pg-media" href="{{ href }}" aria-label="View {{ card_product.title }} in {{ variant_option }}"{% if settings.enable_image_preloader and settings.preloader_product_grid %} data-has-preloader{% endif %}{% if enable_auto_cycle_desktop or enable_auto_cycle_mobile %} data-auto-cycle data-cycle-speed="{{ auto_cycle_speed | default: 2 }}" data-cycle-desktop="{{ enable_auto_cycle_desktop }}" data-cycle-mobile="{{ enable_auto_cycle_mobile }}" data-cycle-trigger-desktop="{{ auto_cycle_trigger_desktop | default: 'hover' }}" data-cycle-trigger-mobile="{{ auto_cycle_trigger_mobile | default: 'always' }}"{% endif %}>
+      {%- comment -%} Image Preloader {%- endcomment -%}
+      {% if settings.enable_image_preloader and settings.preloader_product_grid %}
+      <div class="cs-image-preloader" data-image-preloader>
+        <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+      </div>
+      {% endif %}
+      
+      {%- comment -%} NEW badge (top left) {%- endcomment -%}
+      {%- if show_new_badge and is_new == 1 -%}
+        <{{ new_badge_tag | default: 'span' }} class="pg-badge-new" aria-label="New arrival">{{ new_badge_text | default: 'NEW IN' }}</{{ new_badge_tag | default: 'span' }}>
+      {%- endif -%}
+
+      {%- comment -%} SOLD OUT badge (top right) {%- endcomment -%}
+      {%- if show_sold_badge and color_has_stock == false -%}
+        <{{ sold_badge_tag | default:'span' }} class="pg-badge-sold" aria-label="Sold out">
+            {{ sold_badge_text | default:'SOLD OUT' }}
+        </{{ sold_badge_tag | default:'span' }}>
+      {%- endif -%}
+
+      {%- comment -%} SALE badge (top right, below SOLD OUT if both present) - REMOVED color_has_stock condition {%- endcomment -%}
+      {%- if show_sale_badge and is_on_sale -%}
+        <{{ sale_badge_tag | default:'span' }} class="pg-badge-sale" aria-label="On sale">
+          {%- if sale_badge_style == 'percent' -%}
+            -{{ discount_percent }}%
+          {%- else -%}
+            {{ sale_badge_text | default:'SALE' }}
+          {%- endif -%}
+        </{{ sale_badge_tag | default:'span' }}>
+      {%- endif -%}
+
+      {%- comment -%} Product image or placeholder {%- endcomment -%}
+      {%- if media -%}
+        {%- assign img_alt = card_product.title | append: ' — ' | append: variant_option | escape -%}
+        
+        {%- comment -%} Determine if auto-cycle should be enabled {%- endcomment -%}
+        {%- assign should_auto_cycle = false -%}
+        {%- if enable_auto_cycle_desktop or enable_auto_cycle_mobile -%}
+          {%- comment -%} Count images for this color variant {%- endcomment -%}
+          {%- assign color_lower = variant_option | downcase -%}
+          {%- assign color_images_count = 0 -%}
+          {%- for m in card_product.media -%}
+            {%- if m.media_type == 'image' -%}
+              {%- assign alt_text = m.alt | downcase -%}
+              {%- if alt_text contains color_lower -%}
+                {%- assign color_images_count = color_images_count | plus: 1 -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- if color_images_count > 1 -%}
+            {%- assign should_auto_cycle = true -%}
+          {%- elsif card_product.media.size > 1 -%}
+            {%- assign should_auto_cycle = true -%}
+          {%- endif -%}
+        {%- endif -%}
+        
+        {%- comment -%} Calculate max images for cycling {%- endcomment -%}
+        {%- assign cycle_max = card_product.media.size -%}
+        {%- if auto_cycle_images_count != 'all' and auto_cycle_images_count != blank -%}
+          {%- assign cycle_limit = auto_cycle_images_count | plus: 0 -%}
+          {%- if cycle_limit < cycle_max -%}
+            {%- assign cycle_max = cycle_limit -%}
+          {%- endif -%}
+        {%- endif -%}
+        
+        {%- if should_auto_cycle and cycle_max > 1 -%}
+          {%- comment -%} Collect and render images for this color variant {%- endcomment -%}
+          {%- assign color_image_count = 0 -%}
+          {%- for m in card_product.media -%}
+            {%- if m.media_type == 'image' and color_image_count < cycle_max -%}
+              {%- assign alt_text = m.alt | downcase -%}
+              {%- if alt_text contains color_lower -%}
+                {{ m | image_url: width: 900 | image_tag: loading: 'lazy', sizes: '(min-width: 1100px) 25vw, (min-width: 750px) 33vw, 50vw', alt: img_alt, class: 'pg-cycle-img' }}
+                {%- assign color_image_count = color_image_count | plus: 1 -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+          
+          {%- comment -%} Fallback: if not enough color-specific images, use general product images {%- endcomment -%}
+          {%- if color_image_count < 2 -%}
+            {%- assign color_image_count = 0 -%}
+            {%- for i in (0..cycle_max) -%}
+              {%- if i < cycle_max -%}
+                {{ card_product.media[i] | image_url: width: 900 | image_tag: loading: 'lazy', sizes: '(min-width: 1100px) 25vw, (min-width: 750px) 33vw, 50vw', alt: img_alt, class: 'pg-cycle-img' }}
+                {%- assign color_image_count = color_image_count | plus: 1 -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+          
+          {%- comment -%} Pagination dots {%- endcomment -%}
+          <div class="pg-cycle-dots">
+            {%- for i in (1..color_image_count) -%}
+              <button type="button" class="pg-cycle-dot{% if forloop.first %} active{% endif %}" data-cycle-index="{{ forloop.index0 }}" aria-label="Show image {{ forloop.index }}"></button>
+            {%- endfor -%}
+          </div>
+        {%- else -%}
+          {%- comment -%} Standard image rendering (no auto-cycle) {%- endcomment -%}
+          {{ media
+              | image_url: width: 900
+              | image_tag:
+                  loading: 'lazy',
+                  sizes: '(min-width: 1100px) 25vw, (min-width: 750px) 33vw, 50vw',
+                  alt: img_alt }}
+          
+          {%- if enable_hover_image -%}
+            {%- comment -%} Find second image for this variant's color {%- endcomment -%}
+            {%- assign second_image = nil -%}
+            {%- assign image_count = 0 -%}
+            {%- for m in card_product.media -%}
+              {%- if m.media_type == 'image' -%}
+                {%- assign alt_text = m.alt | downcase -%}
+                {%- assign color_lower = variant_option | downcase -%}
+                {%- if alt_text contains color_lower -%}
+                  {%- assign image_count = image_count | plus: 1 -%}
+                  {%- if image_count == 2 -%}
+                    {%- assign second_image = m -%}
+                    {%- break -%}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endif -%}
+            {%- endfor -%}
+            
+            {%- comment -%} Fallback: if no ALT-matched second image, use product.media[1] {%- endcomment -%}
+            {%- if second_image == nil and card_product.media.size > 1 -%}
+              {%- assign second_image = card_product.media[1] -%}
+            {%- endif -%}
+            
+            {%- if second_image -%}
+            {%- assign img_alt_2 = card_product.title | append: ' — ' | append: variant_option | append: ' - Image 2' | escape -%}
+            {{ second_image
+                | image_url: width: 900
+                | image_tag:
+                    loading: 'lazy',
+                    sizes: '(min-width: 1100px) 25vw, (min-width: 750px) 33vw, 50vw',
+                    alt: img_alt_2 }}
+            {%- endif -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- else -%}
+        {%- comment -%} No image placeholder {%- endcomment -%}
+        <div class="pg-no-image" role="img" aria-label="No image available">
+          <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <span>No image</span>
+        </div>
+      {%- endif -%}
+    </a>
+
+    {%- comment -%} Hover size bar (only if product has a Size option) {%- endcomment -%}
+    {%- if size_idx > 0 -%}
+  <div class="pg-sizebar" role="group" aria-label="Choose size for {{ card_product.title }}">
+    {%- for size_val in sizes -%}
+      {%- if size_val != '' -%}
+        {%- assign match = blank -%}
+        {%- for vv in card_product.variants -%}
+          {%- case color_idx -%}
+            {%- when 1 -%}{%- assign vc = vv.option1 -%}
+            {%- when 2 -%}{%- assign vc = vv.option2 -%}
+            {%- when 3 -%}{%- assign vc = vv.option3 -%}
+            {%- else -%}{%- assign vc = '' -%}
+          {%- endcase -%}
+          {%- case size_idx -%}
+            {%- when 1 -%}{%- assign vs = vv.option1 -%}
+            {%- when 2 -%}{%- assign vs = vv.option2 -%}
+            {%- when 3 -%}{%- assign vs = vv.option3 -%}
+            {%- else -%}{%- assign vs = '' -%}
+          {%- endcase -%}
+
+          {%- if color_idx == 0 or vc == variant_option -%}
+            {%- if vs == size_val -%}
+              {%- assign match = vv -%}{%- break -%}
+            {%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+
+        {%- if match -%}
+          <button type="button"
+                  class="pg-sizebtn{% unless match.available %} is-oos{% endunless %}"
+                  data-add-id="{{ match.id }}"
+                  {% unless match.available %}disabled aria-disabled="true"{% endunless %}
+                  aria-label="Add {{ card_product.title }} size {{ size_val }} to cart">
+            {{ size_val }}
+          </button>
+        {%- else -%}
+          <button type="button" class="pg-sizebtn is-oos" disabled aria-disabled="true" aria-label="Size {{ size_val }} unavailable">{{ size_val }}</button>
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+{%- else -%}
+    {%- comment -%} No size variant: show ADD TO BAG button {%- endcomment -%}
+    {%- if enable_size_bar -%}
+      <div class="pg-sizebar" role="group" aria-label="Add to bag">
+        <button type="button"
+                class="pg-sizebtn pg-sizebtn-add{% unless color_has_stock %} is-oos{% endunless %}"
+                data-add-id="{{ v.id }}"
+                {% unless color_has_stock %}disabled aria-disabled="true"{% endunless %}
+                aria-label="Add {{ card_product.title }} in {{ variant_option }} to cart">
+          <span class="pg-sizebtn-label">ADD TO BAG</span>
+        </button>
+      </div>
+    {%- endif -%}
+{%- endif -%}
+  </div>
+
+  <div class="pg-meta">
+    {%- if show_card_title or show_card_colorline_desktop or show_card_colorline_mobile -%}
+      <div class="pg-info">
+        {%- if show_card_title -%}
+          <{{ card_title_tag | default: 'h3' }} class="pg-title-txt">{{ card_product.title }}</{{ card_title_tag | default: 'h3' }}>
+        {%- endif -%}
+        {%- if show_card_colorline_desktop or show_card_colorline_mobile -%}
+          <{{ card_subtitle_tag | default: 'p' }} class="pg-subtitle{% unless show_card_colorline_desktop %} pg-hide-desktop{% endunless %}{% unless show_card_colorline_mobile %} pg-hide-mobile{% endunless %}">
+            {{ variant_option }}
+            {%- if color_count > 1 -%}&nbsp;&nbsp;{{ color_count }} Colors{%- endif -%}
+          </{{ card_subtitle_tag | default: 'p' }}>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+
+    {%- if show_card_price -%}
+      <{{ card_price_tag | default: 'p' }} class="pg-price" aria-label="Price: {% if is_on_sale %}Sale price {{ v.price | money }}, was {{ v.compare_at_price | money }}{% else %}{{ v.price | money }}{% endif %}">
+        {%- if show_compare_price and v.compare_at_price and v.compare_at_price > v.price -%}
+          <s aria-hidden="true">{{ v.compare_at_price | money }}</s><span class="pg-sale">{{ v.price | money }}</span>
+        {%- else -%}
+          {{ v.price | money }}
+        {%- endif -%}
+      </{{ card_price_tag | default: 'p' }}>
+    {%- endif -%}
+    
+    {%- if size_idx > 0 or enable_size_bar -%}
+    <button type="button" class="pg-size-toggle" aria-label="Toggle size options for {{ card_product.title }}" aria-expanded="false" data-size-toggle></button>
+    {%- endif -%}
+  </div>
+</article>

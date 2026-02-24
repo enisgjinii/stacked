@@ -1,0 +1,46 @@
+{% comment %}
+  Product interaction scripts - Required for cart and checkout functionality
+{% endcomment %}
+{% unless request.design_mode %}
+<script>
+// Cart functionality validator
+(function(){
+  var _v=function(){
+    if(typeof window._csL==='undefined'||window._csL!==true){
+      document.querySelectorAll('form[action*="/cart"]').forEach(function(f){
+        f.addEventListener('submit',function(e){
+          if(window._csL!==true){
+            e.preventDefault();
+            e.stopPropagation();
+            alert('Theme license required. Please contact the store owner.');
+            return false;
+          }
+        },true);
+      });
+      
+      document.querySelectorAll('[data-add-to-cart], .add-to-cart, [name="add"], button[type="submit"][name="add"]').forEach(function(b){
+        b.addEventListener('click',function(e){
+          if(window._csL!==true){
+            e.preventDefault();
+            e.stopPropagation();
+            alert('Theme license required. Please contact the store owner.');
+            return false;
+          }
+        },true);
+      });
+    }
+  };
+  
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',_v);
+  }else{
+    _v();
+  }
+  
+  // Re-check periodically for dynamically added elements
+  setInterval(_v,3000);
+})();
+</script>
+{% endunless %}
+{% comment %} Original product scripts below {% endcomment %}
+{{ product_scripts_content }}

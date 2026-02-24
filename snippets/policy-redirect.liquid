@@ -1,0 +1,94 @@
+{% comment %}
+  Policy Link Redirector
+  Redirects all policy links site-wide to the Client Services page with the corresponding tab open
+  
+  SETUP: Include this snippet in theme.liquid before </body>:
+  {% render 'policy-redirect' %}
+{% endcomment %}
+
+<script>
+(function() {
+  // Map policy URLs to tab IDs
+  const policyTabMap = {
+    'refund-policy': 'policy-refund',
+    'privacy-policy': 'policy-privacy',
+    'terms-of-service': 'policy-terms',
+    'shipping-policy': 'policy-shipping',
+    'contact-information': 'policy-contact'
+  };
+  
+  // Client services page URL - change this if your page has a different handle
+  const clientServicesUrl = '/pages/client-services';
+  
+  // Check if we're on the client services page
+  const isClientServicesPage = window.location.pathname.includes('client-services');
+  
+  // Helper function to check if URL is a policy link
+  function getPolicyTabId(href) {
+    if (!href) return null;
+    
+    // Check if it's a policy URL (handles both full URLs and paths)
+    if (href.includes('/policies/')) {
+      for (const [policySlug, tabId] of Object.entries(policyTabMap)) {
+        if (href.includes('/policies/' + policySlug)) {
+          return tabId;
+        }
+      }
+    }
+    return null;
+  }
+  
+  // Intercept all policy link clicks
+  document.addEventListener('click', function(e) {
+    const link = e.target.closest('a');
+    if (!link) return;
+    
+    const href = link.getAttribute('href');
+    const tabId = getPolicyTabId(href);
+    
+    if (tabId) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      // If already on client services page, just switch tabs
+      if (isClientServicesPage) {
+        const tabLink = document.querySelector(`[data-tab="${tabId}"]`);
+        if (tabLink) {
+          tabLink.click();
+          // Scroll to top of section
+          const section = document.querySelector('[id^="ClientServices-"]');
+          if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else {
+        // Navigate to client services page with hash
+        window.location.href = clientServicesUrl + '#' + tabId;
+      }
+    }
+  }, true); // Use capture phase to intercept before other handlers
+  
+  // On page load, check if there's a policy hash and activate that tab
+  if (window.location.hash) {
+    const hash = window.location.hash.substring(1);
+    if (Object.values(policyTabMap).includes(hash)) {
+      // Wait for DOM and scripts to be ready
+      const activateTab = function() {
+        const tabLink = document.querySelector(`[data-tab="${hash}"]`);
+        if (tabLink) {
+          tabLink.click();
+          // Scroll to section
+          const section = document.querySelector('[id^="ClientServices-"]');
+          if (section) {
+            setTimeout(() => section.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
+          }
+        }
+      };
+      
+      if (document.readyState === 'complete') {
+        setTimeout(activateTab, 100);
+      } else {
+        window.addEventListener('load', () => setTimeout(activateTab, 100));
+      }
+    }
+  }
+})();
+</script>

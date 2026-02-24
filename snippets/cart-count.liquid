@@ -1,0 +1,133 @@
+{% comment %}
+  Cart Count Snippet
+  Displays cart item count with live updates via cart:change events
+  
+  Usage:
+  {% render 'cart-count',
+    show_badge: true,
+    badge_bg: '#000000',
+    badge_text: '#ffffff',
+    badge_size: 18,
+    text_tag: 'span'
+  %}
+{% endcomment %}
+
+{% liquid
+  assign show_badge = show_badge | default: true
+  assign badge_bg = badge_bg | default: '#000000'
+  assign badge_text = badge_text | default: '#ffffff'
+  assign badge_size = badge_size | default: 18
+  assign text_tag = text_tag | default: 'span'
+%}
+
+<span 
+  class="cart-count-badge{% if cart.item_count == 0 %} hidden{% endif %}" 
+  data-cart-count-badge
+  style="
+    --badge-bg: {{ badge_bg }};
+    --badge-text: {{ badge_text }};
+    --badge-size: {{ badge_size }}px;
+  "
+>
+  <{{ text_tag }} class="cart-count-number nav-text {{ text_tag }}" data-cart-count>{{ cart.item_count }}</{{ text_tag }}>
+</span>
+
+<style>
+  .cart-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--badge-size);
+    height: var(--badge-size);
+    padding: 0 5px;
+    background: var(--badge-bg);
+    border-radius: 50%;
+    line-height: 1;
+    margin-left: 6px;
+  }
+  
+  .cart-count-badge .cart-count-number {
+    font-size: calc(var(--badge-size) * 0.6) !important;
+    color: var(--badge-text) !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  
+  .cart-count-badge.hidden {
+    display: none;
+  }
+  
+  /* Pulse animation on update */
+  @keyframes cartCountPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+  
+  .cart-count-badge.pulse {
+    animation: cartCountPulse 0.3s ease-in-out;
+  }
+</style>
+
+<script>
+  (function() {
+    // Initialize cart count functionality
+    function initCartCount() {
+      let previousCount = {{ cart.item_count }};
+      
+      function updateAllCartCounts(cart) {
+        const count = cart.item_count;
+        
+        // Update all cart count elements (both badge and inline)
+        document.querySelectorAll('[data-cart-count]').forEach(el => {
+          el.textContent = count;
+        });
+        
+        // Update badge visibility and animate (works for both .cart-count-badge and .cart-count-inside)
+        document.querySelectorAll('[data-cart-count-badge]').forEach(badge => {
+          if (count > 0) {
+            badge.classList.remove('hidden');
+            if (count !== previousCount) {
+              badge.classList.add('pulse');
+              setTimeout(() => badge.classList.remove('pulse'), 300);
+            }
+          } else {
+            badge.classList.add('hidden');
+          }
+        });
+        
+        // Update inline count visibility (for text mode)
+        document.querySelectorAll('[data-cart-count-inline]').forEach(inline => {
+          if (count > 0) {
+            inline.classList.remove('hidden');
+          } else {
+            inline.classList.add('hidden');
+          }
+        });
+        
+        previousCount = count;
+      }
+      
+      // Listen for cart:change custom events
+      document.addEventListener('cart:change', function(event) {
+        if (event.detail) {
+          updateAllCartCounts(event.detail);
+        }
+      });
+      
+      // Fetch initial cart state to ensure accuracy
+      fetch('/cart.js')
+        .then(response => response.json())
+        .then(cart => updateAllCartCounts(cart))
+        .catch(error => console.error('Error fetching cart:', error));
+    }
+    
+    // Run on DOM ready
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initCartCount);
+    } else {
+      initCartCount();
+    }
+  })();
+</script>

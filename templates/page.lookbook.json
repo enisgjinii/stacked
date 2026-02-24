@@ -1,0 +1,115 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "lookbook": {
+      "type": "lookbook",
+      "blocks": {
+        "lookbook_item_1": {
+          "type": "lookbook_item",
+          "settings": {
+            "image": "",
+            "title": "Shop The Look",
+            "badge_text": "NEW",
+            "product_1": "",
+            "product_1_color": "",
+            "product_2": "",
+            "product_2_color": "",
+            "product_3": "",
+            "product_3_color": "",
+            "product_4": "",
+            "product_4_color": "",
+            "product_5": "",
+            "product_5_color": "",
+            "product_6": "",
+            "product_6_color": ""
+          }
+        },
+        "lookbook_item_2": {
+          "type": "lookbook_item",
+          "settings": {
+            "image": "",
+            "title": "Shop The Look",
+            "badge_text": "NEW",
+            "product_1": "",
+            "product_1_color": "",
+            "product_2": "",
+            "product_2_color": "",
+            "product_3": "",
+            "product_3_color": "",
+            "product_4": "",
+            "product_4_color": "",
+            "product_5": "",
+            "product_5_color": "",
+            "product_6": "",
+            "product_6_color": ""
+          }
+        },
+        "lookbook_item_3": {
+          "type": "lookbook_item",
+          "settings": {
+            "image": "",
+            "title": "Shop The Look",
+            "badge_text": "NEW",
+            "product_1": "",
+            "product_1_color": "",
+            "product_2": "",
+            "product_2_color": "",
+            "product_3": "",
+            "product_3_color": "",
+            "product_4": "",
+            "product_4_color": "",
+            "product_5": "",
+            "product_5_color": "",
+            "product_6": "",
+            "product_6_color": ""
+          }
+        }
+      },
+      "block_order": ["lookbook_item_1", "lookbook_item_2", "lookbook_item_3"],
+      "settings": {
+        "show_topbar": true,
+        "topbar_text": "Lookbook",
+        "topbar_text_tag": "h3",
+        "topbar_text_size": 16,
+        "topbar_text_align": "center",
+        "topbar_bg_color": "#ffffff",
+        "topbar_text_color": "#000000",
+        "topbar_padding_bottom": 10,
+        "padding_top": 56,
+        "padding_bottom": 28,
+        "padding_left": 0,
+        "padding_right": 0,
+        "grid_gap": 8,
+        "badge_text_tag": "h4",
+        "badge_text_size": 8,
+        "badge_text_color": "#000000",
+        "badge_bg_color": "#ffffff",
+        "badge_opacity": 75,
+        "drawer_bg_color": "#ffffff",
+        "drawer_text_color": "#000000",
+        "drawer_padding": 40,
+        "drawer_padding_mobile": 20,
+        "drawer_title_tag": "h3",
+        "drawer_title_size": 16,
+        "drawer_title_color": "#000000",
+        "product_card_bg": "#f5f5f5",
+        "product_card_border": "#e5e5e5",
+        "product_title_tag": "h3",
+        "product_title_size": 14,
+        "product_title_color": "#000000",
+        "product_price_tag": "h5",
+        "product_price_size": 12,
+        "product_price_color": "#666666"
+      }
+    }
+  },
+  "order": ["lookbook"]
+}

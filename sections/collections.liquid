@@ -1,0 +1,1200 @@
+{% comment %}
+Collections Showcase — Simple & Clean
+- Full browser width layout
+- Two layout options: Grid or Banner (stacked full-width)
+- Customizable grid: 3 or 4 columns on desktop, 1 or 2 on mobile
+- Collection cards with hover animations
+- Mobile-responsive design
+{% endcomment %}
+
+{% liquid
+  assign layout_type = section.settings.layout_type | default: 'grid'
+  assign desktop_cols = section.settings.desktop_columns | default: 4
+  assign mobile_cols = section.settings.mobile_columns | default: 2
+  assign title_tag = section.settings.card_title_tag | default: 'h3'
+  assign desc_tag = section.settings.card_desc_tag | default: 'p'
+  assign count_tag = section.settings.card_count_tag | default: 'span'
+  assign banner_title_tag = section.settings.banner_title_tag | default: 'h2'
+  assign banner_button_tag = section.settings.banner_button_tag | default: 'span'
+%}
+
+<section
+  id="CollectionsShowcase-{{ section.id }}"
+  class="cs-root"
+  data-section-id="{{ section.id }}"
+  data-layout="{{ layout_type }}"
+>
+  <style>
+    #CollectionsShowcase-{{ section.id }} {
+      --pad-t: {{ section.settings.pad_t }}px;
+      --pad-r: {{ section.settings.pad_r }}px;
+      --pad-b: {{ section.settings.pad_b }}px;
+      --pad-l: {{ section.settings.pad_l }}px;
+      --gap: {{ section.settings.card_gap }}px;
+      --desktop-cols: {{ desktop_cols }};
+      --mobile-cols: {{ mobile_cols }};
+      --card-bg: {{ section.settings.card_bg_color }};
+      --card-border: {{ section.settings.card_border_color }};
+      --card-radius: {{ section.settings.card_radius_px }}px;
+      --card-title-size: {{ section.settings.card_title_size_px }}px;
+      --card-title-color: {{ section.settings.card_title_color }};
+      --card-desc-size: {{ section.settings.card_desc_size_px }}px;
+      --card-desc-color: {{ section.settings.card_desc_color }};
+      --card-count-size: {{ section.settings.card_count_size_px }}px;
+      --card-count-color: {{ section.settings.card_count_color }};
+      --card-hover-bg: {{ section.settings.card_hover_bg }};
+      --card-hover-scale: {{ section.settings.card_hover_scale | divided_by: 100.0 }};
+      {% case section.settings.banner_size %}
+        {% when 'fullscreen' %}
+          --banner-height: 100vh;
+          --banner-height-mobile: 100vh;
+        {% when 'large' %}
+          --banner-height: 70vh;
+          --banner-height-mobile: 60vh;
+        {% when 'medium' %}
+          --banner-height: 50vh;
+          --banner-height-mobile: 45vh;
+        {% when 'small' %}
+          --banner-height: 35vh;
+          --banner-height-mobile: 35vh;
+        {% when 'compact' %}
+          --banner-height: 25vh;
+          --banner-height-mobile: 30vh;
+        {% else %}
+          --banner-height: {{ section.settings.banner_height }}vh;
+          --banner-height-mobile: {{ section.settings.banner_height_mobile }}vh;
+      {% endcase %}
+      --banner-gap: {{ section.settings.banner_gap }}px;
+      --banner-title-size: {{ section.settings.banner_title_size }}px;
+      --banner-title-size-mobile: {{ section.settings.banner_title_size_mobile }}px;
+      --banner-title-color: {{ section.settings.banner_title_color }};
+      --banner-button-size: {{ section.settings.banner_button_size }}px;
+      --banner-button-color: {{ section.settings.banner_button_color }};
+      --banner-button-bg: {{ section.settings.banner_button_bg }};
+      --banner-button-hover-color: {{ section.settings.banner_button_hover_color }};
+      --banner-button-hover-bg: {{ section.settings.banner_button_hover_bg }};
+      --banner-overlay-color: {{ section.settings.banner_overlay_color }};
+      --banner-overlay-opacity: {{ section.settings.banner_overlay_opacity | divided_by: 100.0 }};
+    }
+
+    .cs-root {
+      padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-l);
+      width: 100vw;
+      max-width: 100vw;
+      margin: 0;
+      position: relative;
+      left: 50%;
+      right: 50%;
+      margin-left: -50vw;
+      margin-right: -50vw;
+    }
+
+    /* ===== Grid Layout ===== */
+    .cs-grid {
+      display: grid;
+      gap: var(--gap);
+      grid-template-columns: repeat(var(--desktop-cols), 1fr);
+    }
+
+    .cs-card {
+      position: relative;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      text-decoration: none;
+      display: block;
+    }
+    .cs-card:hover {
+      transform: scale(var(--card-hover-scale));
+      box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+      background: var(--card-hover-bg);
+    }
+
+    .cs-card__image-wrapper {
+      position: relative;
+      width: 100%;
+      padding-bottom: 100%;
+      overflow: hidden;
+      {% if section.settings.image_bg_transparent %}
+      background: transparent;
+      {% else %}
+      background: {{ section.settings.image_bg_color | default: '#F3F4F6' }};
+      {% endif %}
+    }
+    .cs-card__image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .cs-card:hover .cs-card__image {
+      transform: scale(1.08);
+    }
+
+    /* Glow effect - uses drop-shadow to follow the actual image shape on transparent images */
+    {% if section.settings.image_glow_enable %}
+    {% assign glow_color_rgb = section.settings.image_glow_color | default: '#000000' | color_to_rgb | remove: 'rgb(' | remove: ')' %}
+    {% assign glow_opacity_decimal = section.settings.image_glow_opacity | default: 25 | times: 1.0 | divided_by: 100.0 %}
+    {% assign glow_blur = section.settings.image_glow_blur | default: 15 %}
+    .cs-card__image {
+      filter: drop-shadow(0 0 {{ glow_blur }}px rgba({{ glow_color_rgb }}, {{ glow_opacity_decimal }}));
+    }
+    /* Allow glow to extend beyond container */
+    .cs-card__image-wrapper {
+      overflow: visible;
+    }
+    .cs-card {
+      overflow: visible;
+    }
+    /* Add spacing to grid to accommodate glow */
+    .cs-grid {
+      gap: calc(var(--gap) + {{ glow_blur }}px);
+      padding: {{ glow_blur }}px;
+    }
+    {% endif %}
+    .cs-card__overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.5) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 1;
+    }
+    .cs-card:hover .cs-card__overlay {
+      opacity: 1;
+    }
+    .cs-card__content {
+      padding: 20px;
+      position: relative;
+    }
+    .cs-card__title {
+      font-size: var(--card-title-size);
+      color: var(--card-title-color);
+      margin: 0 0 8px 0;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+    .cs-card__description {
+      font-size: var(--card-desc-size);
+      color: var(--card-desc-color);
+      line-height: 1.5;
+      margin: 0 0 12px 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .cs-card__meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px solid #E5E7EB;
+    }
+    .cs-card__count {
+      font-size: var(--card-count-size);
+      color: var(--card-count-color);
+    }
+    .cs-card__arrow {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #F3F4F6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+    .cs-card:hover .cs-card__arrow {
+      background: var(--card-title-color);
+      transform: translateX(4px);
+    }
+    .cs-card__arrow svg {
+      width: 12px;
+      height: 12px;
+      transition: all 0.3s ease;
+    }
+    .cs-card:hover .cs-card__arrow svg {
+      stroke: white;
+    }
+
+    /* Font inheritance for grid cards */
+    .cs-card__title.h1 { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+    .cs-card__title.h2 { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+    .cs-card__title.h3 { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+    .cs-card__title.h4 { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+    .cs-card__title.h5 { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+    .cs-card__title.h6 { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+    .cs-card__title.p { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+    .cs-card__title.span { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+    /* ===== Banner Layout ===== */
+    .cs-banner-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--banner-gap);
+    }
+
+    .cs-banner {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: var(--banner-height);
+      {% case section.settings.banner_size %}
+        {% when 'fullscreen' %}
+          min-height: 500px;
+        {% when 'large' %}
+          min-height: 400px;
+        {% when 'medium' %}
+          min-height: 300px;
+        {% when 'small' %}
+          min-height: 200px;
+        {% when 'compact' %}
+          min-height: 150px;
+        {% else %}
+          min-height: 200px;
+      {% endcase %}
+      overflow: hidden;
+      text-decoration: none;
+      background-color: {{ section.settings.banner_bg_color | default: '#000000' }};
+    }
+
+    .cs-banner__image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: {{ section.settings.banner_image_fit | default: 'cover' }};
+      object-position: {{ section.settings.banner_image_position | default: 'center center' }};
+      transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .cs-banner:hover .cs-banner__image {
+      transform: scale(1.05);
+    }
+
+    .cs-banner__overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--banner-overlay-color);
+      opacity: var(--banner-overlay-opacity);
+      transition: opacity 0.4s ease;
+    }
+
+    .cs-banner:hover .cs-banner__overlay {
+      opacity: calc(var(--banner-overlay-opacity) + 0.1);
+    }
+
+    .cs-banner__content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px;
+      z-index: 2;
+    }
+
+    .cs-banner__title {
+      font-size: var(--banner-title-size);
+      color: var(--banner-title-color);
+      margin: 0 0 20px 0;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+      text-shadow: 0 2px 20px rgba(0,0,0,0.3);
+    }
+
+    .cs-banner__title.h1 { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+    .cs-banner__title.h2 { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+    .cs-banner__title.h3 { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+    .cs-banner__title.h4 { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+    .cs-banner__title.h5 { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+    .cs-banner__title.h6 { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+    .cs-banner__title.p { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+    .cs-banner__title.span { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+    .cs-banner__button {
+      display: inline-block;
+      font-size: var(--banner-button-size);
+      color: var(--banner-button-color);
+      background: var(--banner-button-bg);
+      padding: {{ section.settings.banner_button_padding_y }}px {{ section.settings.banner_button_padding_x }}px;
+      border-radius: {{ section.settings.banner_button_radius }}px;
+      text-decoration: none;
+      letter-spacing: 0.05em;
+      transition: all 0.3s ease;
+      border: {{ section.settings.banner_button_border_width }}px solid {{ section.settings.banner_button_border_color }};
+    }
+
+    .cs-banner__button.h1 { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+    .cs-banner__button.h2 { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+    .cs-banner__button.h3 { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+    .cs-banner__button.h4 { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+    .cs-banner__button.h5 { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+    .cs-banner__button.h6 { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+    .cs-banner__button.p { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+    .cs-banner__button.span { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+    .cs-banner:hover .cs-banner__button {
+      color: var(--banner-button-hover-color);
+      background: var(--banner-button-hover-bg);
+      border-color: {{ section.settings.banner_button_hover_border_color }};
+    }
+
+    /* ===== Empty State ===== */
+    .cs-empty {
+      text-align: center;
+      padding: 80px 20px;
+    }
+    .cs-empty__icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 24px;
+      opacity: 0.3;
+    }
+    .cs-empty__title {
+      font-size: 24px;
+      font-weight: 600;
+      margin: 0 0 12px 0;
+    }
+    /* Typography Integration for Empty Title */
+    h1.cs-empty__title { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+    h2.cs-empty__title { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+    h3.cs-empty__title { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+    h4.cs-empty__title { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+    h5.cs-empty__title { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+    h6.cs-empty__title { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+    p.cs-empty__title { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+    span.cs-empty__title { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+    .cs-empty__message {
+      font-size: 16px;
+      margin: 0;
+    }
+    /* Typography Integration for Empty Message */
+    h1.cs-empty__message { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+    h2.cs-empty__message { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+    h3.cs-empty__message { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+    h4.cs-empty__message { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+    h5.cs-empty__message { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+    h6.cs-empty__message { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+    p.cs-empty__message { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+    span.cs-empty__message { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+    /* ===== Mobile ===== */
+    @media (max-width: 768px) {
+      .cs-grid {
+        grid-template-columns: repeat(var(--mobile-cols), 1fr);
+        gap: calc(var(--gap) * 0.75);
+      }
+      .cs-card__content {
+        padding: 16px;
+      }
+      .cs-banner {
+        height: var(--banner-height-mobile);
+        {% case section.settings.banner_size %}
+          {% when 'fullscreen' %}
+            min-height: 400px;
+          {% when 'large' %}
+            min-height: 300px;
+          {% when 'medium' %}
+            min-height: 250px;
+          {% when 'small' %}
+            min-height: 180px;
+          {% when 'compact' %}
+            min-height: 120px;
+          {% else %}
+            min-height: 180px;
+        {% endcase %}
+      }
+      .cs-banner__title {
+        font-size: var(--banner-title-size-mobile);
+      }
+      .cs-banner__content {
+        padding: 20px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .cs-card__description {
+        display: none;
+      }
+    }
+  </style>
+
+  {% if collections.size > 0 %}
+    {% if layout_type == 'banner' %}
+      <div class="cs-banner-list">
+        {% for collection in collections %}
+          {% if collection.all_products_count > 0 %}
+            <a href="{{ collection.url }}" class="cs-banner"{% if settings.enable_image_preloader and settings.preloader_collections_list %} data-has-preloader{% endif %}>
+              {% if settings.enable_image_preloader and settings.preloader_collections_list %}
+              <div class="cs-image-preloader" data-image-preloader>
+                <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+              </div>
+              {% endif %}
+              {% if collection.featured_image %}
+                <img 
+                  src="{{ collection.featured_image | image_url: width: 1920 }}"
+                  alt="{{ collection.title }}"
+                  class="cs-banner__image"
+                  loading="lazy"
+                >
+              {% else %}
+                <div class="cs-banner__image" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"></div>
+              {% endif %}
+              
+              <div class="cs-banner__overlay"></div>
+              
+              <div class="cs-banner__content">
+                <{{ banner_title_tag }} class="cs-banner__title {{ banner_title_tag }}">{{ collection.title }}</{{ banner_title_tag }}>
+                <{{ banner_button_tag }} class="cs-banner__button {{ banner_button_tag }}">{{ section.settings.banner_button_text | default: 'Shop Now' }}</{{ banner_button_tag }}>
+              </div>
+            </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="cs-grid">
+        {% for collection in collections %}
+          {% if collection.all_products_count > 0 %}
+            <a href="{{ collection.url }}" class="cs-card">
+              <div class="cs-card__image-wrapper"{% if settings.enable_image_preloader and settings.preloader_collections_list %} data-has-preloader{% endif %}>
+                {% if settings.enable_image_preloader and settings.preloader_collections_list %}
+                <div class="cs-image-preloader" data-image-preloader>
+                  <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+                </div>
+                {% endif %}
+                {% if collection.featured_image %}
+                  <img 
+                    src="{{ collection.featured_image | image_url: width: 600 }}"
+                    alt="{{ collection.title }}"
+                    class="cs-card__image"
+                    loading="lazy"
+                  >
+                {% else %}
+                  <div class="cs-card__image" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"></div>
+                {% endif %}
+                <div class="cs-card__overlay"></div>
+              </div>
+
+              <div class="cs-card__content">
+                <{{ title_tag }} class="cs-card__title {{ title_tag }}">{{ collection.title }}</{{ title_tag }}>
+                
+                {% if section.settings.show_description and collection.description != blank %}
+                  <{{ desc_tag }} class="cs-card__description {{ desc_tag }}">{{ collection.description | strip_html | truncatewords: 15 }}</{{ desc_tag }}>
+                {% endif %}
+
+                <div class="cs-card__meta">
+                  <{{ count_tag }} class="cs-card__count {{ count_tag }}">{{ collection.all_products_count }} Products</{{ count_tag }}>
+                  <div class="cs-card__arrow">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M5 12h14M12 5l7 7-7 7"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </a>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="cs-empty">
+      <svg class="cs-empty__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>
+      </svg>
+      <{{ section.settings.empty_title_tag }} class="cs-empty__title">No Collections Available</{{ section.settings.empty_title_tag }}>
+      <{{ section.settings.empty_message_tag }} class="cs-empty__message">Check back soon for new collections!</{{ section.settings.empty_message_tag }}>
+    </div>
+  {% endif %}
+
+</section>
+
+{% if settings.enable_image_preloader and settings.preloader_collections_list %}
+<script>
+(function() {
+  const section = document.getElementById('CollectionsShowcase-{{ section.id }}');
+  if (!section) return;
+  
+  const images = section.querySelectorAll('img');
+  images.forEach((img) => {
+    const preloader = img.closest('[data-has-preloader]')?.querySelector('[data-image-preloader]');
+    if (!preloader) return;
+    
+    if (img.complete && img.naturalHeight !== 0) {
+      preloader.classList.add('loaded');
+    } else {
+      img.addEventListener('load', () => preloader.classList.add('loaded'));
+      img.addEventListener('error', () => preloader.classList.add('loaded'));
+    }
+  });
+})();
+</script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Collections",
+  "tag": "section",
+  "class": "collections-showcase-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "═══════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "📐 LAYOUT"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════"
+    },
+    {
+      "type": "select",
+      "id": "layout_type",
+      "label": "Layout Type",
+      "default": "grid",
+      "options": [
+        { "value": "grid", "label": "Grid" },
+        { "value": "banner", "label": "Banner (Stacked Full-Width)" }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "Grid Settings"
+    },
+    {
+      "type": "select",
+      "id": "desktop_columns",
+      "label": "Desktop columns",
+      "default": "4",
+      "options": [
+        { "value": "2", "label": "2 columns" },
+        { "value": "3", "label": "3 columns" },
+        { "value": "4", "label": "4 columns" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "mobile_columns",
+      "label": "Mobile columns",
+      "default": "2",
+      "options": [
+        { "value": "1", "label": "1 column" },
+        { "value": "2", "label": "2 columns" }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "🖼️ BANNER LAYOUT"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════"
+    },
+    {
+      "type": "select",
+      "id": "banner_size",
+      "label": "Banner Size",
+      "default": "large",
+      "options": [
+        { "value": "fullscreen", "label": "Full Screen (100vh)" },
+        { "value": "large", "label": "Large (70vh)" },
+        { "value": "medium", "label": "Medium (50vh)" },
+        { "value": "small", "label": "Small (35vh)" },
+        { "value": "compact", "label": "Compact (25vh)" },
+        { "value": "custom", "label": "Custom" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "banner_height",
+      "label": "Custom Height (Desktop)",
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "unit": "vh",
+      "default": 70,
+      "info": "Only applies when Banner Size is set to Custom"
+    },
+    {
+      "type": "range",
+      "id": "banner_height_mobile",
+      "label": "Custom Height (Mobile)",
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "unit": "vh",
+      "default": 50,
+      "info": "Only applies when Banner Size is set to Custom"
+    },
+    {
+      "type": "range",
+      "id": "banner_gap",
+      "label": "Gap Between Banners",
+      "min": 0,
+      "max": 50,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "Banner Image"
+    },
+    {
+      "type": "paragraph",
+      "content": "Recommended image size: 1920 x 1080px (16:9) or 1920 x 800px for shorter banners. Use high-quality JPG or WebP images for best results."
+    },
+    {
+      "type": "select",
+      "id": "banner_image_fit",
+      "label": "Image Fit",
+      "default": "cover",
+      "options": [
+        { "value": "cover", "label": "Cover (Crop to Fill)" },
+        { "value": "contain", "label": "Contain (Show Full Image)" },
+        { "value": "fill", "label": "Fill (Stretch to Fit)" }
+      ],
+      "info": "Cover crops the image, Contain shows the full image with background visible"
+    },
+    {
+      "type": "select",
+      "id": "banner_image_position",
+      "label": "Image Position",
+      "default": "center center",
+      "options": [
+        { "value": "top left", "label": "Top Left" },
+        { "value": "top center", "label": "Top Center" },
+        { "value": "top right", "label": "Top Right" },
+        { "value": "center left", "label": "Center Left" },
+        { "value": "center center", "label": "Center" },
+        { "value": "center right", "label": "Center Right" },
+        { "value": "bottom left", "label": "Bottom Left" },
+        { "value": "bottom center", "label": "Bottom Center" },
+        { "value": "bottom right", "label": "Bottom Right" }
+      ]
+    },
+    {
+      "type": "color",
+      "id": "banner_bg_color",
+      "label": "Background Color",
+      "default": "#000000",
+      "info": "Visible when using Contain mode"
+    },
+    {
+      "type": "header",
+      "content": "Banner Overlay"
+    },
+    {
+      "type": "color",
+      "id": "banner_overlay_color",
+      "label": "Overlay Color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "banner_overlay_opacity",
+      "label": "Overlay Opacity",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "unit": "%",
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "Banner Title"
+    },
+    {
+      "type": "select",
+      "id": "banner_title_tag",
+      "label": "Title HTML Tag",
+      "default": "h2",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "banner_title_size",
+      "label": "Title Size (Desktop)",
+      "min": 24,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "default": 42
+    },
+    {
+      "type": "range",
+      "id": "banner_title_size_mobile",
+      "label": "Title Size (Mobile)",
+      "min": 18,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 28
+    },
+    {
+      "type": "color",
+      "id": "banner_title_color",
+      "label": "Title Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Banner Button"
+    },
+    {
+      "type": "text",
+      "id": "banner_button_text",
+      "label": "Button Text",
+      "default": "Shop Now"
+    },
+    {
+      "type": "select",
+      "id": "banner_button_tag",
+      "label": "Button HTML Tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "banner_button_size",
+      "label": "Button Font Size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "banner_button_color",
+      "label": "Button Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "banner_button_bg",
+      "label": "Button Background",
+      "default": "rgba(0,0,0,0)"
+    },
+    {
+      "type": "color",
+      "id": "banner_button_hover_color",
+      "label": "Button Hover Text Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "banner_button_hover_bg",
+      "label": "Button Hover Background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "banner_button_padding_x",
+      "label": "Button Padding X",
+      "min": 10,
+      "max": 50,
+      "step": 2,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "banner_button_padding_y",
+      "label": "Button Padding Y",
+      "min": 5,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "banner_button_radius",
+      "label": "Button Border Radius",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "banner_button_border_width",
+      "label": "Button Border Width",
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "color",
+      "id": "banner_button_border_color",
+      "label": "Button Border Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "banner_button_hover_border_color",
+      "label": "Button Hover Border Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "🎴 GRID CARDS"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_description",
+      "label": "Show collection descriptions",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "card_bg_color",
+      "label": "Card background color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "card_border_color",
+      "label": "Card border color",
+      "default": "#E5E7EB"
+    },
+    {
+      "type": "range",
+      "id": "card_radius_px",
+      "label": "Card corner radius",
+      "min": 0,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "card_hover_scale",
+      "label": "Hover scale",
+      "min": 100,
+      "max": 110,
+      "step": 1,
+      "unit": "%",
+      "default": 102
+    },
+    {
+      "type": "color",
+      "id": "card_hover_bg",
+      "label": "Hover background color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "header",
+      "content": "Card Title"
+    },
+    {
+      "type": "select",
+      "id": "card_title_tag",
+      "label": "Title HTML tag",
+      "default": "h3",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "card_title_size_px",
+      "label": "Title font size",
+      "min": 14,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "color",
+      "id": "card_title_color",
+      "label": "Title color",
+      "default": "#111111"
+    },
+    {
+      "type": "header",
+      "content": "Card Description"
+    },
+    {
+      "type": "select",
+      "id": "card_desc_tag",
+      "label": "Description HTML tag",
+      "default": "p",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "card_desc_size_px",
+      "label": "Description font size",
+      "min": 12,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "card_desc_color",
+      "label": "Description color",
+      "default": "#6B7280"
+    },
+    {
+      "type": "header",
+      "content": "Card Product Count"
+    },
+    {
+      "type": "select",
+      "id": "card_count_tag",
+      "label": "Count HTML tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "card_count_size_px",
+      "label": "Count font size",
+      "min": 10,
+      "max": 16,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "card_count_color",
+      "label": "Count color",
+      "default": "#9B9B9B"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "📏 SPACING"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════"
+    },
+    {
+      "type": "range",
+      "id": "pad_t",
+      "label": "Padding top",
+      "min": 0,
+      "max": 300,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "pad_r",
+      "label": "Padding right",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "pad_b",
+      "label": "Padding bottom",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "pad_l",
+      "label": "Padding left",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "card_gap",
+      "label": "Gap between cards",
+      "min": 8,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "header",
+      "content": "Image Display"
+    },
+    {
+      "type": "checkbox",
+      "id": "image_bg_transparent",
+      "label": "Transparent image background",
+      "default": false,
+      "info": "Remove the background behind collection images"
+    },
+    {
+      "type": "color",
+      "id": "image_bg_color",
+      "label": "Image background color",
+      "default": "#F3F4F6",
+      "info": "Only visible when transparent is off"
+    },
+    {
+      "type": "checkbox",
+      "id": "image_glow_enable",
+      "label": "Enable glow effect",
+      "default": false,
+      "info": "Adds a glow around the image (works best with transparent PNG images)"
+    },
+    {
+      "type": "color",
+      "id": "image_glow_color",
+      "label": "Glow color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "image_glow_blur",
+      "label": "Glow size",
+      "min": 2,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "default": 15
+    },
+    {
+      "type": "range",
+      "id": "image_glow_opacity",
+      "label": "Glow opacity",
+      "min": 5,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 25
+    },
+    {
+      "type": "header",
+      "content": "Empty State"
+    },
+    {
+      "type": "select",
+      "id": "empty_title_tag",
+      "label": "Empty Title HTML Tag",
+      "default": "h3",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "empty_message_tag",
+      "label": "Empty Message HTML Tag",
+      "default": "p",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    }
+  ],
+  "enabled_on": {
+    "templates": ["list-collections"]
+  },
+  "presets": [
+    {
+      "name": "Collections",
+      "category": "Collections"
+    }
+  ]
+}
+{% endschema %}

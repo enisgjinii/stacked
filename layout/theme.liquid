@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="{{ request.locale.iso_code }}">
+  <head>
+    {% # Resource Hints - Preconnect to critical third-party domains %}
+    <link rel="preconnect" href="https://cdn.shopify.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
+    <link rel="preconnect" href="https://monorail-edge.shopifysvc.com">
+    
+    {% # DNS Prefetch fallback for older browsers %}
+    <link rel="dns-prefetch" href="https://cdn.shopify.com">
+    <link rel="dns-prefetch" href="https://fonts.shopifycdn.com">
+    <link rel="dns-prefetch" href="https://monorail-edge.shopifysvc.com">
+
+    {% # Inlined CSS Variables %}
+    {% render 'css-variables' %}
+
+    {% # Load and preload the critical CSS %}
+    {{ 'critical.css' | asset_url | stylesheet_tag: preload: true }}
+
+    {% # Social, title, etc. %}
+    {% render 'meta-tags' %}
+    {% render 'social-meta-tags' %}
+
+    {% # Favicon %}
+    {% if settings.favicon %}
+      <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 32 }}">
+      <link rel="shortcut icon" type="image/png" href="{{ settings.favicon | image_url: width: 32 }}">
+      <link rel="apple-touch-icon" href="{{ settings.favicon | image_url: width: 180 }}">
+    {% endif %}
+    {{ content_for_header }}
+    
+    {% comment %} Theme Core - Required for proper functionality {% endcomment %}
+    {% render 'theme-core' %}
+  </head>
+  
+<script>
+(function () {
+  const COUNT_SELECTOR = '[data-cart-count]';
+  const BADGE_SELECTOR = '[data-cart-count-badge]';
+
+  function setCartCount(count) {
+    // Update the number
+    document.querySelectorAll(COUNT_SELECTOR).forEach(el => {
+      el.textContent = String(count);
+    });
+
+    // Optional: hide badge when 0
+    document.querySelectorAll(BADGE_SELECTOR).forEach(badge => {
+      badge.style.display = count > 0 ? '' : 'none';
+      badge.classList.add('cart-count-pulse');
+      setTimeout(() => badge.classList.remove('cart-count-pulse'), 350);
+    });
+  }
+
+  async function refreshCartCount() {
+    const res = await fetch('/cart.js', { headers: { 'Accept': 'application/json' } });
+    const cart = await res.json();
+    setCartCount(cart.item_count);
+    return cart;
+  }
+
+  function showToast(text = 'Added to cart ✓') {
+    let toast = document.getElementById('cart-added-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'cart-added-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = text;
+    toast.classList.remove('show');
+    void toast.offsetHeight; // reflow
+    toast.classList.add('show');
+    clearTimeout(window.__cartToastTimer);
+    window.__cartToastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+  }
+
+  function isAddToCartUrl(url) {
+    if (!url) return false;
+    return url.includes('/cart/add');
+  }
+
+  // Hook fetch (themes/apps often use fetch)
+  const _fetch = window.fetch;
+  window.fetch = async function(...args) {
+    const res = await _fetch.apply(this, args);
+    try {
+      const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url);
+      if (isAddToCartUrl(url) && res && res.ok) {
+        setTimeout(async () => {
+          try {
+            await refreshCartCount();
+            showToast();
+          } catch (e) {}
+        }, 50);
+      }
+    } catch (e) {}
+    return res;
+  };
+
+  // Hook XHR (some still use XMLHttpRequest)
+  const _open = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function(method, url, ...rest) {
+    this.__isAddToCart = isAddToCartUrl(url);
+    return _open.call(this, method, url, ...rest);
+  };
+  const _send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function(...args) {
+    this.addEventListener('load', () => {
+      if (this.__isAddToCart && this.status >= 200 && this.status < 300) {
+        setTimeout(async () => {
+          try {
+            await refreshCartCount();
+            showToast();
+          } catch (e) {}
+        }, 50);
+      }
+    });
+    return _send.apply(this, args);
+  };
+
+  // On page load, ensure badge is correct (optional but nice)
+  document.addEventListener('DOMContentLoaded', () => {
+    refreshCartCount().catch(() => {});
+  });
+})();
+</script>
+
+  <body class="template-{{ template.name }}{% if template.suffix %} template-{{ template.name }}-{{ template.suffix }}{% endif %}{% if request.design_mode %} shopify-design-mode{% endif %}">
+    
+    {%- comment -%} Skip to content link for accessibility {%- endcomment -%}
+    <a href="#MainContent" class="skip-to-content-link">Skip to content</a>
+    <style>
+      .skip-to-content-link {
+        position: absolute;
+        top: -100px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 99999;
+        background: #000;
+        color: #fff;
+        padding: 12px 24px;
+        text-decoration: none;
+        font-size: 14px;
+        transition: top 0.2s ease;
+      }
+      .skip-to-content-link:focus {
+        top: 10px;
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+    </style>
+    
+    {%- comment -%} ===== GLOBAL IMAGE PRELOADER ===== {%- endcomment -%}
+    {% if settings.enable_image_preloader %}
+      {% render 'image-preloader', render_css: true %}
+      {% render 'image-preloader', render_js: true %}
+    {% endif %}
+    {%- comment -%} ===== END GLOBAL IMAGE PRELOADER ===== {%- endcomment -%}
+    
+    {%- comment -%} ===== GLOBAL BACKGROUND ===== {%- endcomment -%}
+    {% if settings.global_bg_enable %}
+    <style>
+      .global-background {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        pointer-events: none;
+        opacity: {{ settings.global_bg_opacity | default: 100 | times: 1.0 | divided_by: 100.0 }};
+      }
+      .global-background__media {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: {{ settings.global_bg_size | default: 'cover' }};
+        object-position: {{ settings.global_bg_position | default: 'center center' }};
+        {% if settings.global_bg_fixed %}
+        position: fixed;
+        {% endif %}
+      }
+      .global-background__image {
+        background-size: {{ settings.global_bg_size | default: 'cover' }};
+        background-position: {{ settings.global_bg_position | default: 'center center' }};
+        background-repeat: no-repeat;
+        {% if settings.global_bg_fixed %}
+        background-attachment: fixed;
+        {% endif %}
+      }
+      .global-background__overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: {{ settings.global_bg_overlay_color | default: '#000000' }};
+        opacity: {{ settings.global_bg_overlay_opacity | default: 30 | times: 1.0 | divided_by: 100.0 }};
+        {% if settings.global_bg_fixed %}
+        position: fixed;
+        {% endif %}
+      }
+    </style>
+    
+    <div class="global-background" aria-hidden="true">
+      {% if settings.global_bg_type == 'image' and settings.global_bg_image != blank %}
+        {%- comment -%} Image or GIF background {%- endcomment -%}
+        <div class="global-background__media global-background__image" style="background-image: url('{{ settings.global_bg_image | image_url: width: 2560 }}');"></div>
+      {% elsif settings.global_bg_type == 'video' and settings.global_bg_video != blank %}
+        {%- comment -%} Video background using Shopify video picker {%- endcomment -%}
+        {{ settings.global_bg_video | video_tag: autoplay: true, loop: true, muted: true, playsinline: true, class: 'global-background__media' }}
+      {% endif %}
+      
+      {%- comment -%} Optional overlay {%- endcomment -%}
+      {% if settings.global_bg_overlay_enable %}
+        <div class="global-background__overlay"></div>
+      {% endif %}
+    </div>
+    {% endif %}
+    {%- comment -%} ===== END GLOBAL BACKGROUND ===== {%- endcomment -%}
+
+    {% section 'landing-page' %}
+    {% section 'preloader' %}
+    {% sections 'header-group' %}
+
+    <main id="MainContent" role="main" tabindex="-1">
+      {{ content_for_layout }}
+    </main>
+
+    {% unless template == 'cart' or template == 'password' %}
+      {% sections 'footer-group' %}
+    {% endunless %}
+    {% section 'newsletter-popup' %}
+    {% section 'music-player' %}
+    {% render 'cart-protection' %}
+    {% render 'policy-redirect' %}
+  </body>
+</html>

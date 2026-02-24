@@ -1,0 +1,1189 @@
+{% comment %}
+  Preloader Section
+  - Shows on page load
+  - Auto-hides when page is ready
+  - Supports spinners, 2D logos, and 3D models
+{% endcomment %}
+
+<!-- Load model-viewer library for 3D models -->
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.3.0/model-viewer.min.js"></script>
+
+{% if section.settings.enable_preloader %}
+<div id="preloader-{{ section.id }}" class="preloader" data-preloader data-exit-animation="{{ section.settings.exit_animation }}">
+  <style>
+    #preloader-{{ section.id }} {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: {{ section.settings.bg_color | default: '#ffffff' }};
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: all;
+      cursor: default;
+      transition: opacity {{ section.settings.fade_duration | default: 0.5 }}s ease,
+                  visibility {{ section.settings.fade_duration | default: 0.5 }}s ease,
+                  transform {{ section.settings.fade_duration | default: 0.5 }}s ease,
+                  filter {{ section.settings.fade_duration | default: 0.5 }}s ease,
+                  clip-path {{ section.settings.fade_duration | default: 0.5 }}s ease;
+    }
+
+    /* Block scrolling when preloader is active */
+    body:has(#preloader-{{ section.id }}:not(.loaded)) {
+      overflow: hidden !important;
+      position: fixed !important;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /* Exit Animation: Fade Out (default) */
+    #preloader-{{ section.id }}[data-exit-animation="fade"].loaded {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Exit Animation: Slide Up */
+    #preloader-{{ section.id }}[data-exit-animation="slide-up"].loaded {
+      transform: translateY(-100%);
+      opacity: 1;
+      pointer-events: none;
+    }
+
+    /* Exit Animation: Slide Down */
+    #preloader-{{ section.id }}[data-exit-animation="slide-down"].loaded {
+      transform: translateY(100%);
+      opacity: 1;
+      pointer-events: none;
+    }
+
+    /* Exit Animation: Slide Left */
+    #preloader-{{ section.id }}[data-exit-animation="slide-left"].loaded {
+      transform: translateX(-100%);
+      opacity: 1;
+      pointer-events: none;
+    }
+
+    /* Exit Animation: Slide Right */
+    #preloader-{{ section.id }}[data-exit-animation="slide-right"].loaded {
+      transform: translateX(100%);
+      opacity: 1;
+      pointer-events: none;
+    }
+
+    /* Exit Animation: Zoom Out */
+    #preloader-{{ section.id }}[data-exit-animation="zoom-out"].loaded {
+      transform: scale(1.5);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Exit Animation: Zoom In */
+    #preloader-{{ section.id }}[data-exit-animation="zoom-in"].loaded {
+      transform: scale(0);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Exit Animation: Circle Wipe */
+    #preloader-{{ section.id }}[data-exit-animation="circle-wipe"] {
+      clip-path: circle(150% at 50% 50%);
+    }
+    #preloader-{{ section.id }}[data-exit-animation="circle-wipe"].loaded {
+      clip-path: circle(0% at 50% 50%);
+      pointer-events: none;
+    }
+
+    /* Exit Animation: Blur Out */
+    #preloader-{{ section.id }}[data-exit-animation="blur"].loaded {
+      opacity: 0;
+      filter: blur(20px);
+      pointer-events: none;
+    }
+
+    /* Exit Animation: Split Horizontal - requires two halves */
+    #preloader-{{ section.id }}[data-exit-animation="split-horizontal"],
+    #preloader-{{ section.id }}[data-exit-animation="split-vertical"] {
+      background: transparent;
+    }
+
+    #preloader-{{ section.id }} .preloader-split-top,
+    #preloader-{{ section.id }} .preloader-split-bottom,
+    #preloader-{{ section.id }} .preloader-split-left,
+    #preloader-{{ section.id }} .preloader-split-right {
+      position: absolute;
+      background: {{ section.settings.bg_color | default: '#ffffff' }};
+      transition: transform {{ section.settings.fade_duration | default: 0.5 }}s ease;
+    }
+
+    /* Split Horizontal halves */
+    #preloader-{{ section.id }} .preloader-split-top {
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 50%;
+    }
+    #preloader-{{ section.id }} .preloader-split-bottom {
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 50%;
+    }
+    #preloader-{{ section.id }}[data-exit-animation="split-horizontal"].loaded .preloader-split-top {
+      transform: translateY(-100%);
+    }
+    #preloader-{{ section.id }}[data-exit-animation="split-horizontal"].loaded .preloader-split-bottom {
+      transform: translateY(100%);
+    }
+
+    /* Split Vertical halves */
+    #preloader-{{ section.id }} .preloader-split-left {
+      top: 0;
+      left: 0;
+      width: 50%;
+      height: 100%;
+    }
+    #preloader-{{ section.id }} .preloader-split-right {
+      top: 0;
+      right: 0;
+      width: 50%;
+      height: 100%;
+    }
+    #preloader-{{ section.id }}[data-exit-animation="split-vertical"].loaded .preloader-split-left {
+      transform: translateX(-100%);
+    }
+    #preloader-{{ section.id }}[data-exit-animation="split-vertical"].loaded .preloader-split-right {
+      transform: translateX(100%);
+    }
+
+    /* Content wrapper for split animations - keeps spinner centered */
+    #preloader-{{ section.id }} .preloader-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity {{ section.settings.fade_duration | default: 0.5 }}s ease;
+    }
+
+    #preloader-{{ section.id }}[data-exit-animation="split-horizontal"].loaded .preloader-content,
+    #preloader-{{ section.id }}[data-exit-animation="split-vertical"].loaded .preloader-content {
+      opacity: 0;
+    }
+
+    /* Logo Spinner */
+    #preloader-{{ section.id }} .preloader-logo-spinner {
+      width: {{ section.settings.logo_size | default: 120 }}px;
+      height: {{ section.settings.logo_size | default: 120 }}px;
+      position: relative;
+    }
+
+    #preloader-{{ section.id }} .preloader-logo-image {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      {% if section.settings.logo_spin_style == 'none' %}
+        /* Static logo - no animation */
+      {% elsif section.settings.logo_spin_style == 'slow-to-fast' %}
+        /* JavaScript handles this animation */
+      {% elsif section.settings.logo_spin_style == 'constant' %}
+        animation: preloader-spin {{ section.settings.constant_speed | default: 2 }}s linear infinite !important;
+      {% elsif section.settings.logo_spin_style == 'pulse-spin' %}
+        animation: preloader-pulse-spin {{ section.settings.pulse_speed | default: 2 }}s ease-in-out infinite !important;
+      {% elsif section.settings.logo_spin_style == 'pulse' %}
+        animation: preloader-logo-pulse {{ section.settings.pulse_speed | default: 2 }}s ease-in-out infinite !important;
+      {% endif %}
+    }
+
+    @keyframes preloader-logo-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.95); }
+    }
+
+    /* 3D Model Viewer */
+    #preloader-{{ section.id }} .preloader-3d-model {
+      width: {{ section.settings.model_size | default: 200 }}px;
+      height: {{ section.settings.model_size | default: 200 }}px;
+    }
+
+    #preloader-{{ section.id }} model-viewer {
+      width: 100%;
+      height: 100%;
+      --poster-color: transparent;
+      --progress-bar-height: 0px !important;
+      --progress-bar-color: transparent !important;
+    }
+
+    /* Hide all model-viewer UI elements */
+    #preloader-{{ section.id }} model-viewer::part(default-progress-bar),
+    #preloader-{{ section.id }} model-viewer::part(default-ar-button),
+    #preloader-{{ section.id }} .ar-button {
+      display: none !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+    }
+
+    /* Text Only Preloader */
+    #preloader-{{ section.id }} .preloader-text {
+      font-size: {{ section.settings.text_font_size | default: 24 }}px;
+      color: {{ section.settings.text_color | default: '#000000' }};
+      font-family: var(--font-{{ section.settings.text_tag | default: 'p' }}--family);
+      font-weight: var(--font-{{ section.settings.text_tag | default: 'p' }}--weight);
+      font-style: var(--font-{{ section.settings.text_tag | default: 'p' }}--style);
+      {% if section.settings.text_uppercase %}
+        text-transform: uppercase;
+      {% else %}
+        text-transform: none;
+      {% endif %}
+      letter-spacing: {{ section.settings.text_letter_spacing | default: 0 }}px;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+      {% if section.settings.text_animate %}
+        animation: preloader-text-pulse 1.5s ease-in-out infinite;
+      {% endif %}
+    }
+
+    @keyframes preloader-text-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* Spinner Container */
+    #preloader-{{ section.id }} .preloader-spinner {
+      width: {{ section.settings.spinner_size | default: 50 }}px;
+      height: {{ section.settings.spinner_size | default: 50 }}px;
+      position: relative;
+    }
+
+    /* 1. Classic Circle */
+    {% if section.settings.spinner_style == 'classic-circle' %}
+      #preloader-{{ section.id }} .preloader-spinner::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: {{ section.settings.spinner_thickness | default: 3 }}px solid {{ section.settings.spinner_color_secondary | default: '#e0e0e0' }};
+        border-top-color: {{ section.settings.spinner_color | default: '#000000' }};
+        border-radius: 50%;
+        animation: preloader-spin {{ section.settings.spinner_speed | default: 1 }}s linear infinite;
+      }
+
+    {% elsif section.settings.spinner_style == 'dots-bounce' %}
+      /* 3. Three Dots Bounce */
+      #preloader-{{ section.id }} .preloader-spinner {
+        display: flex;
+        gap: {{ section.settings.spinner_size | default: 50 | divided_by: 5 }}px;
+      }
+      #preloader-{{ section.id }} .preloader-dot {
+        width: {{ section.settings.spinner_size | default: 50 | divided_by: 4 }}px;
+        height: {{ section.settings.spinner_size | default: 50 | divided_by: 4 }}px;
+        background: {{ section.settings.spinner_color | default: '#000000' }};
+        border-radius: 50%;
+        animation: preloader-bounce {{ section.settings.spinner_speed | default: 1 }}s ease-in-out infinite;
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(2) {
+        animation-delay: {{ section.settings.spinner_speed | default: 1 | divided_by: 6 }}s;
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(3) {
+        animation-delay: {{ section.settings.spinner_speed | default: 1 | divided_by: 3 }}s;
+      }
+
+    {% elsif section.settings.spinner_style == 'dots-wave' %}
+      /* 4. Three Dots Wave */
+      #preloader-{{ section.id }} .preloader-spinner {
+        display: flex;
+        gap: {{ section.settings.spinner_size | default: 50 | divided_by: 8 }}px;
+      }
+      #preloader-{{ section.id }} .preloader-dot {
+        width: {{ section.settings.spinner_size | default: 50 | divided_by: 5 }}px;
+        height: {{ section.settings.spinner_size | default: 50 | divided_by: 5 }}px;
+        background: {{ section.settings.spinner_color | default: '#000000' }};
+        border-radius: 50%;
+        animation: preloader-wave {{ section.settings.spinner_speed | default: 1.2 }}s ease-in-out infinite;
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(2) {
+        animation-delay: {{ section.settings.spinner_speed | default: 1.2 | divided_by: 6 }}s;
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(3) {
+        animation-delay: {{ section.settings.spinner_speed | default: 1.2 | divided_by: 3 }}s;
+      }
+
+    {% elsif section.settings.spinner_style == 'pulse' %}
+      /* 5. Pulse Circle */
+      #preloader-{{ section.id }} .preloader-spinner::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 70%;
+        height: 70%;
+        background: {{ section.settings.spinner_color | default: '#000000' }};
+        border-radius: 50%;
+        animation: preloader-pulse {{ section.settings.spinner_speed | default: 1.5 }}s ease-in-out infinite;
+      }
+
+    {% elsif section.settings.spinner_style == 'bars' %}
+      /* 6. Loading Bars */
+      #preloader-{{ section.id }} .preloader-spinner {
+        display: flex;
+        gap: {{ section.settings.spinner_size | default: 50 | divided_by: 10 }}px;
+        align-items: center;
+        height: {{ section.settings.spinner_size | default: 50 }}px;
+      }
+      #preloader-{{ section.id }} .preloader-bar {
+        width: {{ section.settings.spinner_size | default: 50 | divided_by: 8 }}px;
+        height: 100%;
+        background: {{ section.settings.spinner_color | default: '#000000' }};
+        animation: preloader-bar-scale {{ section.settings.spinner_speed | default: 1 }}s ease-in-out infinite;
+      }
+      #preloader-{{ section.id }} .preloader-bar:nth-child(2) {
+        animation-delay: {{ section.settings.spinner_speed | default: 1 | divided_by: 5 }}s;
+      }
+      #preloader-{{ section.id }} .preloader-bar:nth-child(3) {
+        animation-delay: {{ section.settings.spinner_speed | default: 1 | divided_by: 2.5 }}s;
+      }
+      #preloader-{{ section.id }} .preloader-bar:nth-child(4) {
+        animation-delay: {{ section.settings.spinner_speed | default: 1 | divided_by: 1.66 }}s;
+      }
+
+    {% elsif section.settings.spinner_style == 'dual-ring' %}
+      /* 9. Dual Ring */
+      #preloader-{{ section.id }} .preloader-spinner::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: {{ section.settings.spinner_thickness | default: 4 }}px solid {{ section.settings.spinner_color_secondary | default: '#e0e0e0' }};
+        border-top-color: {{ section.settings.spinner_color | default: '#000000' }};
+        border-bottom-color: {{ section.settings.spinner_color | default: '#000000' }};
+        border-radius: 50%;
+        animation: preloader-spin {{ section.settings.spinner_speed | default: 1 }}s linear infinite;
+      }
+
+    {% elsif section.settings.spinner_style == 'gradient' %}
+      /* 10. Gradient Circle */
+      #preloader-{{ section.id }} .preloader-spinner {
+        border-radius: 50%;
+        background: conic-gradient(transparent, {{ section.settings.spinner_color | default: '#000000' }});
+        animation: preloader-spin {{ section.settings.spinner_speed | default: 1 }}s linear infinite;
+      }
+      #preloader-{{ section.id }} .preloader-spinner::before {
+        content: '';
+        position: absolute;
+        width: 80%;
+        height: 80%;
+        background: {{ section.settings.bg_color | default: '#ffffff' }};
+        border-radius: 50%;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
+
+    {% elsif section.settings.spinner_style == 'dots-circle' %}
+      /* 11. Dots Circle */
+      #preloader-{{ section.id }} .preloader-dot {
+        position: absolute;
+        width: {{ section.settings.spinner_size | default: 50 | divided_by: 6 }}px;
+        height: {{ section.settings.spinner_size | default: 50 | divided_by: 6 }}px;
+        background: {{ section.settings.spinner_color | default: '#000000' }};
+        border-radius: 50%;
+        animation: preloader-fade {{ section.settings.spinner_speed | default: 1.2 }}s ease-in-out infinite;
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(1) { 
+        top: 0; 
+        left: 50%; 
+        margin-left: calc(-{{ section.settings.spinner_size | default: 50 | divided_by: 12 }}px); 
+        animation-delay: 0s; 
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(2) { 
+        top: 14%; 
+        right: 14%; 
+        animation-delay: {{ section.settings.spinner_speed | default: 1.2 | divided_by: 8 }}s; 
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(3) { 
+        right: 0; 
+        top: 50%; 
+        margin-top: calc(-{{ section.settings.spinner_size | default: 50 | divided_by: 12 }}px); 
+        animation-delay: {{ section.settings.spinner_speed | default: 1.2 | divided_by: 4 }}s; 
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(4) { 
+        bottom: 14%; 
+        right: 14%; 
+        animation-delay: {{ section.settings.spinner_speed | default: 1.2 | times: 0.375 }}s; 
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(5) { 
+        bottom: 0; 
+        left: 50%; 
+        margin-left: calc(-{{ section.settings.spinner_size | default: 50 | divided_by: 12 }}px); 
+        animation-delay: {{ section.settings.spinner_speed | default: 1.2 | divided_by: 2 }}s; 
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(6) { 
+        bottom: 14%; 
+        left: 14%; 
+        animation-delay: {{ section.settings.spinner_speed | default: 1.2 | times: 0.625 }}s; 
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(7) { 
+        left: 0; 
+        top: 50%; 
+        margin-top: calc(-{{ section.settings.spinner_size | default: 50 | divided_by: 12 }}px); 
+        animation-delay: {{ section.settings.spinner_speed | default: 1.2 | times: 0.75 }}s; 
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(8) { 
+        top: 14%; 
+        left: 14%; 
+        animation-delay: {{ section.settings.spinner_speed | default: 1.2 | times: 0.875 }}s; 
+      }
+
+    {% elsif section.settings.spinner_style == 'orbit' %}
+      /* 14. Orbit */
+      #preloader-{{ section.id }} .preloader-spinner::before {
+        content: '';
+        position: absolute;
+        width: {{ section.settings.spinner_size | default: 50 | divided_by: 4 }}px;
+        height: {{ section.settings.spinner_size | default: 50 | divided_by: 4 }}px;
+        background: {{ section.settings.spinner_color | default: '#000000' }};
+        border-radius: 50%;
+        top: 0;
+        left: 50%;
+        margin-left: calc(-{{ section.settings.spinner_size | default: 50 | divided_by: 8 }}px);
+        animation: preloader-spin {{ section.settings.spinner_speed | default: 1 }}s linear infinite;
+        transform-origin: 0 calc({{ section.settings.spinner_size | default: 50 | divided_by: 2 }}px);
+      }
+
+    {% elsif section.settings.spinner_style == 'grow' %}
+      /* 18. Spinner Grow */
+      #preloader-{{ section.id }} .preloader-spinner {
+        display: flex;
+        gap: {{ section.settings.spinner_size | default: 50 | divided_by: 10 }}px;
+      }
+      #preloader-{{ section.id }} .preloader-dot {
+        width: {{ section.settings.spinner_size | default: 50 | divided_by: 5 }}px;
+        height: {{ section.settings.spinner_size | default: 50 | divided_by: 5 }}px;
+        background: {{ section.settings.spinner_color | default: '#000000' }};
+        border-radius: 50%;
+        animation: preloader-grow {{ section.settings.spinner_speed | default: 1 }}s ease-in-out infinite;
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(2) {
+        animation-delay: {{ section.settings.spinner_speed | default: 1 | divided_by: 5 }}s;
+      }
+      #preloader-{{ section.id }} .preloader-dot:nth-child(3) {
+        animation-delay: {{ section.settings.spinner_speed | default: 1 | times: 0.4 }}s;
+      }
+
+    {% elsif section.settings.spinner_style == 'clock' %}
+      /* 19. Clock */
+      #preloader-{{ section.id }} .preloader-spinner {
+        border: {{ section.settings.spinner_thickness | default: 3 }}px solid {{ section.settings.spinner_color_secondary | default: '#e0e0e0' }};
+        border-radius: 50%;
+      }
+      #preloader-{{ section.id }} .preloader-spinner::before {
+        content: '';
+        position: absolute;
+        width: {{ section.settings.spinner_thickness | default: 3 }}px;
+        height: 36%;
+        background: {{ section.settings.spinner_color | default: '#000000' }};
+        top: 8%;
+        left: 50%;
+        margin-left: calc(-{{ section.settings.spinner_thickness | default: 3 | divided_by: 2 }}px);
+        transform-origin: 50% calc(100% - 8%);
+        animation: preloader-spin {{ section.settings.spinner_speed | default: 2 }}s linear infinite;
+      }
+
+    {% elsif section.settings.spinner_style == 'fade-squares' %}
+      /* 23. Fade Squares */
+      #preloader-{{ section.id }} .preloader-square {
+        position: absolute;
+        width: 40%;
+        height: 40%;
+        background: {{ section.settings.spinner_color | default: '#000000' }};
+        animation: preloader-fade-squares {{ section.settings.spinner_speed | default: 2 }}s ease-in-out infinite;
+      }
+      #preloader-{{ section.id }} .preloader-square:nth-child(1) { 
+        top: 0; 
+        left: 0; 
+        animation-delay: 0s; 
+      }
+      #preloader-{{ section.id }} .preloader-square:nth-child(2) { 
+        top: 0; 
+        right: 0; 
+        animation-delay: {{ section.settings.spinner_speed | default: 2 | divided_by: 4 }}s; 
+      }
+      #preloader-{{ section.id }} .preloader-square:nth-child(3) { 
+        bottom: 0; 
+        right: 0; 
+        animation-delay: {{ section.settings.spinner_speed | default: 2 | divided_by: 2 }}s; 
+      }
+      #preloader-{{ section.id }} .preloader-square:nth-child(4) { 
+        bottom: 0; 
+        left: 0; 
+        animation-delay: {{ section.settings.spinner_speed | default: 2 | times: 0.75 }}s; 
+      }
+    {% endif %}
+
+    /* Animations */
+    @keyframes preloader-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes preloader-bounce {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.5); opacity: 0.5; }
+    }
+
+    @keyframes preloader-wave {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-15px); }
+    }
+
+    @keyframes preloader-pulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.5; }
+      50% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+
+    @keyframes preloader-bar-scale {
+      0%, 100% { height: 30%; }
+      50% { height: 100%; }
+    }
+
+    @keyframes preloader-fade {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes preloader-grow {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0); opacity: 0.3; }
+    }
+
+    @keyframes preloader-fade-squares {
+      0%, 100% { opacity: 0.3; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+
+    /* Logo Spin Animations */
+    @keyframes preloader-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes preloader-accelerate-spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes preloader-pulse-spin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.1); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+  </style>
+
+  <!-- Split animation elements -->
+  {% if section.settings.exit_animation == 'split-horizontal' %}
+    <div class="preloader-split-top"></div>
+    <div class="preloader-split-bottom"></div>
+  {% elsif section.settings.exit_animation == 'split-vertical' %}
+    <div class="preloader-split-left"></div>
+    <div class="preloader-split-right"></div>
+  {% endif %}
+
+  <!-- Preloader content wrapper -->
+  <div class="preloader-content">
+  {% if section.settings.preloader_type == 'logo' and section.settings.logo != blank %}
+    <!-- Logo Spinner -->
+    <div class="preloader-logo-spinner">
+      {% assign logo_size = section.settings.logo_size | default: 120 %}
+      {% assign logo_size_2x = logo_size | times: 2 %}
+      <img 
+        src="{{ section.settings.logo | image_url: width: logo_size_2x }}" 
+        alt="Loading"
+        class="preloader-logo-image"
+      >
+    </div>
+  {% elsif section.settings.preloader_type == '3d-model' %}
+    <!-- 3D Model Preloader -->
+    <div class="preloader-3d-model">
+      {% if section.settings.model_url != blank %}
+        <model-viewer
+          src="{{ section.settings.model_url }}"
+          alt="Loading 3D Model"
+          auto-rotate
+          auto-rotate-delay="0"
+          rotation-per-second="{{ section.settings.rotation_speed | default: 30 }}deg"
+          camera-orbit="{{ section.settings.camera_orbit | default: '0deg 75deg 105%' }}"
+          disable-zoom
+          disable-tap
+          loading="eager"
+          shadow-intensity="0"
+          interaction-prompt="none"
+          style="width: 100%; height: 100%; background: transparent; pointer-events: none;"
+        ></model-viewer>
+      {% else %}
+        <p style="color: #999; text-align: center; font-size: 14px;">
+          3D Model URL not set.<br>
+          Add URL in theme settings.
+        </p>
+      {% endif %}
+    </div>
+  {% elsif section.settings.preloader_type == 'text-only' %}
+    <!-- Text Only Preloader -->
+    {% assign text_tag = section.settings.text_tag | default: 'p' %}
+    <{{ text_tag }} class="preloader-text">
+      {{ section.settings.text_content | default: 'Loading...' }}
+    </{{ text_tag }}>
+  {% else %}
+    <!-- Spinner -->
+    <div class="preloader-spinner">
+    {% if section.settings.spinner_style == 'dots-bounce' or section.settings.spinner_style == 'dots-wave' %}
+      <div class="preloader-dot"></div>
+      <div class="preloader-dot"></div>
+      <div class="preloader-dot"></div>
+    {% elsif section.settings.spinner_style == 'bars' %}
+      <div class="preloader-bar"></div>
+      <div class="preloader-bar"></div>
+      <div class="preloader-bar"></div>
+      <div class="preloader-bar"></div>
+    {% elsif section.settings.spinner_style == 'dots-circle' %}
+      <div class="preloader-dot"></div>
+      <div class="preloader-dot"></div>
+      <div class="preloader-dot"></div>
+      <div class="preloader-dot"></div>
+      <div class="preloader-dot"></div>
+      <div class="preloader-dot"></div>
+      <div class="preloader-dot"></div>
+      <div class="preloader-dot"></div>
+    {% elsif section.settings.spinner_style == 'grow' %}
+      <div class="preloader-dot"></div>
+      <div class="preloader-dot"></div>
+      <div class="preloader-dot"></div>
+    {% elsif section.settings.spinner_style == 'fade-squares' %}
+      <div class="preloader-square"></div>
+      <div class="preloader-square"></div>
+      <div class="preloader-square"></div>
+      <div class="preloader-square"></div>
+    {% endif %}
+  </div>
+  {% endif %}
+  </div><!-- end preloader-content -->
+</div>
+
+<script>
+(function() {
+  const preloader = document.querySelector('[data-preloader]');
+  if (!preloader) return;
+
+  // Block all scrolling and interaction while preloader is active
+  const preventInteraction = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    return false;
+  };
+
+  // Disable scrolling
+  document.body.style.overflow = 'hidden';
+  document.body.style.position = 'fixed';
+  document.body.style.width = '100%';
+  document.body.style.height = '100%';
+
+  // Block scroll events
+  window.addEventListener('scroll', preventInteraction, { passive: false });
+  window.addEventListener('wheel', preventInteraction, { passive: false });
+  window.addEventListener('touchmove', preventInteraction, { passive: false });
+
+  // Function to re-enable interaction
+  function enableInteraction() {
+    document.body.style.overflow = '';
+    document.body.style.position = '';
+    document.body.style.width = '';
+    document.body.style.height = '';
+    window.removeEventListener('scroll', preventInteraction);
+    window.removeEventListener('wheel', preventInteraction);
+    window.removeEventListener('touchmove', preventInteraction);
+  }
+
+  console.log('Preloader type: {{ section.settings.preloader_type }}');
+  console.log('Logo spin style: {{ section.settings.logo_spin_style }}');
+
+  {% if section.settings.preloader_type == '3d-model' %}
+  // 3D Model auto-rotation
+  const modelViewer = preloader.querySelector('model-viewer');
+  console.log('3D Model Viewer:', modelViewer);
+  if (modelViewer) {
+    console.log('Model URL:', '{{ section.settings.model_url }}');
+    console.log('Rotation speed:', {{ section.settings.rotation_speed | default: 30 }});
+    
+    // Force enable auto-rotate
+    modelViewer.autoRotate = true;
+    modelViewer.rotationPerSecond = '{{ section.settings.rotation_speed | default: 30 }}deg';
+    
+    // Log when model loads and force rotation start
+    modelViewer.addEventListener('load', () => {
+      console.log('3D Model loaded successfully');
+      // Force auto-rotate to start
+      setTimeout(() => {
+        modelViewer.autoRotate = true;
+        modelViewer.play();
+        console.log('Auto-rotate forced to start');
+      }, 100);
+    });
+    
+    // Also try to start immediately
+    setTimeout(() => {
+      modelViewer.autoRotate = true;
+      console.log('Auto-rotate enabled');
+    }, 500);
+    
+    modelViewer.addEventListener('error', (e) => {
+      console.error('3D Model error:', e);
+    });
+  }
+  {% endif %}
+
+  {% if section.settings.preloader_type == 'logo' and section.settings.logo_spin_style == 'slow-to-fast' %}
+  // Enhanced slow-to-fast logo spin using JavaScript
+  const logo = preloader.querySelector('.preloader-logo-image');
+  console.log('Slow-to-fast animation starting', logo);
+  if (logo) {
+    let rotation = 0;
+    let speed = 1; // Start slow
+    const maxSpeed = 20; // End fast
+    const acceleration = 0.1; // How fast it speeds up
+    
+    function animateLogo() {
+      if (!preloader.classList.contains('loaded')) {
+        rotation += speed;
+        logo.style.transform = `rotate(${rotation}deg)`;
+        
+        // Accelerate
+        if (speed < maxSpeed) {
+          speed += acceleration;
+        }
+        
+        requestAnimationFrame(animateLogo);
+      }
+    }
+    
+    animateLogo();
+  }
+  {% endif %}
+
+  // Minimum display time in milliseconds
+  const minDisplayTime = {{ section.settings.min_display_time | default: 500 }};
+  const startTime = Date.now();
+
+  function hidePreloader() {
+    const elapsedTime = Date.now() - startTime;
+    const remainingTime = Math.max(0, minDisplayTime - elapsedTime);
+
+    setTimeout(() => {
+      preloader.classList.add('loaded');
+      
+      // Re-enable interaction with page
+      enableInteraction();
+      
+      // Remove from DOM after transition
+      setTimeout(() => {
+        preloader.remove();
+      }, {{ section.settings.fade_duration | default: 0.5 | times: 1000 }});
+    }, remainingTime);
+  }
+
+  // Hide preloader when page is fully loaded
+  if (document.readyState === 'complete') {
+    hidePreloader();
+  } else {
+    window.addEventListener('load', hidePreloader);
+  }
+
+  // Fallback: Hide after max time even if page hasn't fully loaded
+  setTimeout(() => {
+    if (!preloader.classList.contains('loaded')) {
+      hidePreloader();
+    }
+  }, {{ section.settings.max_display_time | default: 5000 }});
+})();
+</script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "⏳ Preloader",
+  "tag": "section",
+  "class": "preloader-section",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_preloader",
+      "label": "Enable preloader",
+      "default": true,
+      "info": "Show loading animation when page loads"
+    },
+    {
+      "type": "header",
+      "content": "🎨 Appearance"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "select",
+      "id": "exit_animation",
+      "label": "Exit animation",
+      "options": [
+        { "value": "fade", "label": "Fade Out" },
+        { "value": "slide-up", "label": "Slide Up" },
+        { "value": "slide-down", "label": "Slide Down" },
+        { "value": "slide-left", "label": "Slide Left" },
+        { "value": "slide-right", "label": "Slide Right" },
+        { "value": "zoom-out", "label": "Zoom Out" },
+        { "value": "zoom-in", "label": "Zoom In" },
+        { "value": "split-horizontal", "label": "Split Horizontal" },
+        { "value": "split-vertical", "label": "Split Vertical" },
+        { "value": "circle-wipe", "label": "Circle Wipe" },
+        { "value": "blur", "label": "Blur Out" }
+      ],
+      "default": "fade"
+    },
+    {
+      "type": "range",
+      "id": "fade_duration",
+      "label": "Animation duration",
+      "min": 0.2,
+      "max": 2,
+      "step": 0.1,
+      "unit": "s",
+      "default": 0.5,
+      "info": "How long the exit animation takes"
+    },
+    {
+      "type": "header",
+      "content": "🎬 Preloader Type"
+    },
+    {
+      "type": "select",
+      "id": "preloader_type",
+      "label": "Preloader type",
+      "options": [
+        {
+          "value": "spinner",
+          "label": "Spinner Animation"
+        },
+        {
+          "value": "logo",
+          "label": "Logo"
+        },
+        {
+          "value": "text-only",
+          "label": "Text Only"
+        },
+        {
+          "value": "3d-model",
+          "label": "3D Model"
+        }
+      ],
+      "default": "spinner"
+    },
+    {
+      "type": "header",
+      "content": "🖼️ Logo Settings"
+    },
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "Logo image",
+      "info": "Upload your logo for the preloader"
+    },
+    {
+      "type": "range",
+      "id": "logo_size",
+      "label": "Logo size",
+      "min": 40,
+      "max": 300,
+      "step": 10,
+      "unit": "px",
+      "default": 120
+    },
+    {
+      "type": "select",
+      "id": "logo_spin_style",
+      "label": "Logo animation",
+      "options": [
+        { "value": "none", "label": "None (Static)" },
+        { "value": "constant", "label": "Constant Spin" },
+        { "value": "slow-to-fast", "label": "Slow to Fast" },
+        { "value": "pulse-spin", "label": "Pulse Spin" },
+        { "value": "pulse", "label": "Pulse (No Spin)" }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "range",
+      "id": "constant_speed",
+      "label": "Spin speed (Constant)",
+      "min": 0.5,
+      "max": 5,
+      "step": 0.5,
+      "unit": "s",
+      "default": 2,
+      "info": "Used when Constant Spin is selected. Lower = faster"
+    },
+    {
+      "type": "range",
+      "id": "pulse_speed",
+      "label": "Pulse speed",
+      "min": 0.5,
+      "max": 3,
+      "step": 0.5,
+      "unit": "s",
+      "default": 2,
+      "info": "Used for Pulse Spin animation. Lower = faster"
+    },
+    {
+      "type": "header",
+      "content": "✏️ Text Only Settings"
+    },
+    {
+      "type": "text",
+      "id": "text_content",
+      "label": "Text content",
+      "default": "Loading...",
+      "info": "The text to display in the preloader"
+    },
+    {
+      "type": "select",
+      "id": "text_tag",
+      "label": "HTML tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "p"
+    },
+    {
+      "type": "range",
+      "id": "text_font_size",
+      "label": "Font size",
+      "min": 8,
+      "max": 120,
+      "step": 2,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#000000"
+    },
+    {
+      "type": "checkbox",
+      "id": "text_uppercase",
+      "label": "Uppercase",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "text_letter_spacing",
+      "label": "Letter spacing",
+      "min": 0,
+      "max": 20,
+      "step": 0.5,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "checkbox",
+      "id": "text_animate",
+      "label": "Enable animation",
+      "default": false,
+      "info": "Adds a subtle pulse animation to the text"
+    },
+    {
+      "type": "header",
+      "content": "🎲 3D Model Settings"
+    },
+    {
+      "type": "text",
+      "id": "model_url",
+      "label": "3D Model URL",
+      "info": "Upload .glb or .gltf file to Files in Shopify admin, then paste URL here."
+    },
+    {
+      "type": "range",
+      "id": "model_size",
+      "label": "Model size",
+      "min": 100,
+      "max": 500,
+      "step": 50,
+      "unit": "px",
+      "default": 200
+    },
+    {
+      "type": "range",
+      "id": "rotation_speed",
+      "label": "Rotation speed",
+      "min": 10,
+      "max": 120,
+      "step": 10,
+      "unit": "deg",
+      "default": 30,
+      "info": "Degrees per second. Higher = faster rotation."
+    },
+    {
+      "type": "text",
+      "id": "camera_orbit",
+      "label": "Camera orbit",
+      "default": "0deg 75deg 105%",
+      "info": "Controls 3D viewing angle. Format: horizontal vertical zoom. Example: '0deg 75deg 105%'"
+    },
+    {
+      "type": "header",
+      "content": "⚡ Spinner"
+    },
+    {
+      "type": "select",
+      "id": "spinner_style",
+      "label": "Spinner style",
+      "options": [
+        {
+          "value": "classic-circle",
+          "label": "Classic Circle"
+        },
+        {
+          "value": "dots-bounce",
+          "label": "Three Dots Bounce"
+        },
+        {
+          "value": "dots-wave",
+          "label": "Three Dots Wave"
+        },
+        {
+          "value": "pulse",
+          "label": "Pulse Circle"
+        },
+        {
+          "value": "bars",
+          "label": "Loading Bars"
+        },
+        {
+          "value": "dual-ring",
+          "label": "Dual Ring"
+        },
+        {
+          "value": "gradient",
+          "label": "Gradient Circle"
+        },
+        {
+          "value": "dots-circle",
+          "label": "Dots Circle"
+        },
+        {
+          "value": "orbit",
+          "label": "Orbit"
+        },
+        {
+          "value": "grow",
+          "label": "Spinner Grow"
+        },
+        {
+          "value": "clock",
+          "label": "Clock"
+        },
+        {
+          "value": "fade-squares",
+          "label": "Fade Squares"
+        }
+      ],
+      "default": "classic-circle"
+    },
+    {
+      "type": "range",
+      "id": "spinner_size",
+      "label": "Spinner size",
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 50
+    },
+    {
+      "type": "range",
+      "id": "spinner_thickness",
+      "label": "Spinner thickness",
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "unit": "px",
+      "default": 3,
+      "info": "For circle and ring styles"
+    },
+    {
+      "type": "color",
+      "id": "spinner_color",
+      "label": "Spinner color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "spinner_color_secondary",
+      "label": "Secondary color",
+      "default": "#e0e0e0",
+      "info": "Used for circle background and dual-ring"
+    },
+    {
+      "type": "range",
+      "id": "spinner_speed",
+      "label": "Animation speed",
+      "min": 0.3,
+      "max": 3,
+      "step": 0.1,
+      "unit": "s",
+      "default": 1,
+      "info": "Lower = faster"
+    },
+    {
+      "type": "header",
+      "content": "⏱️ Timing"
+    },
+    {
+      "type": "range",
+      "id": "min_display_time",
+      "label": "Minimum display time",
+      "min": 0,
+      "max": 2000,
+      "step": 100,
+      "unit": "ms",
+      "default": 500,
+      "info": "Ensures preloader shows for at least this long"
+    },
+    {
+      "type": "range",
+      "id": "max_display_time",
+      "label": "Maximum display time",
+      "min": 2000,
+      "max": 8000,
+      "step": 500,
+      "unit": "ms",
+      "default": 5000,
+      "info": "Force hide after this time even if page hasn't loaded"
+    }
+  ]
+}
+{% endschema %}

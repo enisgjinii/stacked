@@ -1,0 +1,1944 @@
+{% comment %}
+  About Page Section - Comprehensive about page with customizable content blocks
+  Includes: Hero, Story, Values, Team sections
+{% endcomment %}
+
+{% liquid
+  assign hero_title_tag = section.settings.hero_title_tag | default: 'h1'
+  assign hero_subtitle_tag = section.settings.hero_subtitle_tag | default: 'p'
+  assign story_title_tag = section.settings.story_title_tag | default: 'h2'
+  assign story_text_tag = section.settings.story_text_tag | default: 'p'
+  assign values_title_tag = section.settings.values_title_tag | default: 'h2'
+  assign value_title_tag = section.settings.value_title_tag | default: 'h3'
+  assign value_text_tag = section.settings.value_text_tag | default: 'p'
+  assign team_section_title_tag = section.settings.team_section_title_tag | default: 'h2'
+  assign team_name_tag = section.settings.team_name_tag | default: 'h3'
+  assign team_role_tag = section.settings.team_role_tag | default: 'p'
+  assign team_bio_tag = section.settings.team_bio_tag | default: 'p'
+%}
+
+<style>
+  /* CSS Variables */
+  #about-section-{{ section.id }} {
+    --hero-title-family: var(--font-{{ hero_title_tag }}--family);
+    --hero-title-weight: var(--font-{{ hero_title_tag }}--weight);
+    --hero-title-style: var(--font-{{ hero_title_tag }}--style);
+    
+    --hero-subtitle-family: var(--font-{{ hero_subtitle_tag }}--family);
+    --hero-subtitle-weight: var(--font-{{ hero_subtitle_tag }}--weight);
+    --hero-subtitle-style: var(--font-{{ hero_subtitle_tag }}--style);
+    
+    --story-title-family: var(--font-{{ story_title_tag }}--family);
+    --story-title-weight: var(--font-{{ story_title_tag }}--weight);
+    --story-title-style: var(--font-{{ story_title_tag }}--style);
+    
+    --story-text-family: var(--font-{{ story_text_tag }}--family);
+    --story-text-weight: var(--font-{{ story_text_tag }}--weight);
+    --story-text-style: var(--font-{{ story_text_tag }}--style);
+    
+    --values-title-family: var(--font-{{ values_title_tag }}--family);
+    --values-title-weight: var(--font-{{ values_title_tag }}--weight);
+    --values-title-style: var(--font-{{ values_title_tag }}--style);
+    
+    --value-title-family: var(--font-{{ value_title_tag }}--family);
+    --value-title-weight: var(--font-{{ value_title_tag }}--weight);
+    --value-title-style: var(--font-{{ value_title_tag }}--style);
+    
+    --value-text-family: var(--font-{{ value_text_tag }}--family);
+    --value-text-weight: var(--font-{{ value_text_tag }}--weight);
+    --value-text-style: var(--font-{{ value_text_tag }}--style);
+    
+    --team-section-title-family: var(--font-{{ team_section_title_tag }}--family);
+    --team-section-title-weight: var(--font-{{ team_section_title_tag }}--weight);
+    --team-section-title-style: var(--font-{{ team_section_title_tag }}--style);
+    
+    --team-name-family: var(--font-{{ team_name_tag }}--family);
+    --team-name-weight: var(--font-{{ team_name_tag }}--weight);
+    --team-name-style: var(--font-{{ team_name_tag }}--style);
+    
+    --team-role-family: var(--font-{{ team_role_tag }}--family);
+    --team-role-weight: var(--font-{{ team_role_tag }}--weight);
+    --team-role-style: var(--font-{{ team_role_tag }}--style);
+    
+    --team-bio-family: var(--font-{{ team_bio_tag }}--family);
+    --team-bio-weight: var(--font-{{ team_bio_tag }}--weight);
+    --team-bio-style: var(--font-{{ team_bio_tag }}--style);
+  }
+  
+  /* Hero Section */
+  .about-hero {
+    position: relative;
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    height: {{ section.settings.hero_height_desktop }}vh;
+    display: flex;
+    align-items: {{ section.settings.hero_vertical_align }};
+    justify-content: {{ section.settings.hero_horizontal_align }};
+    overflow: hidden;
+  }
+  
+  .about-hero-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+  }
+  
+  {% if section.settings.show_hero_overlay %}
+  .about-hero-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: {{ section.settings.hero_overlay_color }};
+    opacity: {{ section.settings.hero_overlay_opacity | divided_by: 100.0 }};
+    z-index: 2;
+  }
+  {% endif %}
+  
+  .about-hero-content {
+    position: relative;
+    z-index: 3;
+    text-align: {{ section.settings.hero_text_align }};
+    color: {{ section.settings.hero_text_color }};
+    max-width: {{ section.settings.hero_content_max_width }}px;
+    padding: {{ section.settings.hero_padding_vertical }}px {{ section.settings.hero_padding_horizontal }}px;
+  }
+  
+  .about-hero-title {
+    font-family: var(--hero-title-family);
+    font-weight: var(--hero-title-weight);
+    font-style: var(--hero-title-style);
+    font-size: {{ section.settings.hero_title_size }}px;
+    color: {{ section.settings.hero_text_color }};
+    margin: 0 0 {{ section.settings.hero_title_spacing }}px 0;
+    line-height: 1.2;
+  }
+  
+  .about-hero-subtitle {
+    font-family: var(--hero-subtitle-family);
+    font-weight: var(--hero-subtitle-weight);
+    font-style: var(--hero-subtitle-style);
+    font-size: {{ section.settings.hero_subtitle_size }}px;
+    color: {{ section.settings.hero_text_color }};
+    margin: 0;
+    line-height: 1.6;
+  }
+  
+  /* Story Section */
+  .about-story {
+    padding: {{ section.settings.story_padding_top }}px {{ section.settings.story_padding_horizontal }}px {{ section.settings.story_padding_bottom }}px;
+    max-width: {{ section.settings.story_max_width }}px;
+    margin: 0 auto;
+  }
+  
+  .about-story-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: {{ section.settings.story_gap }}px;
+    align-items: {{ section.settings.story_vertical_align }};
+  }
+  
+  .about-story-content {
+    {% if section.settings.story_image_position == 'left' %}
+      order: 2;
+    {% else %}
+      order: 1;
+    {% endif %}
+  }
+  
+  .about-story-image-wrapper {
+    {% if section.settings.story_image_position == 'left' %}
+      order: 1;
+    {% else %}
+      order: 2;
+    {% endif %}
+    width: 100%;
+  }
+  
+  .about-story-image {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: {{ section.settings.story_image_radius }}px;
+  }
+  
+  .about-story-title {
+    font-family: var(--story-title-family);
+    font-weight: var(--story-title-weight);
+    font-style: var(--story-title-style);
+    font-size: {{ section.settings.story_title_size }}px;
+    color: {{ section.settings.story_title_color }};
+    margin: 0 0 {{ section.settings.story_title_spacing }}px 0;
+    line-height: 1.3;
+  }
+  
+  .about-story-text {
+    font-family: var(--story-text-family);
+    font-weight: var(--story-text-weight);
+    font-style: var(--story-text-style);
+    font-size: {{ section.settings.story_text_size }}px;
+    color: {{ section.settings.story_text_color }};
+    line-height: {{ section.settings.story_line_height }};
+    margin: 0;
+  }
+  
+  .about-story-text p {
+    margin: 0 0 {{ section.settings.story_paragraph_spacing }}px 0;
+  }
+  
+  .about-story-text p:last-child {
+    margin-bottom: 0;
+  }
+  
+  /* Values Section */
+  .about-values {
+    padding: {{ section.settings.values_padding_top }}px {{ section.settings.values_padding_horizontal }}px {{ section.settings.values_padding_bottom }}px;
+    background: {{ section.settings.values_bg_color }};
+  }
+  
+  .about-values-container {
+    max-width: {{ section.settings.values_max_width }}px;
+    margin: 0 auto;
+  }
+  
+  .about-values-title {
+    font-family: var(--values-title-family);
+    font-weight: var(--values-title-weight);
+    font-style: var(--values-title-style);
+    font-size: {{ section.settings.values_title_size }}px;
+    color: {{ section.settings.values_title_color }};
+    text-align: {{ section.settings.values_title_align }};
+    margin: 0 0 {{ section.settings.values_title_spacing }}px 0;
+    line-height: 1.3;
+  }
+  
+  .about-values-grid {
+    display: grid;
+    grid-template-columns: repeat({{ section.settings.values_columns_desktop }}, 1fr);
+    gap: {{ section.settings.values_gap }}px;
+  }
+  
+  .about-value-item {
+    text-align: {{ section.settings.values_item_align }};
+    padding: {{ section.settings.values_item_padding }}px;
+    background: {{ section.settings.values_item_bg }};
+    border-radius: {{ section.settings.values_item_radius }}px;
+  }
+  
+  .about-value-icon {
+    font-size: {{ section.settings.values_icon_size }}px;
+    margin-bottom: {{ section.settings.values_icon_spacing }}px;
+  }
+  
+  .about-value-title {
+    font-family: var(--value-title-family);
+    font-weight: var(--value-title-weight);
+    font-style: var(--value-title-style);
+    font-size: {{ section.settings.value_title_size }}px;
+    color: {{ section.settings.value_title_color }};
+    margin: 0 0 {{ section.settings.value_title_spacing }}px 0;
+    line-height: 1.3;
+  }
+  
+  .about-value-text {
+    font-family: var(--value-text-family);
+    font-weight: var(--value-text-weight);
+    font-style: var(--value-text-style);
+    font-size: {{ section.settings.value_text_size }}px;
+    color: {{ section.settings.value_text_color }};
+    line-height: {{ section.settings.value_line_height }};
+    margin: 0;
+  }
+  
+  /* Team Section */
+  .about-team {
+    padding: {{ section.settings.team_padding_top }}px {{ section.settings.team_padding_horizontal }}px {{ section.settings.team_padding_bottom }}px;
+    background: {{ section.settings.team_bg_color }};
+  }
+  
+  .about-team-container {
+    max-width: {{ section.settings.team_max_width }}px;
+    margin: 0 auto;
+  }
+  
+  .about-team-section-title {
+    font-family: var(--team-section-title-family);
+    font-weight: var(--team-section-title-weight);
+    font-style: var(--team-section-title-style);
+    font-size: {{ section.settings.team_section_title_size }}px;
+    color: {{ section.settings.team_section_title_color }};
+    text-align: {{ section.settings.team_title_align }};
+    margin: 0 0 {{ section.settings.team_section_title_spacing }}px 0;
+    line-height: 1.3;
+  }
+  
+  .about-team-grid {
+    display: grid;
+    grid-template-columns: repeat({{ section.settings.team_columns_desktop }}, 1fr);
+    gap: {{ section.settings.team_gap }}px;
+  }
+  
+  .about-team-member {
+    text-align: {{ section.settings.team_item_align }};
+  }
+  
+  .about-team-image {
+    width: 100%;
+    aspect-ratio: {{ section.settings.team_image_ratio }};
+    object-fit: cover;
+    border-radius: {{ section.settings.team_image_radius }}px;
+    margin-bottom: {{ section.settings.team_image_spacing }}px;
+  }
+  
+  .about-team-name {
+    font-family: var(--team-name-family);
+    font-weight: var(--team-name-weight);
+    font-style: var(--team-name-style);
+    font-size: {{ section.settings.team_name_size }}px;
+    color: {{ section.settings.team_name_color }};
+    margin: 0 0 {{ section.settings.team_name_spacing }}px 0;
+    line-height: 1.3;
+  }
+  
+  .about-team-role {
+    font-family: var(--team-role-family);
+    font-weight: var(--team-role-weight);
+    font-style: var(--team-role-style);
+    font-size: {{ section.settings.team_role_size }}px;
+    color: {{ section.settings.team_role_color }};
+    margin: 0 0 {{ section.settings.team_role_spacing }}px 0;
+    line-height: 1.3;
+  }
+  
+  .about-team-bio {
+    font-family: var(--team-bio-family);
+    font-weight: var(--team-bio-weight);
+    font-style: var(--team-bio-style);
+    font-size: {{ section.settings.team_bio_size }}px;
+    color: {{ section.settings.team_bio_color }};
+    line-height: {{ section.settings.team_bio_line_height }};
+    margin: 0;
+  }
+  
+  /* Mobile Styles */
+  @media (max-width: 768px) {
+    .about-hero {
+      height: {{ section.settings.hero_height_mobile }}vh;
+    }
+    
+    .about-hero-content {
+      padding: {{ section.settings.hero_padding_vertical_mobile }}px {{ section.settings.hero_padding_horizontal_mobile }}px;
+    }
+    
+    .about-hero-title {
+      font-size: {{ section.settings.hero_title_size_mobile }}px;
+      margin-bottom: {{ section.settings.hero_title_spacing_mobile }}px;
+    }
+    
+    .about-hero-subtitle {
+      font-size: {{ section.settings.hero_subtitle_size_mobile }}px;
+    }
+    
+    .about-story {
+      padding: {{ section.settings.story_padding_top_mobile }}px {{ section.settings.story_padding_horizontal_mobile }}px {{ section.settings.story_padding_bottom_mobile }}px;
+    }
+    
+    .about-story-grid {
+      gap: {{ section.settings.story_gap_mobile }}px;
+    }
+    
+    .about-story-title {
+      font-size: {{ section.settings.story_title_size_mobile }}px;
+    }
+    
+    .about-story-text {
+      font-size: {{ section.settings.story_text_size_mobile }}px;
+    }
+    
+    .about-values {
+      padding: {{ section.settings.values_padding_top_mobile }}px {{ section.settings.values_padding_horizontal_mobile }}px {{ section.settings.values_padding_bottom_mobile }}px;
+    }
+    
+    .about-values-title {
+      font-size: {{ section.settings.values_title_size_mobile }}px;
+    }
+    
+    .about-values-grid {
+      grid-template-columns: repeat({{ section.settings.values_columns_mobile }}, 1fr);
+      gap: {{ section.settings.values_gap_mobile }}px;
+    }
+    
+    .about-value-title {
+      font-size: {{ section.settings.value_title_size_mobile }}px;
+    }
+    
+    .about-value-text {
+      font-size: {{ section.settings.value_text_size_mobile }}px;
+    }
+    
+    .about-team {
+      padding: {{ section.settings.team_padding_top_mobile }}px {{ section.settings.team_padding_horizontal_mobile }}px {{ section.settings.team_padding_bottom_mobile }}px;
+    }
+    
+    .about-team-section-title {
+      font-size: {{ section.settings.team_section_title_size_mobile }}px;
+    }
+    
+    .about-team-grid {
+      grid-template-columns: repeat({{ section.settings.team_columns_mobile }}, 1fr);
+      gap: {{ section.settings.team_gap_mobile }}px;
+    }
+    
+    .about-team-name {
+      font-size: {{ section.settings.team_name_size_mobile }}px;
+    }
+    
+    .about-team-role {
+      font-size: {{ section.settings.team_role_size_mobile }}px;
+    }
+    
+    .about-team-bio {
+      font-size: {{ section.settings.team_bio_size_mobile }}px;
+    }
+  }
+  
+  @media (min-width: 769px) {
+    .about-story-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
+
+<div id="about-section-{{ section.id }}">
+  
+  {% comment %} Hero Section {% endcomment %}
+  {% if section.settings.show_hero %}
+  <div class="about-hero">
+    {% if section.settings.hero_image != blank %}
+      {{ section.settings.hero_image | image_url: width: 2400 | image_tag: loading: 'eager', class: 'about-hero-image', alt: section.settings.hero_title }}
+    {% endif %}
+    
+    {% if section.settings.show_hero_overlay %}
+      <div class="about-hero-overlay"></div>
+    {% endif %}
+    
+    <div class="about-hero-content">
+      {% if section.settings.hero_title != blank %}
+        <{{ hero_title_tag }} class="about-hero-title">{{ section.settings.hero_title }}</{{ hero_title_tag }}>
+      {% endif %}
+      
+      {% if section.settings.hero_subtitle != blank %}
+        <{{ hero_subtitle_tag }} class="about-hero-subtitle">{{ section.settings.hero_subtitle }}</{{ hero_subtitle_tag }}>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  
+  {% comment %} Story Section {% endcomment %}
+  {% if section.settings.show_story %}
+  <div class="about-story">
+    <div class="about-story-grid">
+      <div class="about-story-content">
+        {% if section.settings.story_title != blank %}
+          <{{ story_title_tag }} class="about-story-title">{{ section.settings.story_title }}</{{ story_title_tag }}>
+        {% endif %}
+        
+        {% if section.settings.story_text != blank %}
+          <{{ story_text_tag }} class="about-story-text">{{ section.settings.story_text }}</{{ story_text_tag }}>
+        {% endif %}
+      </div>
+      
+      {% if section.settings.story_image != blank %}
+      <div class="about-story-image-wrapper">
+        {{ section.settings.story_image | image_url: width: 1200 | image_tag: loading: 'lazy', class: 'about-story-image', alt: section.settings.story_title }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  
+  {% comment %} Values Section {% endcomment %}
+  {% if section.settings.show_values %}
+  <div class="about-values">
+    <div class="about-values-container">
+      {% if section.settings.values_title != blank %}
+        <{{ values_title_tag }} class="about-values-title">{{ section.settings.values_title }}</{{ values_title_tag }}>
+      {% endif %}
+      
+      <div class="about-values-grid">
+        {% for block in section.blocks %}
+          {% if block.type == 'value' %}
+          <div class="about-value-item" {{ block.shopify_attributes }}>
+            {% if block.settings.icon != blank %}
+              <div class="about-value-icon">{{ block.settings.icon }}</div>
+            {% endif %}
+            
+            {% if block.settings.title != blank %}
+              <{{ value_title_tag }} class="about-value-title">{{ block.settings.title }}</{{ value_title_tag }}>
+            {% endif %}
+            
+            {% if block.settings.text != blank %}
+              <{{ value_text_tag }} class="about-value-text">{{ block.settings.text }}</{{ value_text_tag }}>
+            {% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  
+  {% comment %} Team Section {% endcomment %}
+  {% if section.settings.show_team %}
+  <div class="about-team">
+    <div class="about-team-container">
+      {% if section.settings.team_section_title != blank %}
+        <{{ team_section_title_tag }} class="about-team-section-title">{{ section.settings.team_section_title }}</{{ team_section_title_tag }}>
+      {% endif %}
+      
+      <div class="about-team-grid">
+        {% for block in section.blocks %}
+          {% if block.type == 'team_member' %}
+          <div class="about-team-member" {{ block.shopify_attributes }}>
+            {% if block.settings.image != blank %}
+              {{ block.settings.image | image_url: width: 800 | image_tag: loading: 'lazy', class: 'about-team-image', alt: block.settings.name }}
+            {% endif %}
+            
+            {% if block.settings.name != blank %}
+              <{{ team_name_tag }} class="about-team-name">{{ block.settings.name }}</{{ team_name_tag }}>
+            {% endif %}
+            
+            {% if block.settings.role != blank %}
+              <{{ team_role_tag }} class="about-team-role">{{ block.settings.role }}</{{ team_role_tag }}>
+            {% endif %}
+            
+            {% if block.settings.bio != blank %}
+              <{{ team_bio_tag }} class="about-team-bio">{{ block.settings.bio }}</{{ team_bio_tag }}>
+            {% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  
+</div>
+
+{% schema %}
+{
+  "name": "About",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Hero Section"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_hero",
+      "label": "Show Hero Section",
+      "default": true
+    },
+    {
+      "type": "image_picker",
+      "id": "hero_image",
+      "label": "Hero Image"
+    },
+    {
+      "type": "range",
+      "id": "hero_height_desktop",
+      "min": 30,
+      "max": 100,
+      "step": 5,
+      "unit": "vh",
+      "label": "Hero Height (Desktop)",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "hero_height_mobile",
+      "min": 30,
+      "max": 100,
+      "step": 5,
+      "unit": "vh",
+      "label": "Hero Height (Mobile)",
+      "default": 50
+    },
+    {
+      "type": "text",
+      "id": "hero_title",
+      "label": "Hero Title",
+      "default": "About Us"
+    },
+    {
+      "type": "select",
+      "id": "hero_title_tag",
+      "label": "Hero Title HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h1"
+    },
+    {
+      "type": "range",
+      "id": "hero_title_size",
+      "min": 20,
+      "max": 120,
+      "step": 2,
+      "unit": "px",
+      "label": "Hero Title Size (Desktop)",
+      "default": 56
+    },
+    {
+      "type": "range",
+      "id": "hero_title_size_mobile",
+      "min": 16,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "label": "Hero Title Size (Mobile)",
+      "default": 32
+    },
+    {
+      "type": "range",
+      "id": "hero_title_spacing",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Hero Title Bottom Spacing (Desktop)",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "hero_title_spacing_mobile",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Hero Title Bottom Spacing (Mobile)",
+      "default": 12
+    },
+    {
+      "type": "textarea",
+      "id": "hero_subtitle",
+      "label": "Hero Subtitle",
+      "default": "We're passionate about creating quality products"
+    },
+    {
+      "type": "select",
+      "id": "hero_subtitle_tag",
+      "label": "Hero Subtitle HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "p"
+    },
+    {
+      "type": "range",
+      "id": "hero_subtitle_size",
+      "min": 12,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "label": "Hero Subtitle Size (Desktop)",
+      "default": 18
+    },
+    {
+      "type": "range",
+      "id": "hero_subtitle_size_mobile",
+      "min": 12,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "label": "Hero Subtitle Size (Mobile)",
+      "default": 16
+    },
+    {
+      "type": "color",
+      "id": "hero_text_color",
+      "label": "Hero Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "select",
+      "id": "hero_text_align",
+      "label": "Hero Text Alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "select",
+      "id": "hero_vertical_align",
+      "label": "Hero Vertical Alignment",
+      "options": [
+        {
+          "value": "flex-start",
+          "label": "Top"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "flex-end",
+          "label": "Bottom"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "select",
+      "id": "hero_horizontal_align",
+      "label": "Hero Horizontal Alignment",
+      "options": [
+        {
+          "value": "flex-start",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "flex-end",
+          "label": "Right"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "range",
+      "id": "hero_content_max_width",
+      "min": 400,
+      "max": 1400,
+      "step": 50,
+      "unit": "px",
+      "label": "Hero Content Max Width",
+      "default": 800
+    },
+    {
+      "type": "range",
+      "id": "hero_padding_vertical",
+      "min": 20,
+      "max": 200,
+      "step": 10,
+      "unit": "px",
+      "label": "Hero Padding Vertical (Desktop)",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "hero_padding_horizontal",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "label": "Hero Padding Horizontal (Desktop)",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "hero_padding_vertical_mobile",
+      "min": 20,
+      "max": 120,
+      "step": 5,
+      "unit": "px",
+      "label": "Hero Padding Vertical (Mobile)",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "hero_padding_horizontal_mobile",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "label": "Hero Padding Horizontal (Mobile)",
+      "default": 20
+    },
+    {
+      "type": "checkbox",
+      "id": "show_hero_overlay",
+      "label": "Show Hero Overlay",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "hero_overlay_color",
+      "label": "Hero Overlay Color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "hero_overlay_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "label": "Hero Overlay Opacity",
+      "default": 40
+    },
+    {
+      "type": "header",
+      "content": "Story Section"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_story",
+      "label": "Show Story Section",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "story_title",
+      "label": "Story Title",
+      "default": "Our Story"
+    },
+    {
+      "type": "select",
+      "id": "story_title_tag",
+      "label": "Story Title HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "range",
+      "id": "story_title_size",
+      "min": 16,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "label": "Story Title Size (Desktop)",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "story_title_size_mobile",
+      "min": 16,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Story Title Size (Mobile)",
+      "default": 28
+    },
+    {
+      "type": "color",
+      "id": "story_title_color",
+      "label": "Story Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "story_title_spacing",
+      "min": 10,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "label": "Story Title Bottom Spacing",
+      "default": 24
+    },
+    {
+      "type": "richtext",
+      "id": "story_text",
+      "label": "Story Text",
+      "default": "<p>We started with a simple idea: to create products that make people's lives better. Since then, we've grown into a community of passionate individuals dedicated to quality and innovation.</p><p>Every product we create is thoughtfully designed and carefully crafted to bring joy and value to your daily life.</p>"
+    },
+    {
+      "type": "select",
+      "id": "story_text_tag",
+      "label": "Story Text HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "p"
+    },
+    {
+      "type": "range",
+      "id": "story_text_size",
+      "min": 12,
+      "max": 28,
+      "step": 1,
+      "unit": "px",
+      "label": "Story Text Size (Desktop)",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "story_text_size_mobile",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "label": "Story Text Size (Mobile)",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "story_text_color",
+      "label": "Story Text Color",
+      "default": "#666666"
+    },
+    {
+      "type": "range",
+      "id": "story_line_height",
+      "min": 1,
+      "max": 2.5,
+      "step": 0.1,
+      "label": "Story Line Height",
+      "default": 1.7
+    },
+    {
+      "type": "range",
+      "id": "story_paragraph_spacing",
+      "min": 8,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Story Paragraph Spacing",
+      "default": 16
+    },
+    {
+      "type": "image_picker",
+      "id": "story_image",
+      "label": "Story Image"
+    },
+    {
+      "type": "select",
+      "id": "story_image_position",
+      "label": "Story Image Position",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "right"
+    },
+    {
+      "type": "range",
+      "id": "story_image_radius",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Story Image Border Radius",
+      "default": 8
+    },
+    {
+      "type": "select",
+      "id": "story_vertical_align",
+      "label": "Story Vertical Alignment",
+      "options": [
+        {
+          "value": "start",
+          "label": "Top"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "end",
+          "label": "Bottom"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "range",
+      "id": "story_max_width",
+      "min": 800,
+      "max": 1600,
+      "step": 50,
+      "unit": "px",
+      "label": "Story Max Width",
+      "default": 1200
+    },
+    {
+      "type": "range",
+      "id": "story_gap",
+      "min": 20,
+      "max": 120,
+      "step": 5,
+      "unit": "px",
+      "label": "Story Gap (Desktop)",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "story_gap_mobile",
+      "min": 20,
+      "max": 80,
+      "step": 5,
+      "unit": "px",
+      "label": "Story Gap (Mobile)",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "story_padding_top",
+      "min": 20,
+      "max": 200,
+      "step": 10,
+      "unit": "px",
+      "label": "Story Padding Top (Desktop)",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "story_padding_bottom",
+      "min": 20,
+      "max": 200,
+      "step": 10,
+      "unit": "px",
+      "label": "Story Padding Bottom (Desktop)",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "story_padding_horizontal",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "label": "Story Padding Horizontal (Desktop)",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "story_padding_top_mobile",
+      "min": 20,
+      "max": 120,
+      "step": 5,
+      "unit": "px",
+      "label": "Story Padding Top (Mobile)",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "story_padding_bottom_mobile",
+      "min": 20,
+      "max": 120,
+      "step": 5,
+      "unit": "px",
+      "label": "Story Padding Bottom (Mobile)",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "story_padding_horizontal_mobile",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "label": "Story Padding Horizontal (Mobile)",
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "Values Section"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_values",
+      "label": "Show Values Section",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "values_title",
+      "label": "Values Section Title",
+      "default": "Our Values"
+    },
+    {
+      "type": "select",
+      "id": "values_title_tag",
+      "label": "Values Title HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "range",
+      "id": "values_title_size",
+      "min": 16,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "label": "Values Title Size (Desktop)",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "values_title_size_mobile",
+      "min": 16,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Values Title Size (Mobile)",
+      "default": 28
+    },
+    {
+      "type": "color",
+      "id": "values_title_color",
+      "label": "Values Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "select",
+      "id": "values_title_align",
+      "label": "Values Title Alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "range",
+      "id": "values_title_spacing",
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "label": "Values Title Bottom Spacing",
+      "default": 60
+    },
+    {
+      "type": "color",
+      "id": "values_bg_color",
+      "label": "Values Background Color",
+      "default": "#f8f8f8"
+    },
+    {
+      "type": "range",
+      "id": "values_max_width",
+      "min": 800,
+      "max": 1600,
+      "step": 50,
+      "unit": "px",
+      "label": "Values Max Width",
+      "default": 1200
+    },
+    {
+      "type": "range",
+      "id": "values_columns_desktop",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "label": "Values Columns (Desktop)",
+      "default": 3
+    },
+    {
+      "type": "select",
+      "id": "values_columns_mobile",
+      "label": "Values Columns (Mobile)",
+      "options": [
+        {
+          "value": "1",
+          "label": "1 Column"
+        },
+        {
+          "value": "2",
+          "label": "2 Columns"
+        }
+      ],
+      "default": "1"
+    },
+    {
+      "type": "range",
+      "id": "values_gap",
+      "min": 10,
+      "max": 80,
+      "step": 5,
+      "unit": "px",
+      "label": "Values Gap (Desktop)",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "values_gap_mobile",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "label": "Values Gap (Mobile)",
+      "default": 30
+    },
+    {
+      "type": "select",
+      "id": "values_item_align",
+      "label": "Values Item Alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "range",
+      "id": "values_item_padding",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "label": "Values Item Padding",
+      "default": 20
+    },
+    {
+      "type": "color",
+      "id": "values_item_bg",
+      "label": "Values Item Background",
+      "default": "rgba(0,0,0,0)"
+    },
+    {
+      "type": "range",
+      "id": "values_item_radius",
+      "min": 0,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "label": "Values Item Border Radius",
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "values_icon_size",
+      "min": 20,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "label": "Values Icon Size",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "values_icon_spacing",
+      "min": 8,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Values Icon Bottom Spacing",
+      "default": 16
+    },
+    {
+      "type": "select",
+      "id": "value_title_tag",
+      "label": "Value Title HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h3"
+    },
+    {
+      "type": "range",
+      "id": "value_title_size",
+      "min": 14,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "label": "Value Title Size (Desktop)",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "value_title_size_mobile",
+      "min": 14,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "label": "Value Title Size (Mobile)",
+      "default": 18
+    },
+    {
+      "type": "color",
+      "id": "value_title_color",
+      "label": "Value Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "value_title_spacing",
+      "min": 8,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "label": "Value Title Bottom Spacing",
+      "default": 12
+    },
+    {
+      "type": "select",
+      "id": "value_text_tag",
+      "label": "Value Text HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "p"
+    },
+    {
+      "type": "range",
+      "id": "value_text_size",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "label": "Value Text Size (Desktop)",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "value_text_size_mobile",
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Value Text Size (Mobile)",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "value_text_color",
+      "label": "Value Text Color",
+      "default": "#666666"
+    },
+    {
+      "type": "range",
+      "id": "value_line_height",
+      "min": 1,
+      "max": 2.5,
+      "step": 0.1,
+      "label": "Value Line Height",
+      "default": 1.6
+    },
+    {
+      "type": "range",
+      "id": "values_padding_top",
+      "min": 20,
+      "max": 200,
+      "step": 10,
+      "unit": "px",
+      "label": "Values Padding Top (Desktop)",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "values_padding_bottom",
+      "min": 20,
+      "max": 200,
+      "step": 10,
+      "unit": "px",
+      "label": "Values Padding Bottom (Desktop)",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "values_padding_horizontal",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "label": "Values Padding Horizontal (Desktop)",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "values_padding_top_mobile",
+      "min": 20,
+      "max": 120,
+      "step": 5,
+      "unit": "px",
+      "label": "Values Padding Top (Mobile)",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "values_padding_bottom_mobile",
+      "min": 20,
+      "max": 120,
+      "step": 5,
+      "unit": "px",
+      "label": "Values Padding Bottom (Mobile)",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "values_padding_horizontal_mobile",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "label": "Values Padding Horizontal (Mobile)",
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "Team Section"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_team",
+      "label": "Show Team Section",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "team_section_title",
+      "label": "Team Section Title",
+      "default": "Meet The Team"
+    },
+    {
+      "type": "select",
+      "id": "team_section_title_tag",
+      "label": "Team Section Title HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "range",
+      "id": "team_section_title_size",
+      "min": 16,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "label": "Team Section Title Size (Desktop)",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "team_section_title_size_mobile",
+      "min": 16,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Team Section Title Size (Mobile)",
+      "default": 28
+    },
+    {
+      "type": "color",
+      "id": "team_section_title_color",
+      "label": "Team Section Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "select",
+      "id": "team_title_align",
+      "label": "Team Title Alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "range",
+      "id": "team_section_title_spacing",
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "label": "Team Section Title Bottom Spacing",
+      "default": 60
+    },
+    {
+      "type": "color",
+      "id": "team_bg_color",
+      "label": "Team Background Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "team_max_width",
+      "min": 800,
+      "max": 1600,
+      "step": 50,
+      "unit": "px",
+      "label": "Team Max Width",
+      "default": 1200
+    },
+    {
+      "type": "range",
+      "id": "team_columns_desktop",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "label": "Team Columns (Desktop)",
+      "default": 3
+    },
+    {
+      "type": "select",
+      "id": "team_columns_mobile",
+      "label": "Team Columns (Mobile)",
+      "options": [
+        {
+          "value": "1",
+          "label": "1 Column"
+        },
+        {
+          "value": "2",
+          "label": "2 Columns"
+        }
+      ],
+      "default": "1"
+    },
+    {
+      "type": "range",
+      "id": "team_gap",
+      "min": 10,
+      "max": 80,
+      "step": 5,
+      "unit": "px",
+      "label": "Team Gap (Desktop)",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "team_gap_mobile",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "label": "Team Gap (Mobile)",
+      "default": 30
+    },
+    {
+      "type": "select",
+      "id": "team_item_align",
+      "label": "Team Item Alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "text",
+      "id": "team_image_ratio",
+      "label": "Team Image Aspect Ratio",
+      "default": "1 / 1",
+      "info": "Examples: 1/1 (square), 3/4 (portrait), 4/3 (landscape)"
+    },
+    {
+      "type": "range",
+      "id": "team_image_radius",
+      "min": 0,
+      "max": 200,
+      "step": 5,
+      "unit": "px",
+      "label": "Team Image Border Radius",
+      "default": 10,
+      "info": "Use 200+ for circular images"
+    },
+    {
+      "type": "range",
+      "id": "team_image_spacing",
+      "min": 8,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Team Image Bottom Spacing",
+      "default": 20
+    },
+    {
+      "type": "select",
+      "id": "team_name_tag",
+      "label": "Team Member Name HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h3"
+    },
+    {
+      "type": "range",
+      "id": "team_name_size",
+      "min": 14,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "label": "Team Member Name Size (Desktop)",
+      "default": 18
+    },
+    {
+      "type": "range",
+      "id": "team_name_size_mobile",
+      "min": 14,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "label": "Team Member Name Size (Mobile)",
+      "default": 16
+    },
+    {
+      "type": "color",
+      "id": "team_name_color",
+      "label": "Team Member Name Color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "team_name_spacing",
+      "min": 4,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "label": "Team Member Name Bottom Spacing",
+      "default": 8
+    },
+    {
+      "type": "select",
+      "id": "team_role_tag",
+      "label": "Team Member Role HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "p"
+    },
+    {
+      "type": "range",
+      "id": "team_role_size",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "label": "Team Member Role Size (Desktop)",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "team_role_size_mobile",
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Team Member Role Size (Mobile)",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "team_role_color",
+      "label": "Team Member Role Color",
+      "default": "#999999"
+    },
+    {
+      "type": "range",
+      "id": "team_role_spacing",
+      "min": 4,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "label": "Team Member Role Bottom Spacing",
+      "default": 12
+    },
+    {
+      "type": "select",
+      "id": "team_bio_tag",
+      "label": "Team Member Bio HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "p"
+    },
+    {
+      "type": "range",
+      "id": "team_bio_size",
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Team Member Bio Size (Desktop)",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "team_bio_size_mobile",
+      "min": 12,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "label": "Team Member Bio Size (Mobile)",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "team_bio_color",
+      "label": "Team Member Bio Color",
+      "default": "#666666"
+    },
+    {
+      "type": "range",
+      "id": "team_bio_line_height",
+      "min": 1,
+      "max": 2.5,
+      "step": 0.1,
+      "label": "Team Bio Line Height",
+      "default": 1.6
+    },
+    {
+      "type": "range",
+      "id": "team_padding_top",
+      "min": 20,
+      "max": 200,
+      "step": 10,
+      "unit": "px",
+      "label": "Team Padding Top (Desktop)",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "team_padding_bottom",
+      "min": 20,
+      "max": 200,
+      "step": 10,
+      "unit": "px",
+      "label": "Team Padding Bottom (Desktop)",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "team_padding_horizontal",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "label": "Team Padding Horizontal (Desktop)",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "team_padding_top_mobile",
+      "min": 20,
+      "max": 120,
+      "step": 5,
+      "unit": "px",
+      "label": "Team Padding Top (Mobile)",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "team_padding_bottom_mobile",
+      "min": 20,
+      "max": 120,
+      "step": 5,
+      "unit": "px",
+      "label": "Team Padding Bottom (Mobile)",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "team_padding_horizontal_mobile",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "label": "Team Padding Horizontal (Mobile)",
+      "default": 20
+    }
+  ],
+  "blocks": [
+    {
+      "type": "value",
+      "name": "Value",
+      "settings": [
+        {
+          "type": "text",
+          "id": "icon",
+          "label": "Icon (Emoji or Symbol)",
+          "default": "\u2728",
+          "info": "Use emoji or text symbol"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Value Title",
+          "default": "Quality"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "Value Description",
+          "default": "We're committed to the highest standards in everything we create."
+        }
+      ]
+    },
+    {
+      "type": "team_member",
+      "name": "Team Member",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Team Member Photo"
+        },
+        {
+          "type": "text",
+          "id": "name",
+          "label": "Name",
+          "default": "John Doe"
+        },
+        {
+          "type": "text",
+          "id": "role",
+          "label": "Role / Title",
+          "default": "Founder & CEO"
+        },
+        {
+          "type": "textarea",
+          "id": "bio",
+          "label": "Short Bio",
+          "default": "Passionate about creating meaningful products that improve people's lives."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "About",
+      "category": "Text"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,994 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "Clean Slate Pro",
+    "theme_version": "1.10.6",
+    "theme_author": "Mumin",
+    "theme_documentation_url": "https://buildcleanslate.com/pages/support",
+    "theme_support_url": "https://buildcleanslate.com/pages/support"
+  },
+  {
+    "name": "Global Background",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Background Media"
+      },
+      {
+        "type": "checkbox",
+        "id": "global_bg_enable",
+        "label": "Enable global background",
+        "default": false,
+        "info": "Add a background image, GIF, or video behind the entire site"
+      },
+      {
+        "type": "select",
+        "id": "global_bg_type",
+        "label": "Background type",
+        "options": [
+          {
+            "value": "image",
+            "label": "Image / GIF"
+          },
+          {
+            "value": "video",
+            "label": "Video"
+          }
+        ],
+        "default": "image"
+      },
+      {
+        "type": "image_picker",
+        "id": "global_bg_image",
+        "label": "Background image or GIF",
+        "info": "Upload an image or animated GIF. Recommended: 1920x1080 or larger"
+      },
+      {
+        "type": "video",
+        "id": "global_bg_video",
+        "label": "Background video",
+        "info": "Upload a video from Shopify Files (MP4, WebM). Video will autoplay, loop, and be muted"
+      },
+      {
+        "type": "header",
+        "content": "Appearance"
+      },
+      {
+        "type": "select",
+        "id": "global_bg_size",
+        "label": "Background size",
+        "options": [
+          {
+            "value": "cover",
+            "label": "Cover (fill screen)"
+          },
+          {
+            "value": "contain",
+            "label": "Contain (show full)"
+          },
+          {
+            "value": "auto",
+            "label": "Auto (original size)"
+          }
+        ],
+        "default": "cover"
+      },
+      {
+        "type": "select",
+        "id": "global_bg_position",
+        "label": "Background position",
+        "options": [
+          {
+            "value": "center center",
+            "label": "Center"
+          },
+          {
+            "value": "top center",
+            "label": "Top"
+          },
+          {
+            "value": "bottom center",
+            "label": "Bottom"
+          },
+          {
+            "value": "left center",
+            "label": "Left"
+          },
+          {
+            "value": "right center",
+            "label": "Right"
+          },
+          {
+            "value": "top left",
+            "label": "Top Left"
+          },
+          {
+            "value": "top right",
+            "label": "Top Right"
+          },
+          {
+            "value": "bottom left",
+            "label": "Bottom Left"
+          },
+          {
+            "value": "bottom right",
+            "label": "Bottom Right"
+          }
+        ],
+        "default": "center center"
+      },
+      {
+        "type": "checkbox",
+        "id": "global_bg_fixed",
+        "label": "Fixed position (parallax effect)",
+        "default": true,
+        "info": "Background stays fixed while content scrolls"
+      },
+      {
+        "type": "range",
+        "id": "global_bg_opacity",
+        "label": "Background opacity",
+        "min": 10,
+        "max": 100,
+        "step": 5,
+        "unit": "%",
+        "default": 100
+      },
+      {
+        "type": "header",
+        "content": "Overlay"
+      },
+      {
+        "type": "checkbox",
+        "id": "global_bg_overlay_enable",
+        "label": "Enable overlay",
+        "default": false,
+        "info": "Add a color overlay on top of the background"
+      },
+      {
+        "type": "color",
+        "id": "global_bg_overlay_color",
+        "label": "Overlay color",
+        "default": "#000000"
+      },
+      {
+        "type": "range",
+        "id": "global_bg_overlay_opacity",
+        "label": "Overlay opacity",
+        "min": 5,
+        "max": 95,
+        "step": 5,
+        "unit": "%",
+        "default": 30
+      }
+    ]
+  },
+  {
+    "name": "t:general.typography",
+    "settings": [
+      {
+        "type": "header",
+        "content": "H1 Typography"
+      },
+      {
+        "type": "checkbox",
+        "id": "h1_enable_custom_font",
+        "label": "Enable custom font",
+        "default": false,
+        "info": "When disabled, the Shopify font picker below is used for H1"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_h1_font",
+        "default": "geist_n9",
+        "label": "H1 font family",
+        "info": "Used when custom font is disabled"
+      },
+      {
+        "type": "text",
+        "id": "h1_custom_font_name",
+        "label": "Font name",
+        "info": "Give your custom font a name (e.g., 'Geist', 'Heebo')"
+      },
+      {
+        "type": "url",
+        "id": "h1_custom_font_url",
+        "label": "Custom font URL",
+        "info": "Upload .woff2 to Settings > Files, paste URL here"
+      },
+      {
+        "type": "header",
+        "content": "H2 Typography"
+      },
+      {
+        "type": "checkbox",
+        "id": "h2_enable_custom_font",
+        "label": "Enable custom font",
+        "default": false,
+        "info": "When disabled, the Shopify font picker below is used for H2"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_h2_font",
+        "default": "geist_n8",
+        "label": "H2 font family",
+        "info": "Used when custom font is disabled"
+      },
+      {
+        "type": "text",
+        "id": "h2_custom_font_name",
+        "label": "Font name",
+        "info": "Give your custom font a name (e.g., 'Geist', 'Heebo')"
+      },
+      {
+        "type": "url",
+        "id": "h2_custom_font_url",
+        "label": "Custom font URL",
+        "info": "Upload .woff2 to Settings > Files, paste URL here"
+      },
+      {
+        "type": "header",
+        "content": "H3 Typography"
+      },
+      {
+        "type": "checkbox",
+        "id": "h3_enable_custom_font",
+        "label": "Enable custom font",
+        "default": false,
+        "info": "When disabled, the Shopify font picker below is used for H3"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_h3_font",
+        "default": "geist_n7",
+        "label": "H3 font family",
+        "info": "Used when custom font is disabled"
+      },
+      {
+        "type": "text",
+        "id": "h3_custom_font_name",
+        "label": "Font name",
+        "info": "Give your custom font a name (e.g., 'Geist', 'Heebo')"
+      },
+      {
+        "type": "url",
+        "id": "h3_custom_font_url",
+        "label": "Custom font URL",
+        "info": "Upload .woff2 to Settings > Files, paste URL here"
+      },
+      {
+        "type": "header",
+        "content": "H4 Typography"
+      },
+      {
+        "type": "checkbox",
+        "id": "h4_enable_custom_font",
+        "label": "Enable custom font",
+        "default": false,
+        "info": "When disabled, the Shopify font picker below is used for H4"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_h4_font",
+        "default": "geist_n6",
+        "label": "H4 font family",
+        "info": "Used when custom font is disabled"
+      },
+      {
+        "type": "text",
+        "id": "h4_custom_font_name",
+        "label": "Font name",
+        "info": "Give your custom font a name (e.g., 'Geist', 'Heebo')"
+      },
+      {
+        "type": "url",
+        "id": "h4_custom_font_url",
+        "label": "Custom font URL",
+        "info": "Upload .woff2 to Settings > Files, paste URL here"
+      },
+      {
+        "type": "header",
+        "content": "H5 Typography"
+      },
+      {
+        "type": "checkbox",
+        "id": "h5_enable_custom_font",
+        "label": "Enable custom font",
+        "default": false,
+        "info": "When disabled, the Shopify font picker below is used for H5"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_h5_font",
+        "default": "geist_n5",
+        "label": "H5 font family",
+        "info": "Used when custom font is disabled"
+      },
+      {
+        "type": "text",
+        "id": "h5_custom_font_name",
+        "label": "Font name",
+        "info": "Give your custom font a name (e.g., 'Geist', 'Heebo')"
+      },
+      {
+        "type": "url",
+        "id": "h5_custom_font_url",
+        "label": "Custom font URL",
+        "info": "Upload .woff2 to Settings > Files, paste URL here"
+      },
+      {
+        "type": "header",
+        "content": "H6 Typography"
+      },
+      {
+        "type": "checkbox",
+        "id": "h6_enable_custom_font",
+        "label": "Enable custom font",
+        "default": false,
+        "info": "When disabled, the Shopify font picker below is used for H6"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_h6_font",
+        "default": "geist_n4",
+        "label": "H6 font family",
+        "info": "Used when custom font is disabled"
+      },
+      {
+        "type": "text",
+        "id": "h6_custom_font_name",
+        "label": "Font name",
+        "info": "Give your custom font a name (e.g., 'Geist', 'Heebo')"
+      },
+      {
+        "type": "url",
+        "id": "h6_custom_font_url",
+        "label": "Custom font URL",
+        "info": "Upload .woff2 to Settings > Files, paste URL here"
+      },
+      {
+        "type": "header",
+        "content": "Paragraph Typography"
+      },
+      {
+        "type": "checkbox",
+        "id": "paragraph_enable_custom_font",
+        "label": "Enable custom font",
+        "default": false,
+        "info": "When disabled, the Shopify font picker below is used for Paragraph"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_paragraph_font",
+        "default": "geist_n3",
+        "label": "Paragraph font family",
+        "info": "Used when custom font is disabled"
+      },
+      {
+        "type": "text",
+        "id": "paragraph_custom_font_name",
+        "label": "Font name",
+        "info": "Give your custom font a name (e.g., 'Geist', 'Heebo')"
+      },
+      {
+        "type": "url",
+        "id": "paragraph_custom_font_url",
+        "label": "Custom font URL",
+        "info": "Upload .woff2 to Settings > Files, paste URL here"
+      },
+      {
+        "type": "header",
+        "content": "Span Typography"
+      },
+      {
+        "type": "checkbox",
+        "id": "span_enable_custom_font",
+        "label": "Enable custom font",
+        "default": false,
+        "info": "When disabled, the Shopify font picker below is used for Span"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_span_font",
+        "default": "geist_n2",
+        "label": "Span font family",
+        "info": "Used when custom font is disabled"
+      },
+      {
+        "type": "text",
+        "id": "span_custom_font_name",
+        "label": "Font name",
+        "info": "Give your custom font a name (e.g., 'Geist', 'Heebo')"
+      },
+      {
+        "type": "url",
+        "id": "span_custom_font_url",
+        "label": "Custom font URL",
+        "info": "Upload .woff2 to Settings > Files, paste URL here"
+      }
+    ]
+  },
+  {
+    "name": "t:general.colors",
+    "settings": [
+      {
+        "type": "color",
+        "id": "background_color",
+        "default": "#FFFFFF",
+        "label": "t:labels.background"
+      },
+      {
+        "type": "color",
+        "id": "foreground_color",
+        "default": "#333333",
+        "label": "t:labels.foreground"
+      },
+      {
+        "type": "range",
+        "id": "input_corner_radius",
+        "min": 0,
+        "max": 10,
+        "step": 1,
+        "unit": "px",
+        "label": "t:labels.input_corner_radius",
+        "default": 4
+      }
+    ]
+  },
+  {
+    "name": "Custom Cursor",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Custom Mouse Cursor"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_custom_cursor",
+        "label": "Enable Custom Cursor",
+        "default": false,
+        "info": "Use a custom cursor for your site"
+      },
+      {
+        "type": "image_picker",
+        "id": "cursor_default",
+        "label": "Default Cursor Image",
+        "info": "Recommended size: 32x32px. PNG with transparency works best."
+      },
+      {
+        "type": "image_picker",
+        "id": "cursor_pointer",
+        "label": "Pointer Cursor Image (Hover)",
+        "info": "Shows when hovering over links and buttons. Recommended size: 32x32px."
+      },
+      {
+        "type": "range",
+        "id": "cursor_size",
+        "min": 16,
+        "max": 64,
+        "step": 4,
+        "unit": "px",
+        "label": "Cursor Size",
+        "default": 32,
+        "info": "Adjust the display size of your cursor"
+      },
+      {
+        "type": "header",
+        "content": "Cursor Hotspot"
+      },
+      {
+        "type": "paragraph",
+        "content": "Set the click point of the cursor (0,0 is top-left corner)"
+      },
+      {
+        "type": "range",
+        "id": "cursor_hotspot_x",
+        "min": 0,
+        "max": 32,
+        "step": 1,
+        "unit": "px",
+        "label": "Hotspot X Position",
+        "default": 0,
+        "info": "Horizontal position of the cursor's click point"
+      },
+      {
+        "type": "range",
+        "id": "cursor_hotspot_y",
+        "min": 0,
+        "max": 32,
+        "step": 1,
+        "unit": "px",
+        "label": "Hotspot Y Position",
+        "default": 0,
+        "info": "Vertical position of the cursor's click point"
+      }
+    ]
+  },
+  {
+    "name": "Favicon",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Site Favicon"
+      },
+      {
+        "type": "paragraph",
+        "content": "Upload your favicon image. Recommended size: 32x32px or 64x64px. PNG or ICO format works best."
+      },
+      {
+        "type": "image_picker",
+        "id": "favicon",
+        "label": "Favicon Image",
+        "info": "This icon will appear in browser tabs and bookmarks"
+      }
+    ]
+  },
+  {
+    "name": "Image Preloader",
+    "settings": [
+      {
+        "type": "header",
+        "content": "\u23f3 Global Image Preloader"
+      },
+      {
+        "type": "paragraph",
+        "content": "Shows pulsing text while images load. Enable globally here, then toggle per-section in individual section settings."
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_image_preloader",
+        "label": "Enable image preloader",
+        "default": false,
+        "info": "Master switch for image preloader across all sections"
+      },
+      {
+        "type": "header",
+        "content": "Preloader Text"
+      },
+      {
+        "type": "text",
+        "id": "image_preloader_text",
+        "label": "Preloader text",
+        "info": "Leave blank to use shop name"
+      },
+      {
+        "type": "select",
+        "id": "image_preloader_tag",
+        "label": "Text style",
+        "default": "h4",
+        "options": [
+          {
+            "value": "h1",
+            "label": "H1"
+          },
+          {
+            "value": "h2",
+            "label": "H2"
+          },
+          {
+            "value": "h3",
+            "label": "H3"
+          },
+          {
+            "value": "h4",
+            "label": "H4"
+          },
+          {
+            "value": "h5",
+            "label": "H5"
+          },
+          {
+            "value": "h6",
+            "label": "H6"
+          },
+          {
+            "value": "p",
+            "label": "Paragraph"
+          },
+          {
+            "value": "span",
+            "label": "Span"
+          }
+        ]
+      },
+      {
+        "type": "range",
+        "id": "image_preloader_size",
+        "label": "Text size",
+        "min": 8,
+        "max": 48,
+        "step": 1,
+        "unit": "px",
+        "default": 14
+      },
+      {
+        "type": "header",
+        "content": "Colors"
+      },
+      {
+        "type": "color",
+        "id": "image_preloader_color",
+        "label": "Text color",
+        "default": "#000000"
+      },
+      {
+        "type": "color",
+        "id": "image_preloader_bg",
+        "label": "Background color",
+        "default": "#f5f5f5"
+      },
+      {
+        "type": "header",
+        "content": "Text Styling"
+      },
+      {
+        "type": "checkbox",
+        "id": "image_preloader_uppercase",
+        "label": "Uppercase text",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "image_preloader_spacing",
+        "label": "Letter spacing",
+        "min": 0,
+        "max": 10,
+        "step": 0.5,
+        "unit": "px",
+        "default": 2
+      },
+      {
+        "type": "header",
+        "content": "Section Toggles"
+      },
+      {
+        "type": "paragraph",
+        "content": "Enable or disable preloader for specific sections (requires master switch to be ON)"
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_product_page",
+        "label": "Product page images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_collection",
+        "label": "Collection page images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_product_grid",
+        "label": "Custom product grid images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_search",
+        "label": "Search drawer images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_cart",
+        "label": "Cart page images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_lookbook",
+        "label": "Lookbook images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_shop_the_look",
+        "label": "Shop the look images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_hero",
+        "label": "Hero section images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_collections_list",
+        "label": "Collections list images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_blog",
+        "label": "Blog post images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_article",
+        "label": "Article images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_dual_hero",
+        "label": "Dual hero images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_split_content",
+        "label": "Split content images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_lookbook_gallery",
+        "label": "Lookbook gallery images",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "preloader_product_editorial",
+        "label": "Product editorial images",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "SEO & Social",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Logo for SEO"
+      },
+      {
+        "type": "image_picker",
+        "id": "logo",
+        "label": "Site Logo",
+        "info": "Used in Google search results and social sharing. Recommended: 600x200px PNG with transparent background."
+      },
+      {
+        "type": "header",
+        "content": "Social Media Links"
+      },
+      {
+        "type": "paragraph",
+        "content": "Add your social media profile URLs. These appear in Google's Knowledge Panel and help with brand recognition."
+      },
+      {
+        "type": "url",
+        "id": "social_facebook_link",
+        "label": "Facebook"
+      },
+      {
+        "type": "url",
+        "id": "social_instagram_link",
+        "label": "Instagram"
+      },
+      {
+        "type": "url",
+        "id": "social_twitter_link",
+        "label": "X (Twitter)"
+      },
+      {
+        "type": "url",
+        "id": "social_tiktok_link",
+        "label": "TikTok"
+      },
+      {
+        "type": "url",
+        "id": "social_youtube_link",
+        "label": "YouTube"
+      },
+      {
+        "type": "url",
+        "id": "social_pinterest_link",
+        "label": "Pinterest"
+      },
+      {
+        "type": "url",
+        "id": "social_linkedin_link",
+        "label": "LinkedIn"
+      },
+      {
+        "type": "header",
+        "content": "Local Business (Physical Store)"
+      },
+      {
+        "type": "paragraph",
+        "content": "Enable if you have a physical store location. This helps with local Google searches."
+      },
+      {
+        "type": "checkbox",
+        "id": "local_business_enable",
+        "label": "Enable local business schema",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "local_business_phone",
+        "label": "Phone number"
+      },
+      {
+        "type": "text",
+        "id": "local_business_email",
+        "label": "Email",
+        "info": "Leave blank to use shop email"
+      },
+      {
+        "type": "text",
+        "id": "local_business_street",
+        "label": "Street address"
+      },
+      {
+        "type": "text",
+        "id": "local_business_city",
+        "label": "City"
+      },
+      {
+        "type": "text",
+        "id": "local_business_state",
+        "label": "State / Province"
+      },
+      {
+        "type": "text",
+        "id": "local_business_zip",
+        "label": "Postal / Zip code"
+      },
+      {
+        "type": "text",
+        "id": "local_business_country",
+        "label": "Country",
+        "default": "US"
+      },
+      {
+        "type": "checkbox",
+        "id": "local_business_hours",
+        "label": "Add business hours",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "local_business_days",
+        "label": "Days open",
+        "info": "Comma-separated: Monday,Tuesday,Wednesday,Thursday,Friday",
+        "default": "Monday,Tuesday,Wednesday,Thursday,Friday"
+      },
+      {
+        "type": "text",
+        "id": "local_business_opens",
+        "label": "Opening time",
+        "info": "24-hour format: 09:00",
+        "default": "09:00"
+      },
+      {
+        "type": "text",
+        "id": "local_business_closes",
+        "label": "Closing time",
+        "info": "24-hour format: 17:00",
+        "default": "17:00"
+      }
+    ]
+  },
+  {
+    "name": "Currency & Localization",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Currency Selector"
+      },
+      {
+        "type": "paragraph",
+        "content": "The currency selector shows countries/currencies based on your Shopify Markets settings. Configure markets in Shopify Admin \u2192 Settings \u2192 Markets."
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_currency_selector",
+        "label": "Enable currency selector",
+        "info": "Master toggle for currency selector across the theme",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "currency_show_in_menu_drawer",
+        "label": "Show in menu drawer",
+        "info": "Display currency selector in the menu drawer",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "currency_label",
+        "label": "Currency label text",
+        "info": "Optional label above the dropdown. Leave empty for no label."
+      },
+      {
+        "type": "header",
+        "content": "Dropdown Styling"
+      },
+      {
+        "type": "text",
+        "id": "currency_select_width",
+        "label": "Select width",
+        "info": "Use 'auto', '100%', or px value like '200px'",
+        "default": "100%"
+      },
+      {
+        "type": "range",
+        "id": "currency_padding_y",
+        "label": "Vertical padding",
+        "min": 4,
+        "max": 20,
+        "step": 1,
+        "unit": "px",
+        "default": 10
+      },
+      {
+        "type": "range",
+        "id": "currency_padding_x",
+        "label": "Horizontal padding",
+        "min": 8,
+        "max": 24,
+        "step": 1,
+        "unit": "px",
+        "default": 12
+      },
+      {
+        "type": "color",
+        "id": "currency_text_color",
+        "label": "Text color",
+        "default": "#ffffff"
+      },
+      {
+        "type": "color",
+        "id": "currency_bg_color",
+        "label": "Background color",
+        "default": "rgba(0,0,0,0)"
+      },
+      {
+        "type": "color",
+        "id": "currency_border_color",
+        "label": "Border color",
+        "default": "#ffffff"
+      },
+      {
+        "type": "range",
+        "id": "currency_border_width",
+        "label": "Border width",
+        "min": 0,
+        "max": 3,
+        "step": 1,
+        "unit": "px",
+        "default": 1
+      },
+      {
+        "type": "range",
+        "id": "currency_border_radius",
+        "label": "Border radius",
+        "min": 0,
+        "max": 20,
+        "step": 1,
+        "unit": "px",
+        "default": 0
+      },
+      {
+        "type": "header",
+        "content": "Dropdown Options"
+      },
+      {
+        "type": "color",
+        "id": "currency_option_bg_color",
+        "label": "Option background color",
+        "default": "#1a1a1a"
+      },
+      {
+        "type": "color",
+        "id": "currency_option_text_color",
+        "label": "Option text color",
+        "default": "#ffffff"
+      }
+    ]
+  }
+]

@@ -1,0 +1,40 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "404",
+      "settings": {
+        "error_code_text": "404",
+        "error_code_tag": "h3",
+        "error_code_size_px": 80,
+        "error_code_color": "#000000",
+        "message_text": "Page not found",
+        "message_tag": "h3",
+        "message_size_px": 18,
+        "message_color": "#666666",
+        "button_text": "Back to home page",
+        "button_link": "",
+        "button_text_transform": "uppercase",
+        "button_bg_color": "#000000",
+        "button_text_color": "#ffffff",
+        "button_hover_bg": "#333333",
+        "button_hover_text": "#ffffff",
+        "button_radius_px": 0,
+        "bg_color": "#ffffff",
+        "pad_t": 100,
+        "pad_b": 100
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

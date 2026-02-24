@@ -1,0 +1,1023 @@
+{% comment %} Client Services — single-page tabbed layout - Top bar: left clickable label, vertical divider, right tabs - Uses real URLs + history.pushState (no page reload) - Customizable form with dynamic dropdown questions - Smart scroll arrows that only appear when needed - Dynamic tabs that can be added/removed via blocks {% endcomment %}
+
+{% liquid
+  assign current_tab = 'client-services'
+  for block in section.blocks
+    if block.type == 'tab' and page.id == block.settings.page.id
+      assign current_tab = block.settings.tab_id
+      break
+    endif
+  endfor
+%}
+
+<style>
+  /* Apply CSS variables to HTML tags */
+  #ClientServices-{{ section.id }} h1 {
+    font-family: var(--font-h1--family);
+    font-style: var(--font-h1--style);
+    font-weight: var(--font-h1--weight);
+  }
+  #ClientServices-{{ section.id }} h2 {
+    font-family: var(--font-h2--family);
+    font-style: var(--font-h2--style);
+    font-weight: var(--font-h2--weight);
+  }
+  #ClientServices-{{ section.id }} h3 {
+    font-family: var(--font-h3--family);
+    font-style: var(--font-h3--style);
+    font-weight: var(--font-h3--weight);
+  }
+  #ClientServices-{{ section.id }} h4 {
+    font-family: var(--font-h4--family);
+    font-style: var(--font-h4--style);
+    font-weight: var(--font-h4--weight);
+  }
+  #ClientServices-{{ section.id }} h5 {
+    font-family: var(--font-h5--family);
+    font-style: var(--font-h5--style);
+    font-weight: var(--font-h5--weight);
+  }
+  #ClientServices-{{ section.id }} h6 {
+    font-family: var(--font-h6--family);
+    font-style: var(--font-h6--style);
+    font-weight: var(--font-h6--weight);
+  }
+  #ClientServices-{{ section.id }} p {
+    font-family: var(--font-paragraph--family);
+    font-style: var(--font-paragraph--style);
+    font-weight: var(--font-paragraph--weight);
+  }
+  #ClientServices-{{ section.id }} span {
+    font-family: var(--font-span--family);
+    font-style: var(--font-span--style);
+    font-weight: var(--font-span--weight);
+  }
+
+  /* Full browser width and height */
+  #ClientServices-{{ section.id }} {
+    width: 100vw;
+    min-height: 100vh;
+    margin-left: calc(-50vw + 50%);
+    box-sizing: border-box;
+    padding-top: {{ section.settings.padding_top }}px;
+    padding-bottom: {{ section.settings.padding_bottom }}px;
+  }
+  
+  #ClientServices-{{ section.id }} .ald-cs-container {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+</style>
+
+<section id="ClientServices-{{ section.id }}" class="ald-cs-root" data-current-tab="{{ current_tab }}">
+  <div class="ald-cs-container">
+    <div class="ald-cs-bar">
+      {% unless section.settings.hide_client_services_tab %}
+        <div class="ald-cs-left">
+          {%- assign _label_id = 'cs-label-' | append: section.id -%}
+          <style>
+            #{{ _label_id }}{
+              font-size:{{ section.settings.label_size | default: 11 }}px;
+              color:{{ section.settings.label_color | default: '#000000' }};
+              display:inline-block;
+              font-weight:500;
+              letter-spacing:.15em;
+              text-transform:uppercase;
+              text-decoration:none;
+              padding:4px 0;
+              transition:opacity .2s ease;
+              margin:0;
+            }
+            #{{ _label_id }}:hover,
+            #{{ _label_id }}.is-active{
+              opacity:.6;
+            }
+          </style>
+          {%- assign _label_tag = section.settings.label_tag | default: 'span' -%}
+          {%- case _label_tag -%}
+            {%- when 'h1','h2','h3','h4','h5','h6','p','span' -%}
+            {%- else -%}
+              {%- assign _label_tag = 'span' -%}
+          {%- endcase -%}
+          <a class="ald-cs-label ald-cs-link" data-tab="client-services" href="{{ section.settings.page_client_services.url | default: '/pages/client-services' }}">
+            <{{ _label_tag }} id="{{ _label_id }}">{{ section.settings.left_label | default: 'CLIENT SERVICES' }}</{{ _label_tag }}>
+          </a>
+        </div>
+        <div class="ald-cs-divider-v"></div>
+      {% endunless %}
+
+      <button class="ald-cs-scroll-arrow ald-cs-scroll-left" aria-label="Scroll tabs left" style="display: none;">
+        <svg width="8" height="12" viewBox="0 0 8 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 1L2 6L7 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <nav class="ald-cs-nav" aria-label="Client Services">
+        <ul class="ald-cs-tabs" role="tablist">
+          {% for block in section.blocks %}
+            {% if block.type == 'tab' %}
+              <li class="ald-cs-tab" role="presentation" {{ block.shopify_attributes }}>
+                {%- assign _tab_id = 'cs-tab-' | append: block.id -%}
+                <style>
+                  #{{ _tab_id }}{
+                    font-size:{{ section.settings.tab_size | default: 11 }}px;
+                    color:{{ section.settings.tab_color | default: '#000000' }};
+                    display:inline-block;
+                    font-weight:400;
+                    letter-spacing:.05em;
+                    text-decoration:none;
+                    padding:4px 0;
+                    position:relative;
+                    transition:opacity .2s ease;
+                    margin:0;
+                  }
+                  #{{ _tab_id }}:hover{
+                    opacity:.6;
+                  }
+                  .ald-cs-link.is-active #{{ _tab_id }}{
+                    font-weight:500;
+                  }
+                </style>
+                {%- assign _tab_tag = section.settings.tab_tag | default: 'span' -%}
+                {%- case _tab_tag -%}
+                  {%- when 'h1','h2','h3','h4','h5','h6','p','span' -%}
+                  {%- else -%}
+                    {%- assign _tab_tag = 'span' -%}
+                {%- endcase -%}
+                <a class="ald-cs-link" role="tab" data-tab="{{ block.settings.tab_id }}" href="{{ block.settings.page.url | default: '#' }}">
+                  <{{ _tab_tag }} id="{{ _tab_id }}">{{ block.settings.tab_label }}</{{ _tab_tag }}>
+                </a>
+              </li>
+            {% endif %}
+          {% endfor %}
+          
+          {% comment %} Store Policy Tabs {% endcomment %}
+          {% if section.settings.show_policy_tabs %}
+            {% if section.settings.show_refund_policy %}
+              <li class="ald-cs-tab" role="presentation">
+                {%- assign _policy_tab_id = 'cs-policy-refund-' | append: section.id -%}
+                <style>
+                  #{{ _policy_tab_id }}{
+                    font-size:{{ section.settings.tab_size | default: 11 }}px;
+                    color:{{ section.settings.tab_color | default: '#000000' }};
+                    display:inline-block;
+                    font-weight:400;
+                    letter-spacing:.05em;
+                    text-decoration:none;
+                    padding:4px 0;
+                    position:relative;
+                    transition:opacity .2s ease;
+                    margin:0;
+                  }
+                  #{{ _policy_tab_id }}:hover{ opacity:.6; }
+                  .ald-cs-link.is-active #{{ _policy_tab_id }}{ font-weight:500; }
+                </style>
+                {%- assign _tab_tag = section.settings.tab_tag | default: 'span' -%}
+                <a class="ald-cs-link" role="tab" data-tab="policy-refund" href="#policy-refund">
+                  <{{ _tab_tag }} id="{{ _policy_tab_id }}">{{ section.settings.refund_policy_text | default: 'Refund Policy' }}</{{ _tab_tag }}>
+                </a>
+              </li>
+            {% endif %}
+            
+            {% if section.settings.show_privacy_policy %}
+              <li class="ald-cs-tab" role="presentation">
+                {%- assign _policy_tab_id = 'cs-policy-privacy-' | append: section.id -%}
+                <style>
+                  #{{ _policy_tab_id }}{
+                    font-size:{{ section.settings.tab_size | default: 11 }}px;
+                    color:{{ section.settings.tab_color | default: '#000000' }};
+                    display:inline-block;
+                    font-weight:400;
+                    letter-spacing:.05em;
+                    text-decoration:none;
+                    padding:4px 0;
+                    position:relative;
+                    transition:opacity .2s ease;
+                    margin:0;
+                  }
+                  #{{ _policy_tab_id }}:hover{ opacity:.6; }
+                  .ald-cs-link.is-active #{{ _policy_tab_id }}{ font-weight:500; }
+                </style>
+                {%- assign _tab_tag = section.settings.tab_tag | default: 'span' -%}
+                <a class="ald-cs-link" role="tab" data-tab="policy-privacy" href="#policy-privacy">
+                  <{{ _tab_tag }} id="{{ _policy_tab_id }}">{{ section.settings.privacy_policy_text | default: 'Privacy Policy' }}</{{ _tab_tag }}>
+                </a>
+              </li>
+            {% endif %}
+            
+            {% if section.settings.show_terms_policy %}
+              <li class="ald-cs-tab" role="presentation">
+                {%- assign _policy_tab_id = 'cs-policy-terms-' | append: section.id -%}
+                <style>
+                  #{{ _policy_tab_id }}{
+                    font-size:{{ section.settings.tab_size | default: 11 }}px;
+                    color:{{ section.settings.tab_color | default: '#000000' }};
+                    display:inline-block;
+                    font-weight:400;
+                    letter-spacing:.05em;
+                    text-decoration:none;
+                    padding:4px 0;
+                    position:relative;
+                    transition:opacity .2s ease;
+                    margin:0;
+                  }
+                  #{{ _policy_tab_id }}:hover{ opacity:.6; }
+                  .ald-cs-link.is-active #{{ _policy_tab_id }}{ font-weight:500; }
+                </style>
+                {%- assign _tab_tag = section.settings.tab_tag | default: 'span' -%}
+                <a class="ald-cs-link" role="tab" data-tab="policy-terms" href="#policy-terms">
+                  <{{ _tab_tag }} id="{{ _policy_tab_id }}">{{ section.settings.terms_policy_text | default: 'Terms of Service' }}</{{ _tab_tag }}>
+                </a>
+              </li>
+            {% endif %}
+            
+            {% if section.settings.show_shipping_policy %}
+              <li class="ald-cs-tab" role="presentation">
+                {%- assign _policy_tab_id = 'cs-policy-shipping-' | append: section.id -%}
+                <style>
+                  #{{ _policy_tab_id }}{
+                    font-size:{{ section.settings.tab_size | default: 11 }}px;
+                    color:{{ section.settings.tab_color | default: '#000000' }};
+                    display:inline-block;
+                    font-weight:400;
+                    letter-spacing:.05em;
+                    text-decoration:none;
+                    padding:4px 0;
+                    position:relative;
+                    transition:opacity .2s ease;
+                    margin:0;
+                  }
+                  #{{ _policy_tab_id }}:hover{ opacity:.6; }
+                  .ald-cs-link.is-active #{{ _policy_tab_id }}{ font-weight:500; }
+                </style>
+                {%- assign _tab_tag = section.settings.tab_tag | default: 'span' -%}
+                <a class="ald-cs-link" role="tab" data-tab="policy-shipping" href="#policy-shipping">
+                  <{{ _tab_tag }} id="{{ _policy_tab_id }}">{{ section.settings.shipping_policy_text | default: 'Shipping Policy' }}</{{ _tab_tag }}>
+                </a>
+              </li>
+            {% endif %}
+            
+            {% if section.settings.show_contact_policy %}
+              <li class="ald-cs-tab" role="presentation">
+                {%- assign _policy_tab_id = 'cs-policy-contact-' | append: section.id -%}
+                <style>
+                  #{{ _policy_tab_id }}{
+                    font-size:{{ section.settings.tab_size | default: 11 }}px;
+                    color:{{ section.settings.tab_color | default: '#000000' }};
+                    display:inline-block;
+                    font-weight:400;
+                    letter-spacing:.05em;
+                    text-decoration:none;
+                    padding:4px 0;
+                    position:relative;
+                    transition:opacity .2s ease;
+                    margin:0;
+                  }
+                  #{{ _policy_tab_id }}:hover{ opacity:.6; }
+                  .ald-cs-link.is-active #{{ _policy_tab_id }}{ font-weight:500; }
+                </style>
+                {%- assign _tab_tag = section.settings.tab_tag | default: 'span' -%}
+                <a class="ald-cs-link" role="tab" data-tab="policy-contact" href="#policy-contact">
+                  <{{ _tab_tag }} id="{{ _policy_tab_id }}">{{ section.settings.contact_policy_text | default: 'Contact Information' }}</{{ _tab_tag }}>
+                </a>
+              </li>
+            {% endif %}
+          {% endif %}
+        </ul>
+      </nav>
+
+      <button class="ald-cs-scroll-arrow ald-cs-scroll-right" aria-label="Scroll tabs right" style="display: none;">
+        <svg width="8" height="12" viewBox="0 0 8 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 1L6 6L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    {% if section.settings.show_divider %}<div class="ald-cs-divider-h"></div>{% endif %}
+
+    <div class="ald-cs-panels">
+      {% unless section.settings.hide_client_services_tab %}
+        <div class="ald-cs-panel" data-panel="client-services" role="tabpanel">
+          <div class="ald-cs-content-wrapper">
+            {% if section.settings.intro != blank %}
+              {%- assign _intro_id = 'intro-' | append: section.id -%}
+              <style>
+                #{{ _intro_id }}{
+                  font-size:{{ section.settings.intro_size | default: 10 }}px;
+                  color:{{ section.settings.intro_color | default: '#000000' }};
+                  line-height:{{ section.settings.intro_line_height | default: 1.6 }};
+                  letter-spacing:{{ section.settings.intro_letter_spacing | default: 0 }}em;
+                  text-align:{{ section.settings.intro_align | default: 'center' }};
+                  margin:0;word-wrap:break-word;overflow-wrap:anywhere;
+                }
+                /* link color customization removed */
+                @media(max-width:749px){ {% if section.settings.intro_hide_mobile %}#{{ _intro_id }}{display:none;}{% endif %} }
+                @media(min-width:750px){ {% if section.settings.intro_hide_desktop %}#{{ _intro_id }}{display:none;}{% endif %} }
+              </style>
+              {%- assign _intro_tag = section.settings.intro_tag | default: 'h6' -%}{%- case _intro_tag -%}{%- when 'h1','h2','h3','h4','h5','h6','p','span' -%}{%- else -%}{%- assign _intro_tag = 'p' -%}{%- endcase -%}
+              <{{ _intro_tag }} id="{{ _intro_id }}" class="rte">{{ section.settings.intro }}</{{ _intro_tag }}>
+            {% endif %}
+
+            {% if section.settings.show_hours or section.settings.hours_text != blank %}
+              <div class="ald-cs-hours">
+                {% if section.settings.show_hours %}
+                  {%- assign _hl_id = 'hours-label-' | append: section.id -%}
+                  <style>
+                    #{{ _hl_id }}{
+                      font-size:{{ section.settings.hours_label_size | default: 10 }}px;
+                      color:{{ section.settings.hours_label_color | default: '#000000' }};
+                      line-height:{{ section.settings.hours_label_line_height | default: 1.6 }};
+                      letter-spacing:{{ section.settings.hours_label_letter_spacing | default: 0 }}em;
+                      text-align:{{ section.settings.hours_label_align | default: 'center' }};
+                      margin:0 0 4px 0;
+                    }
+                    /* link color customization removed */
+                    @media(max-width:749px){ {% if section.settings.hours_label_hide_mobile %}#{{ _hl_id }}{display:none;}{% endif %} }
+                    @media(min-width:750px){ {% if section.settings.hours_label_hide_desktop %}#{{ _hl_id }}{display:none;}{% endif %} }
+                  </style>
+                  {%- assign _hl_tag = section.settings.hours_label_tag | default: 'h6' -%}{%- case _hl_tag -%}{%- when 'h1','h2','h3','h4','h5','h6','p','span' -%}{%- else -%}{%- assign _hl_tag = 'p' -%}{%- endcase -%}
+                  <{{ _hl_tag }} id="{{ _hl_id }}">Standard Hours of Operation:</{{ _hl_tag }}>
+                {% endif %}
+                {%- assign _ht_id = 'hours-text-' | append: section.id -%}
+                <style>
+                  #{{ _ht_id }}{
+                    font-size:{{ section.settings.hours_text_size | default: 10 }}px;
+                    color:{{ section.settings.hours_text_color | default: '#000000' }};
+                    line-height:{{ section.settings.hours_text_line_height | default: 1.6 }};
+                    letter-spacing:{{ section.settings.hours_text_letter_spacing | default: 0 }}em;
+                    text-align:{{ section.settings.hours_text_align | default: 'center' }};
+                    margin:0;
+                  }
+                  /* link color customization removed */
+                  @media(max-width:749px){ {% if section.settings.hours_text_hide_mobile %}#{{ _ht_id }}{display:none;}{% endif %} }
+                  @media(min-width:750px){ {% if section.settings.hours_text_hide_desktop %}#{{ _ht_id }}{display:none;}{% endif %} }
+                </style>
+                {%- assign _ht_tag = section.settings.hours_text_tag | default: 'h6' -%}{%- case _ht_tag -%}{%- when 'h1','h2','h3','h4','h5','h6','p','span' -%}{%- else -%}{%- assign _ht_tag = 'p' -%}{%- endcase -%}
+                <{{ _ht_tag }} id="{{ _ht_id }}">{{ section.settings.hours_text | default: "Monday – Friday, 10am – 6pm ET" }}</{{ _ht_tag }}>
+              </div>
+            {% endif %}
+
+            {% if section.settings.show_contact_info %}
+              {%- assign _ci_id = 'contact-info-' | append: section.id -%}
+              <style>
+                #{{ _ci_id }}{
+                  font-size:{{ section.settings.contact_info_size | default: 10 }}px;
+                  color:{{ section.settings.contact_info_color | default: '#000000' }};
+                  line-height:{{ section.settings.contact_info_line_height | default: 1.6 }};
+                  letter-spacing:{{ section.settings.contact_info_letter_spacing | default: 0 }}em;
+                  text-align:{{ section.settings.contact_info_align | default: 'center' }};
+                  margin:16px 0 32px;
+                }
+                /* link color customization removed */
+                @media(max-width:749px){ {% if section.settings.contact_info_hide_mobile %}#{{ _ci_id }}{display:none;}{% endif %} }
+                @media(min-width:750px){ {% if section.settings.contact_info_hide_desktop %}#{{ _ci_id }}{display:none;}{% endif %} }
+              </style>
+              {%- assign _ci_tag = section.settings.contact_info_tag | default: 'h6' -%}{%- case _ci_tag -%}{%- when 'h1','h2','h3','h4','h5','h6','p','span' -%}{%- else -%}{%- assign _ci_tag = 'p' -%}{%- endcase -%}
+              <{{ _ci_tag }} id="{{ _ci_id }}">{{ section.settings.contact_info }}</{{ _ci_tag }}>
+            {% endif %}
+
+            {% if section.settings.show_form %}
+              <div class="ald-cs-form-container">
+                {%- assign _ft_id = 'form-title-' | append: section.id -%}
+                <style>
+                  #{{ _ft_id }}{
+                    font-size:{{ section.settings.form_title_size | default: 14 }}px;
+                    color:{{ section.settings.form_title_color | default: '#000000' }};
+                    line-height:{{ section.settings.form_title_line_height | default: 1.4 }};
+                    letter-spacing:{{ section.settings.form_title_letter_spacing | default: 0.05 }}em;
+                    text-align:{{ section.settings.form_title_align | default: 'center' }};
+                    margin:0 0 32px 0;text-transform:uppercase;font-weight:600;
+                  }
+                  /* link color customization removed */
+                  @media(max-width:749px){ {% if section.settings.form_title_hide_mobile %}#{{ _ft_id }}{display:none;}{% endif %} }
+                  @media(min-width:750px){ {% if section.settings.form_title_hide_desktop %}#{{ _ft_id }}{display:none;}{% endif %} }
+                </style>
+                {%- assign _ft_tag = section.settings.form_title_tag | default: 'h2' -%}{%- case _ft_tag -%}{%- when 'h1','h2','h3','h4','h5','h6','p','span' -%}{%- else -%}{%- assign _ft_tag = 'p' -%}{%- endcase -%}
+                <{{ _ft_tag }} id="{{ _ft_id }}">{{ section.settings.form_title | default: "REQUEST FORM" }}</{{ _ft_tag }}>
+                
+                {% capture form_id %}ClientServicesForm-{{ section.id }}{% endcapture %}
+                {%- form 'contact', id: form_id, class: 'ald-cs-form' -%}
+                  {% if form.posted_successfully? %}<p class="ald-cs-success">{{ section.settings.success_text | default: "Thanks! We'll reply within 1–2 business days." }}</p>{% endif %}
+
+                  <div class="ald-cs-field {% if form.errors.email %}ald-cs-field-error{% endif %}">
+                    <input type="email" id="ContactEmail-{{ section.id }}" name="contact[email]" placeholder="Email Address" required aria-required="true" {% if form.errors.email %}aria-invalid="true"{% endif %}>
+                    {% if form.errors.email %}<span class="ald-cs-error-msg">Email can't be blank</span>{% endif %}
+                  </div>
+
+                  {% for block in section.blocks %}
+                    {% if block.type == 'dropdown_question' %}
+                      <div class="ald-cs-field {% if form.errors[block.settings.field_name] %}ald-cs-field-error{% endif %}" {{ block.shopify_attributes }}>
+                        <select id="Contact-{{ block.id }}" name="contact[{{ block.settings.field_name }}]" {% if block.settings.required %}required aria-required="true"{% endif %} {% if form.errors[block.settings.field_name] %}aria-invalid="true"{% endif %}>
+                          <option value="">{{ block.settings.placeholder | default: "Select an option" }}</option>
+                          {% assign options = block.settings.options | newline_to_br | split: '<br />' %}
+                          {% for option in options %}
+                            {% assign clean_option = option | strip %}
+                            {% if clean_option != blank %}<option value="{{ clean_option }}">{{ clean_option }}</option>{% endif %}
+                          {% endfor %}
+                        </select>
+                        {% if form.errors[block.settings.field_name] %}<span class="ald-cs-error-msg">{{ block.settings.error_message | default: "This field can't be blank" }}</span>{% endif %}
+                      </div>
+                    {% endif %}
+                  {% endfor %}
+
+                  {% if section.settings.show_order_field %}
+                    <div class="ald-cs-field"><input type="text" id="ContactOrder-{{ section.id }}" name="contact[order_number]" placeholder="{{ section.settings.order_placeholder | default: 'Order # (optional)' }}"></div>
+                  {% endif %}
+
+                  {% if section.settings.show_subject %}
+                    <div class="ald-cs-field {% if form.errors.subject %}ald-cs-field-error{% endif %}">
+                      <input type="text" id="ContactSubject-{{ section.id }}" name="contact[subject]" placeholder="{{ section.settings.subject_placeholder | default: 'Subject' }}" {% if section.settings.subject_required %}required aria-required="true"{% endif %} {% if form.errors.subject %}aria-invalid="true"{% endif %}>
+                      {% if form.errors.subject %}<span class="ald-cs-error-msg">Subject can't be blank</span>{% endif %}
+                    </div>
+                  {% endif %}
+
+                  {% if section.settings.show_description %}
+                    <div class="ald-cs-field {% if form.errors.body %}ald-cs-field-error{% endif %}">
+                      <textarea id="ContactMessage-{{ section.id }}" name="contact[body]" rows="6" placeholder="{{ section.settings.description_placeholder | default: 'Description' }}" {% if section.settings.description_required %}required aria-required="true"{% endif %} {% if form.errors.body %}aria-invalid="true"{% endif %}></textarea>
+                      {% if form.errors.body %}<span class="ald-cs-error-msg">Description can't be blank</span>{% endif %}
+                    </div>
+                  {% endif %}
+
+                  {% if section.settings.show_attachment_note %}
+                    <div class="ald-cs-attachment-wrapper">
+                      <input type="file" id="ContactAttachment-{{ section.id }}" class="ald-cs-file-input" multiple accept="image/*,.pdf,.doc,.docx,.txt">
+                      <button type="button" class="ald-cs-attachment-btn" onclick="document.getElementById('ContactAttachment-{{ section.id }}').click()">
+                        {{ section.settings.attachment_note | default: "ADD ATTACHMENT(S)" }}
+                      </button>
+                      <div id="FileList-{{ section.id }}" class="ald-cs-file-list"></div>
+                    </div>
+                  {% endif %}
+                  <button type="submit" class="ald-cs-submit">{{ section.settings.submit_text | default: "SUBMIT" }}</button>
+                {%- endform -%}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endunless %}
+
+      {% for block in section.blocks %}
+        {% if block.type == 'tab' %}
+          <div class="ald-cs-panel" data-panel="{{ block.settings.tab_id }}" role="tabpanel" {{ block.shopify_attributes }}>
+            <div class="ald-cs-content-wrapper">
+              {% for faq_block in section.blocks %}
+                {% if faq_block.type == 'faq' and faq_block.settings.tab == block.settings.tab_id %}
+                  <details class="ald-cs-accordion" {{ faq_block.shopify_attributes }}>
+                    {%- assign _faq_q_id = 'faq-question-' | append: faq_block.id -%}
+                    <style>
+                      #{{ _faq_q_id }}{
+                        font-size:{{ faq_block.settings.question_size | default: 14 }}px;
+                        color:{{ faq_block.settings.question_color | default: '#000000' }};
+                        cursor:pointer;
+                        outline:none;
+                        font-weight:400;
+                        list-style:none;
+                        position:relative;
+                        padding-right:30px;
+                        line-height:1.5;
+                        margin:0;
+                      }
+                    </style>
+                    {%- assign _faq_q_tag = faq_block.settings.question_tag | default: 'span' -%}
+                    {%- case _faq_q_tag -%}
+                      {%- when 'h1','h2','h3','h4','h5','h6','p','span' -%}
+                      {%- else -%}
+                        {%- assign _faq_q_tag = 'span' -%}
+                    {%- endcase -%}
+                    <summary>
+                      <{{ _faq_q_tag }} id="{{ _faq_q_id }}">{{ faq_block.settings.question }}</{{ _faq_q_tag }}>
+                    </summary>
+                    {%- assign _faq_a_id = 'faq-answer-' | append: faq_block.id -%}
+                    <style>
+                      #{{ _faq_a_id }}{
+                        font-size:{{ faq_block.settings.answer_size | default: 14 }}px;
+                        color:{{ faq_block.settings.answer_color | default: '#000000' }};
+                        margin-top:16px;
+                        line-height:1.7;
+                        opacity:.85;
+                        padding-right:30px;
+                      }
+                      #{{ _faq_a_id }} p{
+                        margin:0 0 12px 0;
+                      }
+                      #{{ _faq_a_id }} p:last-child{
+                        margin-bottom:0;
+                      }
+                    </style>
+                    <div id="{{ _faq_a_id }}" class="ald-cs-answer rte">{{ faq_block.settings.answer }}</div>
+                  </details>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+      
+      {% comment %} Store Policy Panels - Content loaded via JavaScript {% endcomment %}
+      {% if section.settings.show_policy_tabs %}
+        {% if section.settings.show_refund_policy %}
+          <div class="ald-cs-panel ald-cs-policy-panel" data-panel="policy-refund" data-policy-url="/policies/refund-policy" role="tabpanel">
+            <div class="ald-cs-content-wrapper ald-cs-policy-content">
+              <div class="ald-cs-policy-body rte">
+                <p style="text-align:center;opacity:0.6;">Loading...</p>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+        
+        {% if section.settings.show_privacy_policy %}
+          <div class="ald-cs-panel ald-cs-policy-panel" data-panel="policy-privacy" data-policy-url="/policies/privacy-policy" role="tabpanel">
+            <div class="ald-cs-content-wrapper ald-cs-policy-content">
+              <div class="ald-cs-policy-body rte">
+                <p style="text-align:center;opacity:0.6;">Loading...</p>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+        
+        {% if section.settings.show_terms_policy %}
+          <div class="ald-cs-panel ald-cs-policy-panel" data-panel="policy-terms" data-policy-url="/policies/terms-of-service" role="tabpanel">
+            <div class="ald-cs-content-wrapper ald-cs-policy-content">
+              <div class="ald-cs-policy-body rte">
+                <p style="text-align:center;opacity:0.6;">Loading...</p>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+        
+        {% if section.settings.show_shipping_policy %}
+          <div class="ald-cs-panel ald-cs-policy-panel" data-panel="policy-shipping" data-policy-url="/policies/shipping-policy" role="tabpanel">
+            <div class="ald-cs-content-wrapper ald-cs-policy-content">
+              <div class="ald-cs-policy-body rte">
+                <p style="text-align:center;opacity:0.6;">Loading...</p>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+        
+        {% if section.settings.show_contact_policy %}
+          <div class="ald-cs-panel ald-cs-policy-panel" data-panel="policy-contact" data-policy-url="/policies/contact-information" role="tabpanel">
+            <div class="ald-cs-content-wrapper ald-cs-policy-content">
+              <div class="ald-cs-policy-body rte">
+                <p style="text-align:center;opacity:0.6;">Loading...</p>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<style>
+#ClientServices-{{ section.id }}{
+  --cs-page-bg: {{ section.settings.page_bg_color }};
+  --cs-text-color: {{ section.settings.text_color }};
+  --cs-divider-color: {{ section.settings.divider_color }};
+  --cs-input-bg: {{ section.settings.input_bg_color }};
+  --cs-input-border: {{ section.settings.input_border_color }};
+  --cs-input-text: {{ section.settings.input_text_color }};
+  --cs-input-placeholder: {{ section.settings.input_placeholder_color }};
+  --cs-btn-bg: {{ section.settings.submit_btn_bg }};
+  --cs-btn-text: {{ section.settings.submit_btn_text }};
+  --cs-btn-border: {{ section.settings.submit_btn_border }};
+  --cs-btn-hover-bg: {{ section.settings.submit_btn_hover_bg }};
+  --cs-btn-hover-text: {{ section.settings.submit_btn_hover_text }};
+  --cs-accordion-border: {{ section.settings.accordion_border_color }};
+  --cs-accordion-arrow: {{ section.settings.accordion_arrow_color }};
+  --cs-success-bg: {{ section.settings.success_bg_color }};
+  --cs-success-text: {{ section.settings.success_text_color }};
+  --cs-attachment-border: {{ section.settings.attachment_btn_border }};
+  --cs-attachment-text: {{ section.settings.attachment_btn_text }};
+  --cs-arrow-color: {{ section.settings.scroll_arrow_color }};
+  --cs-active-underline: {{ section.settings.tab_active_underline }};
+  font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
+  background:var(--cs-page-bg);
+  color:var(--cs-text-color);
+}
+.ald-cs-container{width:100%;margin:0 auto}
+.ald-cs-bar{display:flex;align-items:center;padding:0 24px;min-height:48px;background:{{ section.settings.bar_bg_color }}}
+.ald-cs-left{flex-shrink:0;padding-right:24px}
+.ald-cs-label{display:inline-block;text-decoration:none;transition:opacity .2s ease}
+.ald-cs-label:hover,.ald-cs-label.is-active{opacity:.6}
+.ald-cs-divider-v{width:1px;height:20px;background:var(--cs-divider-color);flex-shrink:0;margin-right:24px}
+.ald-cs-scroll-arrow{flex-shrink:0;align-items:center;justify-content:center;width:32px;height:32px;border:none;background:transparent;color:var(--cs-arrow-color);cursor:pointer;transition:opacity .2s ease;padding:0}
+.ald-cs-scroll-arrow:hover:not(:disabled){opacity:.6}
+.ald-cs-scroll-arrow:disabled{opacity:.2;cursor:not-allowed}
+.ald-cs-scroll-left{margin-right:8px}
+.ald-cs-scroll-right{margin-left:8px}
+.ald-cs-nav{flex:1;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.ald-cs-nav::-webkit-scrollbar{display:none}
+.ald-cs-tabs{display:flex;align-items:center;gap:28px;list-style:none;margin:0;padding:0;white-space:nowrap}
+.ald-cs-link{text-decoration:none;position:relative;transition:opacity .2s ease}
+.ald-cs-link:hover{opacity:.6}
+.ald-cs-tab .ald-cs-link.is-active::after{content:'';position:absolute;bottom:-14px;left:0;right:0;height:1px;background:var(--cs-active-underline)}
+.ald-cs-divider-h{height:1px;background:var(--cs-divider-color);width:100%}
+.ald-cs-panels{padding:60px 24px 80px;background:{{ section.settings.content_bg_color }}}
+.ald-cs-panel{display:none}
+.ald-cs-panel.active{display:block}
+.ald-cs-content-wrapper{max-width:600px;margin:0 auto}
+.ald-cs-intro,.ald-cs-hours-label,.ald-cs-hours-text,.ald-cs-contact-info{font-size:10px;line-height:1.6;font-weight:400;margin:0;text-align:center;color:var(--cs-text-color)}
+.ald-cs-intro{margin-bottom:10px}
+.ald-cs-hours{margin:16px 0 10px}
+.ald-cs-hours-label{margin-bottom:4px}
+.ald-cs-contact-info{margin:16px 0 32px}
+#ClientServices-{{ section.id }} h6{font-weight:400}
+.ald-cs-form-container{margin-top:48px}
+.ald-cs-form-title{font-size:14px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin:0 0 32px 0;text-align:center;color:var(--cs-text-color)}
+.ald-cs-form{max-width:100%}
+.ald-cs-field{margin-bottom:16px;position:relative}
+.ald-cs-field input[type="text"],.ald-cs-field input[type="email"],.ald-cs-field select,.ald-cs-field textarea{border:1px solid var(--cs-input-border);padding:14px 16px;font-size:13px;width:100%;box-sizing:border-box;font-family:inherit;background:var(--cs-input-bg);color:var(--cs-input-text);transition:border-color .2s ease;-webkit-appearance:none;-moz-appearance:none;appearance:none}
+.ald-cs-field select{background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23{{ section.settings.input_text_color | remove: '#' }}' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;padding-right:40px;cursor:pointer}
+.ald-cs-field input::placeholder,.ald-cs-field textarea::placeholder,.ald-cs-field select option[value=""]{color:var(--cs-input-placeholder)}
+.ald-cs-field input:focus,.ald-cs-field select:focus,.ald-cs-field textarea:focus{outline:none;border-color:var(--cs-text-color)}
+.ald-cs-field-error input,.ald-cs-field-error select,.ald-cs-field-error textarea{border-color:#d32f2f}
+.ald-cs-error-msg{display:block;color:#d32f2f;font-size:11px;margin-top:6px}
+.ald-cs-submit{display:block;width:100%;padding:16px 32px;border:1px solid var(--cs-btn-border);background:var(--cs-btn-bg);color:var(--cs-btn-text);text-transform:uppercase;font-size:11px;letter-spacing:.1em;cursor:pointer;font-weight:600;transition:all .2s ease;margin-top:24px}
+.ald-cs-submit:hover{background:var(--cs-btn-hover-bg);color:var(--cs-btn-hover-text);border-color:var(--cs-btn-hover-bg)}
+.ald-cs-note{font-size:11px;opacity:.6;margin-top:16px;text-align:center;text-transform:uppercase;letter-spacing:.05em}
+.ald-cs-attachment-wrapper{margin-top:16px;text-align:center}
+.ald-cs-file-input{display:none}
+.ald-cs-attachment-btn{background:transparent;border:1px solid var(--cs-attachment-border);color:var(--cs-attachment-text);padding:12px 24px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;transition:all .2s ease;font-weight:400}
+.ald-cs-attachment-btn:hover{opacity:.8}
+.ald-cs-file-list{margin-top:12px;font-size:11px;color:var(--cs-text-color);opacity:.6}
+.ald-cs-file-item{padding:6px 0;display:flex;align-items:center;justify-content:center;gap:8px}
+.ald-cs-file-remove{background:none;border:none;color:#d32f2f;cursor:pointer;font-size:16px;padding:0 4px;line-height:1}
+.ald-cs-file-remove:hover{opacity:.7}
+.ald-cs-success{padding:16px;background:var(--cs-success-bg);color:var(--cs-success-text);margin-bottom:24px;font-size:14px;text-align:center}
+.ald-cs-accordion{border-bottom:1px solid var(--cs-accordion-border);padding:24px 0}
+.ald-cs-accordion:first-of-type{border-top:1px solid var(--cs-accordion-border)}
+.ald-cs-accordion summary{cursor:pointer;outline:none;list-style:none;position:relative;padding-right:30px}
+.ald-cs-accordion summary::-webkit-details-marker{display:none}
+.ald-cs-accordion summary::after{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%) rotate(0deg);width:12px;height:12px;border-right:1px solid var(--cs-accordion-arrow);border-bottom:1px solid var(--cs-accordion-arrow);transition:transform .2s ease}
+.ald-cs-accordion[open] summary::after{transform:translateY(-50%) rotate(-135deg)}
+/* Policy Panel Styles */
+.ald-cs-policy-panel .ald-cs-policy-content{max-width:800px}
+.ald-cs-policy-body{text-align:left;font-size:14px;line-height:1.7;color:var(--cs-text-color)}
+.ald-cs-policy-body h1,.ald-cs-policy-body h2,.ald-cs-policy-body h3,.ald-cs-policy-body h4,.ald-cs-policy-body h5,.ald-cs-policy-body h6{margin:1.5em 0 0.5em;font-weight:600}
+.ald-cs-policy-body p{margin:0 0 1em}
+.ald-cs-policy-body ul,.ald-cs-policy-body ol{margin:0 0 1em;padding-left:1.5em}
+.ald-cs-policy-body li{margin-bottom:0.5em}
+.ald-cs-policy-body a{color:inherit;text-decoration:underline}
+.ald-cs-policy-body a:hover{opacity:0.7}
+@media (max-width:768px){.ald-cs-bar{padding:0 16px}.ald-cs-left{padding-right:16px}.ald-cs-divider-v{margin-right:16px}.ald-cs-tabs{gap:20px}.ald-cs-panels{padding:40px 16px 60px}.ald-cs-content-wrapper{max-width:100%}.ald-cs-accordion{padding:20px 0}.ald-cs-policy-panel .ald-cs-policy-content{max-width:100%}}
+</style>
+
+<script>
+(function(){
+  const root = document.getElementById('ClientServices-{{ section.id }}');
+  if (!root) return;
+  
+  const allLinks = [...root.querySelectorAll('.ald-cs-link')];
+  const panels = [...root.querySelectorAll('.ald-cs-panel')];
+  const nav = root.querySelector('.ald-cs-nav');
+  const scrollLeftBtn = root.querySelector('.ald-cs-scroll-left');
+  const scrollRightBtn = root.querySelector('.ald-cs-scroll-right');
+  
+  // Track loaded policy panels
+  const loadedPolicies = {};
+  
+  function normalizePath(url) {
+    try { return new URL(url, location.origin).pathname; } 
+    catch(e) { return url; }
+  }
+  
+  function checkOverflow() {
+    if (!nav) return false;
+    return nav.scrollWidth > nav.clientWidth;
+  }
+  
+  function updateScrollButtons() {
+    if (!nav || !scrollLeftBtn || !scrollRightBtn) return;
+    const hasOverflow = checkOverflow();
+    if (!hasOverflow) {
+      scrollLeftBtn.style.display = 'none';
+      scrollRightBtn.style.display = 'none';
+      return;
+    }
+    const atStart = nav.scrollLeft <= 1;
+    const atEnd = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 1;
+    scrollLeftBtn.style.display = atStart ? 'none' : 'flex';
+    scrollRightBtn.style.display = atEnd ? 'none' : 'flex';
+  }
+  
+  function scrollTabs(direction) {
+    if (!nav) return;
+    const amt = 200;
+    nav.scrollBy({ left: direction === 'left' ? -amt : amt, behavior: 'smooth' });
+  }
+  
+  // Fetch policy content from policy page
+  async function loadPolicyContent(panel) {
+    const url = panel.dataset.policyUrl;
+    if (!url || loadedPolicies[url]) return;
+    
+    try {
+      const response = await fetch(url);
+      const html = await response.text();
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      
+      // Find the policy content - try multiple selectors
+      let content = doc.querySelector('.shopify-policy__body');
+      if (!content) content = doc.querySelector('.policy-body');
+      if (!content) content = doc.querySelector('.rte');
+      if (!content) content = doc.querySelector('main .page-width');
+      if (!content) content = doc.querySelector('main');
+      
+      const bodyEl = panel.querySelector('.ald-cs-policy-body');
+      if (bodyEl && content) {
+        bodyEl.innerHTML = content.innerHTML;
+        loadedPolicies[url] = true;
+      } else if (bodyEl) {
+        bodyEl.innerHTML = '<p style="text-align:center;opacity:0.6;">Policy content could not be loaded.</p>';
+      }
+    } catch (err) {
+      const bodyEl = panel.querySelector('.ald-cs-policy-body');
+      if (bodyEl) {
+        bodyEl.innerHTML = '<p style="text-align:center;opacity:0.6;">Error loading policy content.</p>';
+      }
+    }
+  }
+  
+  function activateTab(tab) {
+    allLinks.forEach(l => {
+      const on = l.dataset.tab === tab;
+      l.classList.toggle('is-active', on);
+      if (l.hasAttribute('role')) l.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    
+    panels.forEach(p => {
+      const isActive = p.dataset.panel === tab;
+      p.classList.toggle('active', isActive);
+      
+      // Load policy content if this is a policy panel
+      if (isActive && p.classList.contains('ald-cs-policy-panel') && p.dataset.policyUrl) {
+        loadPolicyContent(p);
+      }
+    });
+    
+    const active = allLinks.find(l => l.dataset.tab === tab);
+    if (active && active.scrollIntoView) {
+      active.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
+  }
+  
+  function getTabFromPath(pathname) {
+    const match = allLinks.find(l => normalizePath(l.href) === pathname);
+    return match ? match.dataset.tab : '{{ current_tab }}';
+  }
+  
+  // Initialize
+  activateTab(root.dataset.currentTab || '{{ current_tab }}');
+  
+  // Scroll buttons
+  if (scrollLeftBtn && scrollRightBtn && nav) {
+    scrollLeftBtn.addEventListener('click', () => scrollTabs('left'));
+    scrollRightBtn.addEventListener('click', () => scrollTabs('right'));
+    nav.addEventListener('scroll', updateScrollButtons);
+    window.addEventListener('resize', updateScrollButtons);
+    setTimeout(updateScrollButtons, 100);
+  }
+  
+  // Tab click handlers
+  allLinks.forEach(link => {
+    link.addEventListener('click', e => {
+      const tab = link.dataset.tab;
+      const href = link.getAttribute('href');
+      if (!tab || !href) return;
+      e.preventDefault();
+      const newPath = normalizePath(href);
+      if (newPath !== location.pathname) {
+        history.pushState({ tab }, '', href);
+      }
+      activateTab(tab);
+    });
+  });
+  
+  window.addEventListener('popstate', () => {
+    activateTab(getTabFromPath(location.pathname));
+  });
+  
+  // File attachment handler
+  const fileInput = document.getElementById('ContactAttachment-{{ section.id }}');
+  const fileList = document.getElementById('FileList-{{ section.id }}');
+  if (fileInput && fileList) {
+    fileInput.addEventListener('change', function() {
+      fileList.innerHTML = '';
+      if (this.files.length > 0) {
+        Array.from(this.files).forEach((file, index) => {
+          const item = document.createElement('div');
+          item.className = 'ald-cs-file-item';
+          item.innerHTML = `<span>${file.name}</span><button type="button" class="ald-cs-file-remove" data-index="${index}">×</button>`;
+          fileList.appendChild(item);
+        });
+        fileList.querySelectorAll('.ald-cs-file-remove').forEach(btn => {
+          btn.addEventListener('click', function() {
+            const dt = new DataTransfer();
+            Array.from(fileInput.files).forEach((file, i) => {
+              if (i != this.dataset.index) dt.items.add(file);
+            });
+            fileInput.files = dt.files;
+            fileInput.dispatchEvent(new Event('change'));
+          });
+        });
+      }
+    });
+  }
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Client Services",
+  "settings": [
+    { "type": "checkbox", "id": "hide_client_services_tab", "label": "Hide Client Services tab", "info": "Hide the left 'CLIENT SERVICES' tab and show only custom tabs", "default": false },
+    { "type": "text", "id": "left_label", "label": "Client Services label", "default": "CLIENT SERVICES" },
+    { "type": "page", "id": "page_client_services", "label": "Client Services page" },
+    
+    { "type": "header", "content": "Client Services Label Styling" },
+    { "type": "select", "id": "label_tag", "label": "Label HTML tag", "default": "span", "options": [ { "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" }, { "value": "h3", "label": "H3" }, { "value": "h4", "label": "H4" }, { "value": "h5", "label": "H5" }, { "value": "h6", "label": "H6" }, { "value": "p", "label": "Paragraph" }, { "value": "span", "label": "Span" } ] },
+    { "type": "range", "id": "label_size", "label": "Label font size (px)", "min": 8, "max": 20, "step": 1, "default": 11, "info": "Recommended: 9-14px to maintain UI balance" },
+    { "type": "color", "id": "label_color", "label": "Label color", "default": "#000000" },
+    
+    { "type": "header", "content": "Tab Styling" },
+    { "type": "select", "id": "tab_tag", "label": "Tab HTML tag", "default": "span", "options": [ { "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" }, { "value": "h3", "label": "H3" }, { "value": "h4", "label": "H4" }, { "value": "h5", "label": "H5" }, { "value": "h6", "label": "H6" }, { "value": "p", "label": "Paragraph" }, { "value": "span", "label": "Span" } ] },
+    { "type": "range", "id": "tab_size", "label": "Tab font size (px)", "min": 8, "max": 20, "step": 1, "default": 11, "info": "Recommended: 9-14px to maintain UI balance" },
+    { "type": "color", "id": "tab_color", "label": "Tab color", "default": "#000000" },
+    
+    { "type": "checkbox", "id": "show_divider", "label": "Show bottom divider", "default": true },
+
+    { "type": "header", "content": "📋 Store Policy Tabs" },
+    { "type": "paragraph", "content": "Add tabs that link to your store policy pages. Policies must be configured in Settings > Policies in your Shopify admin." },
+    { "type": "checkbox", "id": "show_policy_tabs", "label": "Enable policy tabs", "default": false },
+    { "type": "checkbox", "id": "show_refund_policy", "label": "Show Refund Policy", "default": true },
+    { "type": "text", "id": "refund_policy_text", "label": "Refund Policy tab text", "default": "Refund Policy" },
+    { "type": "checkbox", "id": "show_privacy_policy", "label": "Show Privacy Policy", "default": true },
+    { "type": "text", "id": "privacy_policy_text", "label": "Privacy Policy tab text", "default": "Privacy Policy" },
+    { "type": "checkbox", "id": "show_terms_policy", "label": "Show Terms of Service", "default": true },
+    { "type": "text", "id": "terms_policy_text", "label": "Terms of Service tab text", "default": "Terms of Service" },
+    { "type": "checkbox", "id": "show_shipping_policy", "label": "Show Shipping Policy", "default": true },
+    { "type": "text", "id": "shipping_policy_text", "label": "Shipping Policy tab text", "default": "Shipping Policy" },
+    { "type": "checkbox", "id": "show_contact_policy", "label": "Show Contact Information", "default": true },
+    { "type": "text", "id": "contact_policy_text", "label": "Contact Information tab text", "default": "Contact Information" },
+
+    { "type": "header", "content": "Client Services Tab Content" },
+    { "type": "text", "id": "intro", "label": "Intro text", "default": "<h6>Please select one of the topics above for more information.</h6>" },
+    { "type": "select", "id": "intro_tag", "label": "Intro tag", "default": "h6", "options": [ { "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" }, { "value": "h3", "label": "H3" }, { "value": "h4", "label": "H4" }, { "value": "h5", "label": "H5" }, { "value": "h6", "label": "H6" }, { "value": "p", "label": "Paragraph" }, { "value": "span", "label": "Span" } ] },
+    { "type": "range", "id": "intro_size", "label": "Intro size (px)", "min": 5, "max": 105, "step": 1, "default": 10 },
+    { "type": "color", "id": "intro_color", "label": "Intro color", "default": "#000000" },
+    { "type": "range", "id": "intro_line_height", "label": "Intro line-height", "min": 0.8, "max": 2.0, "step": 0.1, "default": 1.6 },
+    { "type": "range", "id": "intro_letter_spacing", "label": "Intro letter-spacing (em)", "min": -1.0, "max": 2.0, "step": 0.1, "default": 0.0 },
+    { "type": "select", "id": "intro_align", "label": "Intro alignment", "default": "center", "options": [ { "value": "left", "label": "Left" }, { "value": "center", "label": "Center" }, { "value": "right", "label": "Right" } ] },
+    { "type": "checkbox", "id": "intro_hide_mobile", "label": "Hide on mobile", "default": false },
+    { "type": "checkbox", "id": "intro_hide_desktop", "label": "Hide on desktop", "default": false },
+
+    { "type": "checkbox", "id": "show_hours", "label": "Show hours label", "default": true },
+    { "type": "text", "id": "hours_text", "label": "Hours", "default": "Monday – Friday, 10am – 6pm ET" },
+    { "type": "select", "id": "hours_label_tag", "label": "Hours label tag", "default": "h6", "options": [ { "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" }, { "value": "h3", "label": "H3" }, { "value": "h4", "label": "H4" }, { "value": "h5", "label": "H5" }, { "value": "h6", "label": "H6" }, { "value": "p", "label": "Paragraph" }, { "value": "span", "label": "Span" } ] },
+    { "type": "range", "id": "hours_label_size", "label": "Hours label size (px)", "min": 5, "max": 105, "step": 1, "default": 10 },
+    { "type": "color", "id": "hours_label_color", "label": "Hours label color", "default": "#000000" },
+    { "type": "range", "id": "hours_label_line_height", "label": "Hours label line-height", "min": 0.8, "max": 2.0, "step": 0.1, "default": 1.6 },
+    { "type": "range", "id": "hours_label_letter_spacing", "label": "Hours label letter-spacing (em)", "min": -1.0, "max": 2.0, "step": 0.1, "default": 0.0 },
+    { "type": "select", "id": "hours_label_align", "label": "Hours label alignment", "default": "center", "options": [ { "value": "left", "label": "Left" }, { "value": "center", "label": "Center" }, { "value": "right", "label": "Right" } ] },
+    { "type": "select", "id": "hours_text_tag", "label": "Hours text tag", "default": "h6", "options": [ { "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" }, { "value": "h3", "label": "H3" }, { "value": "h4", "label": "H4" }, { "value": "h5", "label": "H5" }, { "value": "h6", "label": "H6" }, { "value": "p", "label": "Paragraph" }, { "value": "span", "label": "Span" } ] },
+    { "type": "range", "id": "hours_text_size", "label": "Hours text size (px)", "min": 5, "max": 105, "step": 1, "default": 10 },
+    { "type": "color", "id": "hours_text_color", "label": "Hours text color", "default": "#000000" },
+    { "type": "range", "id": "hours_text_line_height", "label": "Hours text line-height", "min": 0.8, "max": 2.0, "step": 0.1, "default": 1.6 },
+    { "type": "range", "id": "hours_text_letter_spacing", "label": "Hours text letter-spacing (em)", "min": -1.0, "max": 2.0, "step": 0.1, "default": 0.0 },
+    { "type": "select", "id": "hours_text_align", "label": "Hours text alignment", "default": "center", "options": [ { "value": "left", "label": "Left" }, { "value": "center", "label": "Center" }, { "value": "right", "label": "Right" } ] },
+    { "type": "checkbox", "id": "hours_text_hide_mobile", "label": "Hide on mobile", "default": false },
+    { "type": "checkbox", "id": "hours_text_hide_desktop", "label": "Hide on desktop", "default": false },
+
+    { "type": "checkbox", "id": "show_contact_info", "label": "Show contact information", "default": true },
+    { "type": "text", "id": "contact_info", "label": "Contact information", "default": "To contact Client Services for additional support, please fill out the form below." },
+    { "type": "select", "id": "contact_info_tag", "label": "Contact info tag", "default": "h6", "options": [ { "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" }, { "value": "h3", "label": "H3" }, { "value": "h4", "label": "H4" }, { "value": "h5", "label": "H5" }, { "value": "h6", "label": "H6" }, { "value": "p", "label": "Paragraph" }, { "value": "span", "label": "Span" } ] },
+    { "type": "range", "id": "contact_info_size", "label": "Contact info size (px)", "min": 5, "max": 105, "step": 1, "default": 10 },
+    { "type": "color", "id": "contact_info_color", "label": "Contact info color", "default": "#000000" },
+    { "type": "range", "id": "contact_info_line_height", "label": "Contact info line-height", "min": 0.8, "max": 2.0, "step": 0.1, "default": 1.6 },
+    { "type": "range", "id": "contact_info_letter_spacing", "label": "Contact info letter-spacing (em)", "min": -1.0, "max": 2.0, "step": 0.1, "default": 0.0 },
+    { "type": "select", "id": "contact_info_align", "label": "Contact info alignment", "default": "center", "options": [ { "value": "left", "label": "Left" }, { "value": "center", "label": "Center" }, { "value": "right", "label": "Right" } ] },
+    { "type": "checkbox", "id": "contact_info_hide_mobile", "label": "Hide on mobile", "default": false },
+    { "type": "checkbox", "id": "contact_info_hide_desktop", "label": "Hide on desktop", "default": false },
+
+    { "type": "header", "content": "Contact Form" },
+    { "type": "checkbox", "id": "show_form", "label": "Show contact form", "default": true },
+    { "type": "text", "id": "form_title", "label": "Form title", "default": "REQUEST FORM" },
+    { "type": "select", "id": "form_title_tag", "label": "Form title tag", "default": "h2", "options": [ { "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" }, { "value": "h3", "label": "H3" }, { "value": "h4", "label": "H4" }, { "value": "h5", "label": "H5" }, { "value": "h6", "label": "H6" }, { "value": "p", "label": "Paragraph" }, { "value": "span", "label": "Span" } ] },
+    { "type": "range", "id": "form_title_size", "label": "Form title size (px)", "min": 5, "max": 105, "step": 1, "default": 14 },
+    { "type": "color", "id": "form_title_color", "label": "Form title color", "default": "#000000" },
+    { "type": "range", "id": "form_title_line_height", "label": "Form title line-height", "min": 0.8, "max": 2.0, "step": 0.1, "default": 1.4 },
+    { "type": "range", "id": "form_title_letter_spacing", "label": "Form title letter-spacing (em)", "min": -1.0, "max": 2.0, "step": 0.1, "default": 0.1 },
+    { "type": "select", "id": "form_title_align", "label": "Form title alignment", "default": "center", "options": [ { "value": "left", "label": "Left" }, { "value": "center", "label": "Center" }, { "value": "right", "label": "Right" } ] },
+    { "type": "checkbox", "id": "form_title_hide_mobile", "label": "Hide on mobile", "default": false },
+    { "type": "checkbox", "id": "form_title_hide_desktop", "label": "Hide on desktop", "default": false },
+
+    { "type": "checkbox", "id": "show_order_field", "label": "Show order number field", "default": true },
+    { "type": "text", "id": "order_placeholder", "label": "Order field placeholder", "default": "Order # (optional)" },
+    { "type": "checkbox", "id": "show_subject", "label": "Show subject field", "default": true },
+    { "type": "checkbox", "id": "subject_required", "label": "Make subject required", "default": true },
+    { "type": "text", "id": "subject_placeholder", "label": "Subject placeholder", "default": "Subject" },
+    { "type": "checkbox", "id": "show_description", "label": "Show description field", "default": true },
+    { "type": "checkbox", "id": "description_required", "label": "Make description required", "default": true },
+    { "type": "text", "id": "description_placeholder", "label": "Description placeholder", "default": "Description" },
+    { "type": "checkbox", "id": "show_attachment_note", "label": "Show attachment note", "default": true },
+    { "type": "text", "id": "attachment_note", "label": "Attachment note text", "default": "ADD ATTACHMENT(S)" },
+    { "type": "text", "id": "submit_text", "label": "Submit button text", "default": "SUBMIT" },
+    { "type": "text", "id": "success_text", "label": "Success message", "default": "Thanks! We'll reply within 1–2 business days." },
+    
+    { "type": "header", "content": "Spacing Settings" },
+    { "type": "color", "id": "page_bg_color", "label": "Page Background Color", "default": "#ffffff" },
+    { "type": "color", "id": "bar_bg_color", "label": "Tab Bar Background", "default": "#ffffff" },
+    { "type": "color", "id": "content_bg_color", "label": "Content Area Background", "default": "#ffffff" },
+    { "type": "color", "id": "text_color", "label": "Default Text Color", "default": "#000000" },
+    { "type": "color", "id": "divider_color", "label": "Divider Color", "default": "rgba(0,0,0,0.15)" },
+    { "type": "color", "id": "scroll_arrow_color", "label": "Scroll Arrow Color", "default": "#000000" },
+    { "type": "color", "id": "tab_active_underline", "label": "Active Tab Underline", "default": "#000000" },
+    
+    { "type": "header", "content": "Form Input Colors" },
+    { "type": "color", "id": "input_bg_color", "label": "Input Background", "default": "#ffffff" },
+    { "type": "color", "id": "input_border_color", "label": "Input Border", "default": "rgba(0,0,0,0.2)" },
+    { "type": "color", "id": "input_text_color", "label": "Input Text Color", "default": "#000000" },
+    { "type": "color", "id": "input_placeholder_color", "label": "Placeholder Color", "default": "rgba(0,0,0,0.4)" },
+    
+    { "type": "header", "content": "Submit Button Colors" },
+    { "type": "color", "id": "submit_btn_bg", "label": "Button Background", "default": "#000000" },
+    { "type": "color", "id": "submit_btn_text", "label": "Button Text", "default": "#ffffff" },
+    { "type": "color", "id": "submit_btn_border", "label": "Button Border", "default": "#000000" },
+    { "type": "color", "id": "submit_btn_hover_bg", "label": "Button Hover Background", "default": "#ffffff" },
+    { "type": "color", "id": "submit_btn_hover_text", "label": "Button Hover Text", "default": "#000000" },
+    
+    { "type": "header", "content": "Attachment Button Colors" },
+    { "type": "color", "id": "attachment_btn_border", "label": "Attachment Button Border", "default": "rgba(0,0,0,0.3)" },
+    { "type": "color", "id": "attachment_btn_text", "label": "Attachment Button Text", "default": "#000000" },
+    
+    { "type": "header", "content": "FAQ Accordion Colors" },
+    { "type": "color", "id": "accordion_border_color", "label": "Accordion Border", "default": "rgba(0,0,0,0.1)" },
+    { "type": "color", "id": "accordion_arrow_color", "label": "Accordion Arrow", "default": "#000000" },
+    
+    { "type": "header", "content": "Success Message Colors" },
+    { "type": "color", "id": "success_bg_color", "label": "Success Background", "default": "#f5f5f5" },
+    { "type": "color", "id": "success_text_color", "label": "Success Text", "default": "#000000" },
+    
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 200, "step": 4, "unit": "px", "label": "Top Padding", "default": 0, "info": "Space above client services content" },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 200, "step": 4, "unit": "px", "label": "Bottom Padding", "default": 0, "info": "Space below client services content" }
+  ],
+  "blocks": [
+    {
+      "type": "tab",
+      "name": "Tab",
+      "settings": [
+        { "type": "text", "id": "tab_label", "label": "Tab label", "default": "New Tab" },
+        { "type": "text", "id": "tab_id", "label": "Tab ID", "info": "Unique identifier (e.g., 'order-status', 'shipping', 'returns'). Use lowercase and hyphens only.", "default": "new-tab" },
+        { "type": "page", "id": "page", "label": "Page URL" }
+      ]
+    },
+    {
+      "type": "dropdown_question",
+      "name": "Dropdown Question",
+      "settings": [
+        { "type": "text", "id": "field_name", "label": "Field name", "info": "Use a unique identifier (e.g., 'inquiry_type', 'purchase_location')", "default": "question" },
+        { "type": "text", "id": "placeholder", "label": "Placeholder text", "default": "Select an option" },
+        { "type": "textarea", "id": "options", "label": "Dropdown options", "info": "Enter each option on a new line", "default": "Option 1\nOption 2\nOption 3" },
+        { "type": "checkbox", "id": "required", "label": "Make this field required", "default": true },
+        { "type": "text", "id": "error_message", "label": "Error message", "default": "This field can't be blank" }
+      ]
+    },
+    {
+      "type": "faq",
+      "name": "FAQ Item",
+      "settings": [
+        { "type": "text", "id": "tab", "label": "Which tab?", "info": "Enter the Tab ID where this FAQ should appear (e.g., 'order-status', 'shipping')", "default": "order-status" },
+        { "type": "text", "id": "question", "label": "Question", "default": "Your question here" },
+        { "type": "header", "content": "Question Styling" },
+        { "type": "select", "id": "question_tag", "label": "Question HTML tag", "default": "span", "options": [ { "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" }, { "value": "h3", "label": "H3" }, { "value": "h4", "label": "H4" }, { "value": "h5", "label": "H5" }, { "value": "h6", "label": "H6" }, { "value": "p", "label": "Paragraph" }, { "value": "span", "label": "Span" } ] },
+        { "type": "range", "id": "question_size", "label": "Question font size (px)", "min": 10, "max": 24, "step": 1, "default": 14, "info": "Recommended: 12-18px" },
+        { "type": "color", "id": "question_color", "label": "Question color", "default": "#000000" },
+        { "type": "richtext", "id": "answer", "label": "Answer", "default": "<p>Your answer here</p>" },
+        { "type": "header", "content": "Answer Styling" },
+        { "type": "range", "id": "answer_size", "label": "Answer font size (px)", "min": 10, "max": 24, "step": 1, "default": 14, "info": "Recommended: 12-16px" },
+        { "type": "color", "id": "answer_color", "label": "Answer color", "default": "#000000" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Client Services",
+      "category": "Forms",
+      "blocks": [
+        { "type": "tab", "settings": { "tab_label": "Order Status", "tab_id": "order-status" } },
+        { "type": "tab", "settings": { "tab_label": "Shipping & Delivery", "tab_id": "shipping" } },
+        { "type": "tab", "settings": { "tab_label": "Returns", "tab_id": "returns" } },
+        { "type": "tab", "settings": { "tab_label": "Sale Policy", "tab_id": "sale" } },
+        { "type": "tab", "settings": { "tab_label": "Privacy Policy", "tab_id": "privacy" } },
+        { "type": "tab", "settings": { "tab_label": "Terms of Service", "tab_id": "terms" } },
+        { "type": "dropdown_question", "settings": { "field_name": "inquiry_type", "placeholder": "Which Best Describes Your Inquiry?", "options": "Order Status\nShipping & Delivery\nReturns\nPayment\nProduct Question\nOther", "required": true, "error_message": "This field can't be blank" } },
+        { "type": "dropdown_question", "settings": { "field_name": "purchase_location", "placeholder": "Which Site Did You Purchase From?", "options": "AimeLeondore.com\nRetail Store\nOther Retailer", "required": true, "error_message": "This field can't be blank" } },
+        { "type": "faq", "settings": { "tab": "order-status", "question": "How do I check the status of my order?", "answer": "<p>Use the order confirmation email link or your account's Orders page. If you don't see updates after 48 hours, contact us with your order #.</p>" } },
+        { "type": "faq", "settings": { "tab": "order-status", "question": "Can I cancel my order?", "answer": "<p>Orders can be cancelled within 30 minutes of placement. After that, we'll try our best but can't guarantee.</p>" } },
+        { "type": "faq", "settings": { "tab": "shipping", "question": "When will my order ship?", "answer": "<p>Orders ship in 1–3 business days. You'll receive a tracking email once dispatched.</p>" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,41 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "collections",
+      "settings": {
+        "desktop_columns": "3",
+        "mobile_columns": "1",
+        "show_description": true,
+        "card_bg_color": "#ffffff",
+        "card_border_color": "#e5e7eb",
+        "card_radius_px": 12,
+        "card_hover_scale": 102,
+        "card_hover_bg": "#ffffff",
+        "card_title_tag": "h3",
+        "card_title_size_px": 16,
+        "card_title_color": "#111111",
+        "card_desc_tag": "p",
+        "card_desc_size_px": 14,
+        "card_desc_color": "#6b7280",
+        "card_count_tag": "h6",
+        "card_count_size_px": 10,
+        "card_count_color": "#9b9b9b",
+        "pad_t": 60,
+        "pad_r": 16,
+        "pad_b": 80,
+        "pad_l": 16,
+        "card_gap": 24
+      }
+    }
+  },
+  "order": ["main"]
+}

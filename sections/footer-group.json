@@ -1,0 +1,98 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "type": "footer",
+  "name": "t:general.footer",
+  "sections": {
+    "footer_L9i4wc": {
+      "type": "footer",
+      "blocks": {
+        "link_list_rgQNT7": {
+          "type": "link_list",
+          "settings": {
+            "heading": "Quick links",
+            "menu": ""
+          }
+        },
+        "newsletter_K6t6gh": {
+          "type": "newsletter",
+          "settings": {
+            "form_type": "klaviyo",
+            "klaviyo_embed_code": "<div class=\"klaviyo-form-Xbwxnt\"></div>",
+            "heading": "Subscribe",
+            "description": "Sign up for exclusive offers and updates.",
+            "placeholder": "Enter your email",
+            "button_text": "Subscribe",
+            "success_message": "Thanks for subscribing!",
+            "heading_tag": "h3",
+            "heading_font_size": 14,
+            "heading_color": "#000000",
+            "description_tag": "p",
+            "description_font_size": 13,
+            "description_color": "#666666",
+            "input_tag": "span",
+            "input_font_size": 14,
+            "input_color": "#000000",
+            "input_bg_color": "#ffffff",
+            "input_border_color": "#e5e5e5",
+            "button_tag": "span",
+            "button_font_size": 14,
+            "button_text_color": "#ffffff",
+            "button_bg_color": "#000000",
+            "button_hover_text_color": "#000000",
+            "button_hover_bg_color": "#ffffff",
+            "success_color": "#22c55e"
+          }
+        }
+      },
+      "block_order": [
+        "link_list_rgQNT7",
+        "newsletter_K6t6gh"
+      ],
+      "name": "Footer",
+      "settings": {
+        "show_brand_name": true,
+        "brand_name": "STACKD",
+        "brand_name_tag": "h3",
+        "brand_name_font_size": 20,
+        "brand_name_color": "#000000",
+        "show_trademark": true,
+        "trademark_font_size": 14,
+        "trademark_color": "#000000",
+        "column_heading_tag": "h3",
+        "column_heading_font_size": 14,
+        "column_heading_color": "#000000",
+        "link_tag": "a",
+        "link_font_size": 14,
+        "link_color": "#000000",
+        "link_hover_color": "#666666",
+        "show_copyright": true,
+        "copyright_text": "STACKD",
+        "copyright_tag": "h3",
+        "copyright_font_size": 10,
+        "copyright_color": "#000000",
+        "background_color": "#f6f6f6",
+        "text_color": "#000000",
+        "padding_top": 56,
+        "padding_bottom": 32,
+        "show_bottom_image": false,
+        "bottom_image_alt": "",
+        "bottom_image_max_width": 100,
+        "bottom_image_spacing": 40,
+        "bottom_image_spacing_mobile": 24,
+        "bottom_image_gap": 0,
+        "bottom_image_gap_mobile": 0
+      }
+    }
+  },
+  "order": [
+    "footer_L9i4wc"
+  ]
+}

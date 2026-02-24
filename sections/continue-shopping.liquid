@@ -1,0 +1,146 @@
+{% comment %}
+  STACKD - Continue Shopping / Back to Collection button (Section)
+  Place on cart page template (templates/cart.json) via Theme Editor.
+{% endcomment %}
+
+{% if template.name == 'cart' %}
+  <div class="stackd-back-section" style="
+    padding-top: {{ section.settings.padding_top }}px;
+    padding-bottom: {{ section.settings.padding_bottom }}px;
+  ">
+    <div class="stackd-back-section__inner">
+      <a class="stackd-back-btn"
+         href="{{ section.settings.link | default: '/collections/all' }}"
+         aria-label="{{ section.settings.text | escape }}">
+        {% if section.settings.show_icon %}
+          <span class="stackd-back-btn__icon" aria-hidden="true">←</span>
+        {% endif %}
+        <span class="stackd-back-btn__text">
+          {{ section.settings.text | default: 'Continue shopping' }}
+        </span>
+      </a>
+    </div>
+  </div>
+{% endif %}
+
+<style>
+  .stackd-back-section__inner{
+    max-width: var(--page-width, 1200px);
+    margin: 0 auto;
+    padding-left: var(--page-padding, 20px);
+    padding-right: var(--page-padding, 20px);
+  }
+
+  .stackd-back-btn{
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(0,0,0,0.12);
+    background: rgba(255,255,255,1);
+
+    text-decoration: none;
+    color: {{ section.settings.text_color }};
+    font-family: var(--font-{{ section.settings.font_tag }}--family);
+    font-weight: var(--font-{{ section.settings.font_tag }}--weight);
+    font-style: var(--font-{{ section.settings.font_tag }}--style);
+    font-size: {{ section.settings.font_size }}px;
+
+    transition: background-color .2s ease, border-color .2s ease;
+  }
+
+  .stackd-back-btn:hover{
+    background: rgba(0,0,0,0.03);
+    border-color: rgba(0,0,0,0.18);
+  }
+
+  .stackd-back-btn__icon{
+    font-size: 18px;
+    line-height: 1;
+    transform: translateY(-1px);
+  }
+</style>
+
+{% schema %}
+{
+  "name": "Continue shopping button",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "text",
+      "label": "Button text",
+      "default": "Continue shopping"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "Button link",
+      "default": "/collections/all"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_icon",
+      "label": "Show arrow icon",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "font_tag",
+      "label": "Font style",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h3"
+    },
+    {
+      "type": "range",
+      "id": "font_size",
+      "label": "Font size",
+      "min": 10,
+      "max": 22,
+      "step": 1,
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#111111"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Padding top",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Padding bottom",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "default": 16
+    }
+  ],
+  "presets": [
+    {
+      "name": "Continue shopping button"
+    }
+  ]
+}
+{% endschema %}

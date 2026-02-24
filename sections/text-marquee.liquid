@@ -1,0 +1,344 @@
+{%- comment -%}
+  Marquee Section
+  - Scrolling text ticker
+  - Customizable speed, direction, and styling
+{%- endcomment -%}
+
+{%- liquid
+  assign text_tag = section.settings.text_tag | default: 'span'
+-%}
+
+<section class="marquee-section" data-section-id="{{ section.id }}">
+  <div class="marquee__wrapper">
+    <div class="marquee__track" data-marquee-track>
+      {%- for i in (1..3) -%}
+        <div class="marquee__content">
+          {%- for block in section.blocks -%}
+            <{{ text_tag }} class="marquee__text {{ text_tag }}" {{ block.shopify_attributes }}>
+              {{ block.settings.text }}
+            </{{ text_tag }}>
+            {%- if section.settings.separator != blank -%}
+              <span class="marquee__separator">{{ section.settings.separator }}</span>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+<style>
+  .marquee-section {
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(-50vw + 50%);
+    padding: {{ section.settings.padding_top }}px 0 {{ section.settings.padding_bottom }}px;
+    background: {{ section.settings.bg_color }};
+    overflow: hidden;
+  }
+
+  .marquee__wrapper {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .marquee__track {
+    display: flex;
+    width: max-content;
+    animation: marquee-scroll {{ section.settings.speed }}s linear infinite;
+    {% if section.settings.direction == 'right' %}
+    animation-direction: reverse;
+    {% endif %}
+  }
+
+  {% if section.settings.pause_on_hover %}
+  .marquee__wrapper:hover .marquee__track {
+    animation-play-state: paused;
+  }
+  {% endif %}
+
+  .marquee__content {
+    display: flex;
+    align-items: center;
+    gap: {{ section.settings.gap }}px;
+    padding-right: {{ section.settings.gap }}px;
+  }
+
+  .marquee-section .marquee__text {
+    font-size: {{ section.settings.text_size }}px;
+    color: {{ section.settings.text_color }};
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+  }
+
+  /* Font inheritance for text */
+  .marquee-section .marquee__text.h1 {
+    font-family: var(--font-h1--family);
+    font-weight: var(--font-h1--weight);
+    font-style: var(--font-h1--style);
+  }
+  .marquee-section .marquee__text.h2 {
+    font-family: var(--font-h2--family);
+    font-weight: var(--font-h2--weight);
+    font-style: var(--font-h2--style);
+  }
+  .marquee-section .marquee__text.h3 {
+    font-family: var(--font-h3--family);
+    font-weight: var(--font-h3--weight);
+    font-style: var(--font-h3--style);
+  }
+  .marquee-section .marquee__text.h4 {
+    font-family: var(--font-h4--family);
+    font-weight: var(--font-h4--weight);
+    font-style: var(--font-h4--style);
+  }
+  .marquee-section .marquee__text.h5 {
+    font-family: var(--font-h5--family);
+    font-weight: var(--font-h5--weight);
+    font-style: var(--font-h5--style);
+  }
+  .marquee-section .marquee__text.h6 {
+    font-family: var(--font-h6--family);
+    font-weight: var(--font-h6--weight);
+    font-style: var(--font-h6--style);
+  }
+  .marquee-section .marquee__text.p {
+    font-family: var(--font-paragraph--family);
+    font-weight: var(--font-paragraph--weight);
+    font-style: var(--font-paragraph--style);
+  }
+  .marquee-section .marquee__text.span {
+    font-family: var(--font-span--family);
+    font-weight: var(--font-span--weight);
+    font-style: var(--font-span--style);
+  }
+
+  .marquee__separator {
+    font-size: {{ section.settings.text_size }}px;
+    color: {{ section.settings.separator_color }};
+    white-space: nowrap;
+  }
+
+  @keyframes marquee-scroll {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-33.333%);
+    }
+  }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    .marquee-section {
+      padding: {{ section.settings.mobile_padding_top }}px 0 {{ section.settings.mobile_padding_bottom }}px;
+    }
+
+    .marquee-section .marquee__text {
+      {% assign mobile_text_size = section.settings.text_size | times: 0.85 | round %}
+      font-size: {{ mobile_text_size }}px;
+    }
+
+    .marquee__separator {
+      {% assign mobile_text_size = section.settings.text_size | times: 0.85 | round %}
+      font-size: {{ mobile_text_size }}px;
+    }
+
+    .marquee__track {
+      animation-duration: {{ section.settings.mobile_speed }}s;
+    }
+  }
+</style>
+
+{% schema %}
+{
+  "name": "Text Marquee",
+  "tag": "section",
+  "class": "text-marquee-section-wrapper",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Text"
+    },
+    {
+      "type": "select",
+      "id": "text_tag",
+      "label": "Text tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "span"
+    },
+    {
+      "type": "range",
+      "id": "text_size",
+      "label": "Text size",
+      "min": 12,
+      "max": 120,
+      "step": 2,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Separator"
+    },
+    {
+      "type": "text",
+      "id": "separator",
+      "label": "Separator",
+      "default": "✦",
+      "info": "Text or symbol between items (e.g., •, ✦, /, —)"
+    },
+    {
+      "type": "color",
+      "id": "separator_color",
+      "label": "Separator color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Animation"
+    },
+    {
+      "type": "range",
+      "id": "speed",
+      "label": "Speed (Desktop)",
+      "min": 5,
+      "max": 60,
+      "step": 1,
+      "unit": "s",
+      "default": 20,
+      "info": "Lower = faster"
+    },
+    {
+      "type": "range",
+      "id": "mobile_speed",
+      "label": "Speed (Mobile)",
+      "min": 5,
+      "max": 60,
+      "step": 1,
+      "unit": "s",
+      "default": 15,
+      "info": "Lower = faster"
+    },
+    {
+      "type": "select",
+      "id": "direction",
+      "label": "Direction",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "checkbox",
+      "id": "pause_on_hover",
+      "label": "Pause on hover",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "gap",
+      "label": "Gap between items",
+      "min": 20,
+      "max": 200,
+      "step": 5,
+      "unit": "px",
+      "default": 60
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Padding top",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Padding bottom",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "mobile_padding_top",
+      "label": "Mobile padding top",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 15
+    },
+    {
+      "type": "range",
+      "id": "mobile_padding_bottom",
+      "label": "Mobile padding bottom",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 15
+    }
+  ],
+  "blocks": [
+    {
+      "type": "text",
+      "name": "Text",
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text",
+          "default": "Your text here"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Text Marquee",
+      "category": "Text",
+      "blocks": [
+        { "type": "text", "settings": { "text": "Free shipping on orders over $100" } },
+        { "type": "text", "settings": { "text": "New arrivals weekly" } },
+        { "type": "text", "settings": { "text": "Shop the collection" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

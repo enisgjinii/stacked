@@ -1,0 +1,1754 @@
+{% comment %}
+  Newsletter Popup Section - Clean Slate Theme
+  - Email signup with optional phone number
+  - Image + form layout
+  - Customizable content and styling
+  - Floating tab button
+{% endcomment %}
+
+{% if section.settings.enable_popup %}
+<div id="NewsletterPopup-{{ section.id }}" class="newsletter-popup-overlay" data-popup-delay="{{ section.settings.popup_delay }}" data-show-once="{{ section.settings.show_once }}">
+  <div class="newsletter-popup-container">
+    {% comment %} Close Button {% endcomment %}
+    <button type="button" class="newsletter-popup-close" aria-label="Close popup">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+    
+    <div class="newsletter-popup-content">
+      {% comment %} Image Side {% endcomment %}
+      {% if section.settings.popup_image != blank %}
+      <div class="newsletter-popup-image">
+        <img 
+          src="{{ section.settings.popup_image | image_url: width: 800 }}" 
+          alt="{{ section.settings.popup_image.alt | default: 'Newsletter signup' }}"
+          loading="lazy"
+        >
+      </div>
+      {% endif %}
+      
+      {% comment %} Form Side {% endcomment %}
+      <div class="newsletter-popup-form-wrapper">
+        {% if section.settings.heading != blank %}
+        <{{ section.settings.heading_tag }} class="newsletter-popup-heading">{{ section.settings.heading }}</{{ section.settings.heading_tag }}>
+        {% endif %}
+        
+        {% if section.settings.subheading != blank %}
+        <{{ section.settings.subheading_tag }} class="newsletter-popup-subheading">{{ section.settings.subheading }}</{{ section.settings.subheading_tag }}>
+        {% endif %}
+        
+        {% if section.settings.form_type == 'klaviyo' and section.settings.klaviyo_embed_code != blank %}
+          {%- comment -%} Klaviyo Embedded Form {%- endcomment -%}
+          <div class="newsletter-popup-klaviyo">
+            {{ section.settings.klaviyo_embed_code }}
+          </div>
+        {% else %}
+          {%- comment -%} Shopify Default Form {%- endcomment -%}
+          {% form 'customer', id: 'newsletter-popup-form', class: 'newsletter-popup-form' %}
+            <input type="hidden" name="contact[tags]" value="newsletter,popup">
+            
+            {% comment %} Email Field {% endcomment %}
+            <div class="newsletter-field">
+              <input 
+                type="email" 
+                name="contact[email]" 
+                id="newsletter-email-{{ section.id }}"
+                placeholder="{{ section.settings.email_placeholder | default: 'Your Email' }}"
+                required
+                autocomplete="email"
+              >
+              <label for="newsletter-email-{{ section.id }}" class="visually-hidden">Email</label>
+            </div>
+            
+            {% comment %} Phone Field (Optional) {% endcomment %}
+            {% if section.settings.show_phone_field %}
+            <div class="newsletter-field">
+              <input 
+                type="tel" 
+                name="contact[note][phone]" 
+                id="newsletter-phone-{{ section.id }}"
+                placeholder="{{ section.settings.phone_placeholder | default: 'Your Phone Number (Optional)' }}"
+                autocomplete="tel"
+              >
+              <label for="newsletter-phone-{{ section.id }}" class="visually-hidden">Phone</label>
+            </div>
+            {% endif %}
+            
+            {% comment %} Interest Checkboxes {% endcomment %}
+            {% if section.settings.show_interests %}
+            <div class="newsletter-interests">
+              {% for block in section.blocks %}
+                {% if block.type == 'interest' %}
+                <label class="newsletter-interest-item" {{ block.shopify_attributes }}>
+                  <input type="checkbox" name="contact[note][interests][]" value="{{ block.settings.interest_value }}">
+                  <span class="newsletter-checkbox"></span>
+                  <{{ section.settings.interest_label_tag }} class="newsletter-interest-label">{{ block.settings.interest_label }}</{{ section.settings.interest_label_tag }}>
+                </label>
+                {% endif %}
+              {% endfor %}
+            </div>
+            {% endif %}
+            
+            {% comment %} Privacy Consent {% endcomment %}
+            {% if section.settings.show_privacy_consent %}
+            <label class="newsletter-consent">
+              <input type="checkbox" name="contact[note][privacy_consent]" value="yes" required>
+              <span class="newsletter-checkbox"></span>
+              <{{ section.settings.consent_text_tag }} class="newsletter-consent-text">
+                {{ section.settings.privacy_text }}
+              </{{ section.settings.consent_text_tag }}>
+            </label>
+            {% endif %}
+            
+            {% comment %} Marketing Consent {% endcomment %}
+            {% if section.settings.show_marketing_consent %}
+            <label class="newsletter-consent">
+              <input type="checkbox" name="contact[note][marketing_consent]" value="yes">
+              <span class="newsletter-checkbox"></span>
+              <{{ section.settings.consent_text_tag }} class="newsletter-consent-text">
+                {{ section.settings.marketing_text }}
+              </{{ section.settings.consent_text_tag }}>
+            </label>
+            {% endif %}
+            
+            {% comment %} Submit Button {% endcomment %}
+            <button type="submit" class="newsletter-popup-submit">
+              <{{ section.settings.button_text_tag }} class="newsletter-btn-text">{{ section.settings.button_text | default: 'SUBSCRIBE' }}</{{ section.settings.button_text_tag }}>
+              <span class="newsletter-btn-loading" style="display: none;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-dashoffset="32">
+                    <animate attributeName="stroke-dashoffset" values="32;0" dur="0.8s" repeatCount="indefinite"/>
+                  </circle>
+                </svg>
+              </span>
+            </button>
+            
+            {% comment %} Success/Error Messages {% endcomment %}
+            {% if form.posted_successfully? %}
+            <{{ section.settings.message_tag }} class="newsletter-message newsletter-success">
+              {{ section.settings.success_message | default: 'Thank you for subscribing!' }}
+            </{{ section.settings.message_tag }}>
+            {% endif %}
+            
+            {% if form.errors %}
+            <{{ section.settings.message_tag }} class="newsletter-message newsletter-error">
+              {{ form.errors | default_errors }}
+            </{{ section.settings.message_tag }}>
+            {% endif %}
+          {% endform %}
+        {% endif %}
+        
+        {% comment %} No Thanks Link {% endcomment %}
+        {% if section.settings.show_no_thanks %}
+        <button type="button" class="newsletter-no-thanks">
+          <{{ section.settings.no_thanks_tag }}>{{ section.settings.no_thanks_text | default: 'No thanks' }}</{{ section.settings.no_thanks_tag }}>
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% comment %} Floating Tab Button {% endcomment %}
+{% if section.settings.show_floating_tab %}
+<button type="button" id="NewsletterTab-{{ section.id }}" class="newsletter-floating-tab" aria-label="Open newsletter signup">
+  {% if section.settings.tab_icon != 'none' %}
+  <span class="newsletter-tab-icon">
+    {% if section.settings.tab_icon == 'envelope' %}
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+      <polyline points="22,6 12,13 2,6"></polyline>
+    </svg>
+    {% elsif section.settings.tab_icon == 'gift' %}
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="20 12 20 22 4 22 4 12"></polyline>
+      <rect x="2" y="7" width="20" height="5"></rect>
+      <line x1="12" y1="22" x2="12" y2="7"></line>
+      <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+      <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+    </svg>
+    {% elsif section.settings.tab_icon == 'percent' %}
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="19" y1="5" x2="5" y2="19"></line>
+      <circle cx="6.5" cy="6.5" r="2.5"></circle>
+      <circle cx="17.5" cy="17.5" r="2.5"></circle>
+    </svg>
+    {% elsif section.settings.tab_icon == 'tag' %}
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+      <line x1="7" y1="7" x2="7.01" y2="7"></line>
+    </svg>
+    {% else %}
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+      <polyline points="22,6 12,13 2,6"></polyline>
+    </svg>
+    {% endif %}
+  </span>
+  {% endif %}
+  {% if section.settings.tab_text != blank %}
+  <{{ section.settings.tab_text_tag }} class="newsletter-tab-text">{{ section.settings.tab_text }}</{{ section.settings.tab_text_tag }}>
+  {% endif %}
+</button>
+{% endif %}
+
+<style>
+  /* ===== Popup Overlay ===== */
+  #NewsletterPopup-{{ section.id }} {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, {{ section.settings.overlay_opacity | divided_by: 100.0 }});
+    backdrop-filter: blur({{ section.settings.overlay_blur }}px);
+    -webkit-backdrop-filter: blur({{ section.settings.overlay_blur }}px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+  
+  #NewsletterPopup-{{ section.id }}.active {
+    opacity: 1;
+    visibility: visible;
+  }
+  
+  /* ===== Popup Container ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-container {
+    position: relative;
+    display: flex;
+    max-width: {{ section.settings.popup_max_width }}px;
+    width: 100%;
+    max-height: 90vh;
+    background: {{ section.settings.popup_bg_color }};
+    border-radius: {{ section.settings.popup_border_radius }}px;
+    overflow: hidden;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    transform: scale(0.95) translateY(20px);
+    transition: transform 0.3s ease;
+  }
+  
+  #NewsletterPopup-{{ section.id }}.active .newsletter-popup-container {
+    transform: scale(1) translateY(0);
+  }
+  
+  /* ===== Close Button ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: {{ section.settings.popup_bg_color }};
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.2s ease;
+    color: {{ section.settings.text_color }};
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-close:hover {
+    background: rgba(0, 0, 0, 0.05);
+    transform: rotate(90deg);
+  }
+  
+  /* ===== Content Layout ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-content {
+    display: flex;
+    width: 100%;
+  }
+  
+  /* ===== Image Side ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-image {
+    flex: 0 0 {{ section.settings.image_width }}%;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: {{ section.settings.image_position }};
+  }
+  
+  /* ===== Form Side ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-form-wrapper {
+    flex: 1;
+    padding: {{ section.settings.form_padding }}px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow-y: auto;
+  }
+  
+  /* ===== Heading ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-heading {
+    font-weight: var(--font-{{ section.settings.heading_tag }}--weight, 700);
+    font-family: var(--font-{{ section.settings.heading_tag }}--family, var(--heading-font-family, sans-serif));
+    font-style: var(--font-{{ section.settings.heading_tag }}--style, normal);
+    font-size: {{ section.settings.heading_size }}px;
+    color: {{ section.settings.heading_color }};
+    margin: 0 0 12px 0;
+    line-height: 1.2;
+    text-transform: {{ section.settings.heading_transform }};
+    letter-spacing: {{ section.settings.heading_letter_spacing }}em;
+  }
+  
+  /* ===== Subheading ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-subheading {
+    font-weight: var(--font-{{ section.settings.subheading_tag }}--weight, 400);
+    font-family: var(--font-{{ section.settings.subheading_tag }}--family, var(--body-font-family, sans-serif));
+    font-style: var(--font-{{ section.settings.subheading_tag }}--style, normal);
+    font-size: {{ section.settings.subheading_size }}px;
+    color: {{ section.settings.subheading_color }};
+    margin: 0 0 24px 0;
+    line-height: 1.5;
+  }
+  
+  /* ===== Klaviyo Embed ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-klaviyo {
+    width: 100%;
+    position: relative;
+    z-index: 1;
+  }
+  
+  /* Ensure Klaviyo forms are clickable and styled properly */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-klaviyo,
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-klaviyo * {
+    pointer-events: auto !important;
+  }
+  
+  /* Allow Klaviyo forms to inherit some popup styles */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-klaviyo input[type="email"],
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-klaviyo input[type="text"],
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-klaviyo input[type="tel"] {
+    font-family: var(--body-font-family, sans-serif);
+  }
+  
+  /* ===== Form ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  /* ===== Input Fields ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-field input {
+    width: 100%;
+    padding: 14px 16px;
+    font-family: var(--body-font-family, sans-serif);
+    font-size: {{ section.settings.input_font_size }}px;
+    color: {{ section.settings.text_color }};
+    background: {{ section.settings.input_bg_color }};
+    border: 1px solid {{ section.settings.input_border_color }};
+    border-radius: {{ section.settings.input_border_radius }}px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-field input::placeholder {
+    color: {{ section.settings.text_color }};
+    opacity: 0.5;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-field input:focus {
+    border-color: {{ section.settings.accent_color }};
+    box-shadow: 0 0 0 3px {{ section.settings.accent_color }}1a;
+  }
+  
+  /* ===== Interest Checkboxes ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-interests {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-interest-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: {{ section.settings.interest_label_color }};
+    font-family: var(--body-font-family, sans-serif);
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-interest-label {
+    font-weight: var(--font-{{ section.settings.interest_label_tag }}--weight, 400);
+    font-family: var(--font-{{ section.settings.interest_label_tag }}--family, var(--body-font-family, sans-serif));
+    font-style: var(--font-{{ section.settings.interest_label_tag }}--style, normal);
+    font-size: {{ section.settings.interest_label_size }}px;
+    margin: 0;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-interest-item input {
+    display: none;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-checkbox {
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid {{ section.settings.input_border_color }};
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-interest-item input:checked + .newsletter-checkbox,
+  #NewsletterPopup-{{ section.id }} .newsletter-consent input:checked + .newsletter-checkbox {
+    background: {{ section.settings.accent_color }};
+    border-color: {{ section.settings.accent_color }};
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-interest-item input:checked + .newsletter-checkbox::after,
+  #NewsletterPopup-{{ section.id }} .newsletter-consent input:checked + .newsletter-checkbox::after {
+    content: '';
+    width: 5px;
+    height: 9px;
+    border: solid {{ section.settings.button_text_color }};
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin-bottom: 2px;
+  }
+  
+  /* ===== Consent Checkboxes ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    color: {{ section.settings.consent_text_color }};
+    line-height: 1.5;
+    font-family: var(--body-font-family, sans-serif);
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-consent-text {
+    font-weight: var(--font-{{ section.settings.consent_text_tag }}--weight, 400);
+    font-family: var(--font-{{ section.settings.consent_text_tag }}--family, var(--body-font-family, sans-serif));
+    font-style: var(--font-{{ section.settings.consent_text_tag }}--style, normal);
+    font-size: {{ section.settings.consent_text_size }}px;
+    margin: 0;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-consent input {
+    display: none;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-consent .newsletter-checkbox {
+    margin-top: 2px;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-consent-text a {
+    color: {{ section.settings.accent_color }};
+    text-decoration: underline;
+  }
+  
+  /* ===== Submit Button ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-submit {
+    width: 100%;
+    padding: 16px 24px;
+    font-family: var(--button-text-family, sans-serif);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: {{ section.settings.button_text_color }};
+    background: {{ section.settings.button_bg_color }};
+    border: none;
+    border-radius: {{ section.settings.button_border_radius }}px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-btn-text {
+    font-weight: var(--font-{{ section.settings.button_text_tag }}--weight, 600);
+    font-family: var(--font-{{ section.settings.button_text_tag }}--family, var(--button-text-family, sans-serif));
+    font-style: var(--font-{{ section.settings.button_text_tag }}--style, normal);
+    font-size: {{ section.settings.button_text_size }}px;
+    margin: 0;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-submit:hover {
+    background: {{ section.settings.button_hover_bg_color }};
+    transform: translateY(-1px);
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-submit:active {
+    transform: translateY(0);
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-submit.loading {
+    pointer-events: none;
+    opacity: 0.7;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-submit.loading .newsletter-btn-text {
+    display: none;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-popup-submit.loading .newsletter-btn-loading {
+    display: flex !important;
+  }
+  
+  /* ===== Messages ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-message {
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-weight: var(--font-{{ section.settings.message_tag }}--weight, 400);
+    font-family: var(--font-{{ section.settings.message_tag }}--family, var(--body-font-family, sans-serif));
+    font-style: var(--font-{{ section.settings.message_tag }}--style, normal);
+    font-size: {{ section.settings.message_size }}px;
+    text-align: center;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-success {
+    background: {{ section.settings.success_bg_color }};
+    color: {{ section.settings.success_text_color }};
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-error {
+    background: {{ section.settings.error_bg_color }};
+    color: {{ section.settings.error_text_color }};
+  }
+  
+  /* ===== No Thanks Link ===== */
+  #NewsletterPopup-{{ section.id }} .newsletter-no-thanks {
+    margin-top: 16px;
+    padding: 0;
+    color: {{ section.settings.no_thanks_color }};
+    opacity: 0.6;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+    transition: opacity 0.2s ease;
+    font-family: var(--body-font-family, sans-serif);
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-no-thanks > * {
+    font-weight: var(--font-{{ section.settings.no_thanks_tag }}--weight, 400);
+    font-family: var(--font-{{ section.settings.no_thanks_tag }}--family, var(--body-font-family, sans-serif));
+    font-style: var(--font-{{ section.settings.no_thanks_tag }}--style, normal);
+    font-size: {{ section.settings.no_thanks_size }}px;
+    margin: 0;
+  }
+  
+  #NewsletterPopup-{{ section.id }} .newsletter-no-thanks:hover {
+    opacity: 1;
+  }
+  
+  /* ===== Visually Hidden ===== */
+  #NewsletterPopup-{{ section.id }} .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  
+  /* ===== Tablet Styles ===== */
+  @media (max-width: 900px) {
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-container {
+      flex-direction: column;
+      max-height: 95vh;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-content {
+      flex-direction: column;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-image {
+      flex: 0 0 auto;
+      width: 100%;
+      height: 220px;
+      max-height: 30vh;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-form-wrapper {
+      padding: 28px 24px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-heading {
+      font-size: {{ section.settings.heading_size | times: 0.85 }}px;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      hyphens: auto;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-subheading {
+      font-size: {{ section.settings.subheading_size | times: 0.9 }}px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-interests {
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-close {
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+  }
+  
+  /* ===== Mobile Styles ===== */
+  @media (max-width: 600px) {
+    #NewsletterPopup-{{ section.id }} {
+      padding: 12px;
+      align-items: center;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-container {
+      max-height: 90vh;
+      border-radius: {{ section.settings.popup_border_radius }}px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-image {
+      height: 180px;
+      max-height: 25vh;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-form-wrapper {
+      padding: 24px 20px 28px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-heading {
+      font-size: {{ section.settings.heading_size | times: 0.75 }}px;
+      margin-bottom: 10px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-subheading {
+      font-size: {{ section.settings.subheading_size | times: 0.85 }}px;
+      margin-bottom: 20px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-form {
+      gap: 14px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-field input {
+      padding: 12px 14px;
+      font-size: 16px; /* Prevents iOS zoom on focus */
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-submit {
+      padding: 14px 20px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-consent-text {
+      font-size: {{ section.settings.consent_text_size | minus: 1 }}px;
+    }
+  }
+  
+  /* ===== Small Mobile Styles ===== */
+  @media (max-width: 400px) {
+    #NewsletterPopup-{{ section.id }} {
+      padding: 8px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-image {
+      height: 140px;
+      max-height: 20vh;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-form-wrapper {
+      padding: 20px 16px 24px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-heading {
+      font-size: {{ section.settings.heading_size | times: 0.65 }}px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-close {
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+    }
+    
+    #NewsletterPopup-{{ section.id }} .newsletter-popup-close svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+  
+  /* ===== Floating Tab Button ===== */
+  #NewsletterTab-{{ section.id }} {
+    position: fixed;
+    {{ section.settings.tab_position }}: 0;
+    top: {{ section.settings.tab_offset }}%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: {{ section.settings.tab_padding }}px;
+    background: {{ section.settings.tab_bg_color }};
+    color: {{ section.settings.tab_text_color }};
+    border: none;
+    {% if section.settings.tab_position == 'right' %}
+    border-radius: 8px 0 0 8px;
+    {% else %}
+    border-radius: 0 8px 8px 0;
+    {% endif %}
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    cursor: pointer;
+    z-index: 9998;
+    transition: all 0.3s ease;
+    font-family: var(--body-font-family, sans-serif);
+    font-weight: 600;
+    writing-mode: {{ section.settings.tab_text_direction }};
+    {% if section.settings.tab_text_direction == 'vertical-rl' %}
+    text-orientation: mixed;
+    {% endif %}
+    opacity: 0;
+    visibility: hidden;
+    {% if section.settings.tab_position == 'right' %}
+    transform: translateY(-50%) translateX(100%);
+    {% else %}
+    transform: translateY(-50%) translateX(-100%);
+    {% endif %}
+  }
+  
+  #NewsletterTab-{{ section.id }} .newsletter-tab-text {
+    font-weight: var(--font-{{ section.settings.tab_text_tag }}--weight, 600);
+    font-family: var(--font-{{ section.settings.tab_text_tag }}--family, var(--body-font-family, sans-serif));
+    font-style: var(--font-{{ section.settings.tab_text_tag }}--style, normal);
+    font-size: {{ section.settings.tab_text_size }}px;
+    white-space: nowrap;
+    margin: 0;
+  }
+  
+  #NewsletterTab-{{ section.id }}.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) translateX(0);
+  }
+  
+  #NewsletterTab-{{ section.id }}:hover {
+    {% if section.settings.tab_position == 'right' %}
+    transform: translateY(-50%) translateX(-5px);
+    {% else %}
+    transform: translateY(-50%) translateX(5px);
+    {% endif %}
+    background: {{ section.settings.tab_hover_bg_color }};
+  }
+  
+  #NewsletterTab-{{ section.id }} .newsletter-tab-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    {% if section.settings.tab_text_direction == 'vertical-rl' %}
+    writing-mode: horizontal-tb;
+    {% endif %}
+  }
+  
+  #NewsletterTab-{{ section.id }} .newsletter-tab-icon svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    fill: none;
+  }
+  
+  /* Hide tab when popup is open */
+  #NewsletterPopup-{{ section.id }}.active ~ #NewsletterTab-{{ section.id }} {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  
+  /* Mobile adjustments for floating tab */
+  @media (max-width: 768px) {
+    #NewsletterTab-{{ section.id }} {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      flex-direction: row;
+      padding: 12px 6px;
+      font-size: 10px;
+      gap: 6px;
+      top: 50%;
+    }
+    
+    #NewsletterTab-{{ section.id }}.visible {
+      transform: translateY(-50%) translateX(0);
+    }
+    
+    #NewsletterTab-{{ section.id }} .newsletter-tab-icon {
+      writing-mode: horizontal-tb;
+    }
+    
+    #NewsletterTab-{{ section.id }} .newsletter-tab-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+    
+    #NewsletterTab-{{ section.id }} .newsletter-tab-text {
+      font-size: 10px;
+      letter-spacing: 0.5px;
+      display: block;
+      color: inherit;
+    }
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const popup = document.getElementById('NewsletterPopup-{{ section.id }}');
+    const floatingTab = document.getElementById('NewsletterTab-{{ section.id }}');
+    if (!popup) return;
+    
+    const delay = parseInt(popup.dataset.popupDelay) * 1000 || 3000;
+    const showOnce = popup.dataset.showOnce === 'true';
+    const storageKey = 'newsletter_popup_shown_{{ section.id }}';
+    const closeBtn = popup.querySelector('.newsletter-popup-close');
+    const noThanksBtn = popup.querySelector('.newsletter-no-thanks');
+    const form = popup.querySelector('.newsletter-popup-form');
+    const submitBtn = popup.querySelector('.newsletter-popup-submit');
+    
+    // Check if popup should be shown
+    function shouldShowPopup() {
+      if (showOnce && localStorage.getItem(storageKey)) {
+        return false;
+      }
+      // Don't show if already subscribed
+      if (localStorage.getItem('newsletter_subscribed')) {
+        return false;
+      }
+      return true;
+    }
+    
+    // Show floating tab
+    function showTab() {
+      if (floatingTab && !localStorage.getItem('newsletter_subscribed')) {
+        floatingTab.classList.add('visible');
+      }
+    }
+    
+    // Hide floating tab
+    function hideTab() {
+      if (floatingTab) {
+        floatingTab.classList.remove('visible');
+      }
+    }
+    
+    // Show popup
+    function showPopup(force) {
+      if (!force && !shouldShowPopup()) return;
+      
+      popup.classList.add('active');
+      document.body.style.overflow = 'hidden';
+      hideTab();
+      
+      if (showOnce) {
+        localStorage.setItem(storageKey, 'true');
+      }
+    }
+    
+    // Hide popup
+    function hidePopup() {
+      popup.classList.remove('active');
+      document.body.style.overflow = '';
+      // Show floating tab after popup is closed
+      setTimeout(showTab, 300);
+    }
+    
+    // Auto show after delay
+    {% if section.settings.auto_show %}
+    setTimeout(function() {
+      if (shouldShowPopup()) {
+        showPopup();
+      } else {
+        showTab();
+      }
+    }, delay);
+    {% else %}
+    // If auto show is off, just show the tab
+    setTimeout(showTab, delay);
+    {% endif %}
+    
+    // Close button
+    if (closeBtn) {
+      closeBtn.addEventListener('click', hidePopup);
+    }
+    
+    // No thanks button
+    if (noThanksBtn) {
+      noThanksBtn.addEventListener('click', function() {
+        localStorage.setItem(storageKey, 'true');
+        hidePopup();
+      });
+    }
+    
+    // Floating tab click - reopen popup
+    if (floatingTab) {
+      floatingTab.addEventListener('click', function() {
+        showPopup(true);
+      });
+    }
+    
+    // Click outside to close
+    popup.addEventListener('click', function(e) {
+      if (e.target === popup) {
+        hidePopup();
+      }
+    });
+    
+    // Escape key to close
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && popup.classList.contains('active')) {
+        hidePopup();
+      }
+    });
+    
+    // Form submission (Shopify form)
+    if (form && submitBtn) {
+      form.addEventListener('submit', function() {
+        submitBtn.classList.add('loading');
+        // Mark as subscribed after form submission
+        setTimeout(function() {
+          localStorage.setItem('newsletter_subscribed', 'true');
+          hideTab();
+        }, 100);
+      });
+    }
+    
+    // Klaviyo form submission listener
+    const klaviyoContainer = popup.querySelector('.newsletter-popup-klaviyo');
+    if (klaviyoContainer) {
+      let formSubmitted = false;
+      
+      // Listen for form submit button clicks inside Klaviyo
+      klaviyoContainer.addEventListener('click', function(e) {
+        const btn = e.target.closest('button[type="submit"], button[type="button"], .klaviyo-btn, [class*="submit"]');
+        if (btn) {
+          formSubmitted = true;
+        }
+      });
+      
+      // Watch for success message appearing in Klaviyo form
+      const observer = new MutationObserver(function(mutations) {
+        // Only check if form was submitted
+        if (!formSubmitted) return;
+        
+        mutations.forEach(function(mutation) {
+          mutation.addedNodes.forEach(function(node) {
+            if (node.nodeType === 1) {
+              const nodeText = node.textContent?.toLowerCase() || '';
+              const nodeHTML = node.innerHTML?.toLowerCase() || '';
+              
+              // Check for common Klaviyo success indicators
+              const isSuccess = (nodeText.includes('thank') && nodeText.length < 200) ||
+                               (nodeText.includes('subscribed') && nodeText.length < 200) ||
+                               nodeHTML.includes('success-message') ||
+                               node.querySelector?.('[data-testid="form-success"]');
+              
+              if (isSuccess) {
+                localStorage.setItem('newsletter_subscribed', 'true');
+                setTimeout(function() {
+                  hidePopup();
+                  hideTab();
+                }, 2500); // 2.5 seconds to read success message
+                observer.disconnect();
+              }
+            }
+          });
+        });
+      });
+      
+      observer.observe(klaviyoContainer, { childList: true, subtree: true });
+    }
+    
+    // Manual trigger (can be called from other scripts)
+    window.showNewsletterPopup = function() { showPopup(true); };
+    window.hideNewsletterPopup = hidePopup;
+  });
+</script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Newsletter Popup",
+  "tag": "section",
+  "class": "newsletter-popup-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "⚙️ Popup Settings"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_popup",
+      "label": "Enable popup",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "auto_show",
+      "label": "Auto show popup",
+      "default": true,
+      "info": "Automatically show popup after delay"
+    },
+    {
+      "type": "range",
+      "id": "popup_delay",
+      "label": "Popup delay",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "default": 3,
+      "unit": "s"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_once",
+      "label": "Show only once per visitor",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "📧 Form Type"
+    },
+    {
+      "type": "select",
+      "id": "form_type",
+      "label": "Newsletter form",
+      "options": [
+        { "value": "shopify", "label": "Shopify default" },
+        { "value": "klaviyo", "label": "Klaviyo embed" }
+      ],
+      "default": "shopify",
+      "info": "Choose between Shopify's built-in form or a Klaviyo embedded form"
+    },
+    {
+      "type": "html",
+      "id": "klaviyo_embed_code",
+      "label": "Klaviyo embed code",
+      "info": "Paste your Klaviyo form embed code here. Only used when 'Klaviyo embed' is selected above."
+    },
+    {
+      "type": "header",
+      "content": "📝 Content"
+    },
+    {
+      "type": "image_picker",
+      "id": "popup_image",
+      "label": "Popup image"
+    },
+    {
+      "type": "range",
+      "id": "image_width",
+      "label": "Image width",
+      "min": 30,
+      "max": 60,
+      "step": 5,
+      "default": 45,
+      "unit": "%"
+    },
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "Image position",
+      "options": [
+        { "value": "center center", "label": "Center" },
+        { "value": "top center", "label": "Top" },
+        { "value": "bottom center", "label": "Bottom" },
+        { "value": "center left", "label": "Left" },
+        { "value": "center right", "label": "Right" }
+      ],
+      "default": "center center"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "JOIN THE COMMUNITY"
+    },
+    {
+      "type": "textarea",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "Join our mailing list to enjoy up to 10% off your first order and stay up to date with new arrivals, promotions and events."
+    },
+    {
+      "type": "header",
+      "content": "📋 Form Fields"
+    },
+    {
+      "type": "text",
+      "id": "email_placeholder",
+      "label": "Email placeholder",
+      "default": "Your Email"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_phone_field",
+      "label": "Show phone number field",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "phone_placeholder",
+      "label": "Phone placeholder",
+      "default": "Your Phone Number (Optional)"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_interests",
+      "label": "Show interest checkboxes",
+      "default": false,
+      "info": "Add interest options using blocks below"
+    },
+    {
+      "type": "header",
+      "content": "✅ Consent Options"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_privacy_consent",
+      "label": "Show privacy consent checkbox",
+      "default": false
+    },
+    {
+      "type": "richtext",
+      "id": "privacy_text",
+      "label": "Privacy consent text",
+      "default": "<p>I have read the <a href=\"/policies/privacy-policy\">Privacy Policy</a> and consent to the processing of my personal data.</p>"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_marketing_consent",
+      "label": "Show marketing consent checkbox",
+      "default": false
+    },
+    {
+      "type": "richtext",
+      "id": "marketing_text",
+      "label": "Marketing consent text",
+      "default": "<p>I consent to receiving promotional emails and updates.</p>"
+    },
+    {
+      "type": "header",
+      "content": "🔘 Button"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button text",
+      "default": "SUBSCRIBE"
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Success message",
+      "default": "Thank you for subscribing!"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_no_thanks",
+      "label": "Show 'No thanks' link",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "no_thanks_text",
+      "label": "'No thanks' text",
+      "default": "No thanks"
+    },
+    {
+      "type": "header",
+      "content": "📐 Popup Styling"
+    },
+    {
+      "type": "range",
+      "id": "popup_max_width",
+      "label": "Popup max width",
+      "min": 500,
+      "max": 1000,
+      "step": 50,
+      "default": 800,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "popup_border_radius",
+      "label": "Popup border radius",
+      "min": 0,
+      "max": 24,
+      "step": 2,
+      "default": 0,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "form_padding",
+      "label": "Form padding",
+      "min": 20,
+      "max": 60,
+      "step": 5,
+      "default": 40,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "🌫️ Overlay"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Overlay opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 50,
+      "unit": "%"
+    },
+    {
+      "type": "range",
+      "id": "overlay_blur",
+      "label": "Overlay blur",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "default": 8,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "🎨 Colors"
+    },
+    {
+      "type": "color",
+      "id": "popup_bg_color",
+      "label": "Popup background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "heading_color",
+      "label": "Heading color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#333333"
+    },
+    {
+      "type": "color",
+      "id": "input_bg_color",
+      "label": "Input background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "input_border_color",
+      "label": "Input border color",
+      "default": "#dddddd"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Button background",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_bg_color",
+      "label": "Button hover background",
+      "default": "#333333"
+    },
+    {
+      "type": "header",
+      "content": "✏️ Heading Typography"
+    },
+    {
+      "type": "select",
+      "id": "heading_tag",
+      "label": "Heading HTML tag",
+      "default": "h2",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "heading_size",
+      "label": "Heading size",
+      "min": 18,
+      "max": 48,
+      "step": 2,
+      "default": 24,
+      "unit": "px"
+    },
+    {
+      "type": "select",
+      "id": "heading_transform",
+      "label": "Heading text transform",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" },
+        { "value": "capitalize", "label": "Capitalize" }
+      ],
+      "default": "uppercase"
+    },
+    {
+      "type": "range",
+      "id": "heading_letter_spacing",
+      "label": "Heading letter spacing",
+      "min": 0,
+      "max": 0.3,
+      "step": 0.1,
+      "default": 0,
+      "unit": "em"
+    },
+    {
+      "type": "header",
+      "content": "✏️ Subheading Typography"
+    },
+    {
+      "type": "select",
+      "id": "subheading_tag",
+      "label": "Subheading HTML tag",
+      "default": "p",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "subheading_size",
+      "label": "Subheading size",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "default": 14,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "subheading_color",
+      "label": "Subheading color",
+      "default": "#333333"
+    },
+    {
+      "type": "header",
+      "content": "✏️ Button Typography"
+    },
+    {
+      "type": "select",
+      "id": "button_text_tag",
+      "label": "Button text HTML tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "button_text_size",
+      "label": "Button text size",
+      "min": 10,
+      "max": 20,
+      "step": 1,
+      "default": 14,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "✏️ Input Typography"
+    },
+    {
+      "type": "range",
+      "id": "input_font_size",
+      "label": "Input font size",
+      "min": 12,
+      "max": 18,
+      "step": 1,
+      "default": 14,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "✏️ Consent Text Typography"
+    },
+    {
+      "type": "select",
+      "id": "consent_text_tag",
+      "label": "Consent text HTML tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "consent_text_size",
+      "label": "Consent text size",
+      "min": 10,
+      "max": 16,
+      "step": 1,
+      "default": 12,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "consent_text_color",
+      "label": "Consent text color",
+      "default": "#333333"
+    },
+    {
+      "type": "header",
+      "content": "✏️ Interest Labels Typography"
+    },
+    {
+      "type": "select",
+      "id": "interest_label_tag",
+      "label": "Interest label HTML tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "interest_label_size",
+      "label": "Interest label size",
+      "min": 10,
+      "max": 18,
+      "step": 1,
+      "default": 13,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "interest_label_color",
+      "label": "Interest label color",
+      "default": "#333333"
+    },
+    {
+      "type": "header",
+      "content": "✏️ Message Typography"
+    },
+    {
+      "type": "select",
+      "id": "message_tag",
+      "label": "Message HTML tag",
+      "default": "p",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" },
+        { "value": "div", "label": "Div" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "message_size",
+      "label": "Message size",
+      "min": 10,
+      "max": 18,
+      "step": 1,
+      "default": 13,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "success_bg_color",
+      "label": "Success background color",
+      "default": "#d4edda"
+    },
+    {
+      "type": "color",
+      "id": "success_text_color",
+      "label": "Success text color",
+      "default": "#155724"
+    },
+    {
+      "type": "color",
+      "id": "error_bg_color",
+      "label": "Error background color",
+      "default": "#f8d7da"
+    },
+    {
+      "type": "color",
+      "id": "error_text_color",
+      "label": "Error text color",
+      "default": "#721c24"
+    },
+    {
+      "type": "header",
+      "content": "✏️ No Thanks Typography"
+    },
+    {
+      "type": "select",
+      "id": "no_thanks_tag",
+      "label": "No thanks HTML tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "no_thanks_size",
+      "label": "No thanks size",
+      "min": 10,
+      "max": 16,
+      "step": 1,
+      "default": 12,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "no_thanks_color",
+      "label": "No thanks color",
+      "default": "#333333"
+    },
+    {
+      "type": "header",
+      "content": "🔲 Input Styling"
+    },
+    {
+      "type": "range",
+      "id": "input_border_radius",
+      "label": "Input border radius",
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "default": 0,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "button_border_radius",
+      "label": "Button border radius",
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "default": 0,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "🏷️ Floating Tab"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_floating_tab",
+      "label": "Show floating tab",
+      "default": true,
+      "info": "Displays a tab on the side of the screen to reopen the popup"
+    },
+    {
+      "type": "select",
+      "id": "tab_position",
+      "label": "Tab position",
+      "options": [
+        { "value": "right", "label": "Right side" },
+        { "value": "left", "label": "Left side" }
+      ],
+      "default": "right"
+    },
+    {
+      "type": "range",
+      "id": "tab_offset",
+      "label": "Vertical position",
+      "min": 20,
+      "max": 80,
+      "step": 5,
+      "default": 50,
+      "unit": "%"
+    },
+    {
+      "type": "select",
+      "id": "tab_icon",
+      "label": "Tab icon",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "envelope", "label": "Envelope" },
+        { "value": "gift", "label": "Gift" },
+        { "value": "percent", "label": "Percent" },
+        { "value": "tag", "label": "Tag" }
+      ],
+      "default": "gift"
+    },
+    {
+      "type": "text",
+      "id": "tab_text",
+      "label": "Tab text",
+      "default": "Get 10% Off"
+    },
+    {
+      "type": "select",
+      "id": "tab_text_tag",
+      "label": "Tab text HTML tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "tab_text_size",
+      "label": "Tab text size",
+      "min": 10,
+      "max": 18,
+      "step": 1,
+      "default": 13,
+      "unit": "px"
+    },
+    {
+      "type": "select",
+      "id": "tab_text_direction",
+      "label": "Text direction",
+      "options": [
+        { "value": "horizontal-tb", "label": "Horizontal" },
+        { "value": "vertical-rl", "label": "Vertical" }
+      ],
+      "default": "vertical-rl"
+    },
+    {
+      "type": "range",
+      "id": "tab_padding",
+      "label": "Tab padding",
+      "min": 8,
+      "max": 20,
+      "step": 2,
+      "default": 12,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "tab_bg_color",
+      "label": "Tab background",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "tab_hover_bg_color",
+      "label": "Tab hover background",
+      "default": "#333333"
+    },
+    {
+      "type": "color",
+      "id": "tab_text_color",
+      "label": "Tab text/icon color",
+      "default": "#ffffff"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "interest",
+      "name": "Interest Option",
+      "settings": [
+        {
+          "type": "text",
+          "id": "interest_label",
+          "label": "Label",
+          "default": "Womenswear"
+        },
+        {
+          "type": "text",
+          "id": "interest_value",
+          "label": "Value",
+          "default": "womenswear",
+          "info": "Used for tagging in customer data"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

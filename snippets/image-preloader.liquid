@@ -1,0 +1,164 @@
+{% comment %}
+  Image Preloader Snippet
+  
+  Usage:
+  {% render 'image-preloader', section_type: 'product' %}
+  {% render 'image-preloader', section_type: 'collection' %}
+  {% render 'image-preloader', section_type: 'product_grid' %}
+  {% render 'image-preloader', section_type: 'search' %}
+  {% render 'image-preloader', section_type: 'cart' %}
+  {% render 'image-preloader', section_type: 'lookbook' %}
+  {% render 'image-preloader', section_type: 'shop_the_look' %}
+  
+  Or just render the HTML element:
+  {% render 'image-preloader', render_element: true %}
+  
+  Or just check if enabled:
+  {% render 'image-preloader', check_enabled: true, section_type: 'product' %}
+{% endcomment %}
+
+{% liquid
+  # Check master switch
+  assign preloader_enabled = settings.enable_image_preloader
+  
+  # Check section-specific toggle
+  if section_type == 'product'
+    assign section_enabled = settings.preloader_product_page
+  elsif section_type == 'collection'
+    assign section_enabled = settings.preloader_collection
+  elsif section_type == 'product_grid'
+    assign section_enabled = settings.preloader_product_grid
+  elsif section_type == 'search'
+    assign section_enabled = settings.preloader_search
+  elsif section_type == 'cart'
+    assign section_enabled = settings.preloader_cart
+  elsif section_type == 'lookbook'
+    assign section_enabled = settings.preloader_lookbook
+  elsif section_type == 'shop_the_look'
+    assign section_enabled = settings.preloader_shop_the_look
+  elsif section_type == 'hero'
+    assign section_enabled = settings.preloader_hero
+  elsif section_type == 'collections_list'
+    assign section_enabled = settings.preloader_collections_list
+  elsif section_type == 'blog'
+    assign section_enabled = settings.preloader_blog
+  elsif section_type == 'article'
+    assign section_enabled = settings.preloader_article
+  elsif section_type == 'dual_hero'
+    assign section_enabled = settings.preloader_dual_hero
+  elsif section_type == 'split_content'
+    assign section_enabled = settings.preloader_split_content
+  elsif section_type == 'lookbook_gallery'
+    assign section_enabled = settings.preloader_lookbook_gallery
+  elsif section_type == 'product_editorial'
+    assign section_enabled = settings.preloader_product_editorial
+  else
+    assign section_enabled = true
+  endif
+  
+  # Final check
+  assign show_preloader = false
+  if preloader_enabled and section_enabled
+    assign show_preloader = true
+  endif
+%}
+
+{% if check_enabled %}
+  {%- comment -%} Just return whether preloader is enabled for this section {%- endcomment -%}
+  {% if show_preloader %}true{% else %}false{% endif %}
+{% elsif render_element and show_preloader %}
+  {%- comment -%} Render the preloader element HTML {%- endcomment -%}
+  <div class="cs-image-preloader" data-image-preloader>
+    <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+  </div>
+{% elsif render_css %}
+  {%- comment -%} Render the preloader CSS styles {%- endcomment -%}
+  <style>
+    /* ===== Clean Slate Image Preloader ===== */
+    .cs-image-preloader {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: {{ settings.image_preloader_bg | default: '#f5f5f5' }};
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    
+    .cs-image-preloader.loaded {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    
+    .cs-image-preloader-text {
+      font-family: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--family);
+      font-weight: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--weight);
+      font-style: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--style);
+      font-size: {{ settings.image_preloader_size | default: 14 }}px;
+      color: {{ settings.image_preloader_color | default: '#000000' }};
+      {% if settings.image_preloader_uppercase %}
+      text-transform: uppercase;
+      {% endif %}
+      letter-spacing: {{ settings.image_preloader_spacing | default: 2 }}px;
+      animation: cs-preloader-pulse 1.5s ease-in-out infinite;
+    }
+    
+    @keyframes cs-preloader-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+  </style>
+{% elsif render_js %}
+  {%- comment -%} Render the preloader JavaScript {%- endcomment -%}
+  <script>
+    (function() {
+      // Image Preloader Handler
+      function initImagePreloaders(container) {
+        if (!container) container = document;
+        
+        // Handle images
+        const images = container.querySelectorAll('img');
+        images.forEach((img) => {
+          const preloader = img.closest('[data-has-preloader]')?.querySelector('[data-image-preloader]');
+          if (!preloader) return;
+          
+          if (img.complete && img.naturalHeight !== 0) {
+            preloader.classList.add('loaded');
+          } else {
+            img.addEventListener('load', () => preloader.classList.add('loaded'));
+            img.addEventListener('error', () => preloader.classList.add('loaded'));
+          }
+        });
+        
+        // Handle videos
+        const videos = container.querySelectorAll('video');
+        videos.forEach((video) => {
+          const preloader = video.closest('[data-has-preloader]')?.querySelector('[data-image-preloader]');
+          if (!preloader) return;
+          
+          if (video.readyState >= 3) {
+            preloader.classList.add('loaded');
+          } else {
+            video.addEventListener('canplay', () => preloader.classList.add('loaded'));
+            video.addEventListener('loadeddata', () => preloader.classList.add('loaded'));
+          }
+        });
+      }
+      
+      // Initialize on DOM ready
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => initImagePreloaders());
+      } else {
+        initImagePreloaders();
+      }
+      
+      // Expose globally for dynamic content
+      window.initImagePreloaders = initImagePreloaders;
+    })();
+  </script>
+{% endif %}

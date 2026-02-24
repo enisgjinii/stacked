@@ -1,0 +1,568 @@
+{% comment %}
+  This section is used in the blog template to render the blog page listing all
+  articles within a blog.
+
+  https://shopify.dev/docs/storefronts/themes/architecture/templates/blog
+{% endcomment %}
+
+{% liquid
+  # HTML tags for empty state
+  assign empty_title_tag = section.settings.empty_title_tag | default: 'h1'
+  assign empty_message_tag = section.settings.empty_message_tag | default: 'p'
+%}
+
+<style>
+  .blog-grid-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: {{ section.settings.padding_top }}px {{ section.settings.padding_right }}px {{ section.settings.padding_bottom }}px {{ section.settings.padding_left }}px;
+  }
+  
+  .blog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 40px;
+    margin-bottom: 60px;
+  }
+  
+  .blog-post-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    transition: opacity 0.3s ease;
+    position: relative;
+  }
+  
+  .blog-post-card:hover {
+    opacity: 0.8;
+  }
+  
+  .blog-post-image {
+    width: 100%;
+    aspect-ratio: 3/4;
+    object-fit: cover;
+    display: block;
+    margin-bottom: 16px;
+  }
+  
+  .blog-post-title {
+    font-size: {{ section.settings.post_title_size }}px;
+    color: {{ section.settings.post_title_color }};
+    font-weight: 400;
+    line-height: 1.4;
+    margin: 0 0 8px 0;
+    font-family: var(--font-{{ section.settings.post_title_tag }}--family);
+    font-weight: var(--font-{{ section.settings.post_title_tag }}--weight);
+    font-style: var(--font-{{ section.settings.post_title_tag }}--style);
+  }
+  
+  .blog-post-date {
+    font-size: {{ section.settings.post_date_size }}px;
+    color: {{ section.settings.post_date_color }};
+    margin: 0;
+    font-family: var(--font-{{ section.settings.post_date_tag }}--family);
+    font-weight: var(--font-{{ section.settings.post_date_tag }}--weight);
+    font-style: var(--font-{{ section.settings.post_date_tag }}--style);
+  }
+  
+  .blog-pagination {
+    text-align: center;
+    margin-top: 60px;
+  }
+
+  /* Empty State */
+  .blog-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 50vh;
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .blog-empty-state__title {
+    font-size: {{ section.settings.empty_title_size }}px;
+    color: {{ section.settings.empty_title_color }};
+    margin: 0 0 20px 0;
+    line-height: 1.2;
+  }
+
+  /* Font inheritance for empty state title */
+  .blog-empty-state__title.h1 {
+    font-family: var(--font-h1--family);
+    font-weight: var(--font-h1--weight);
+    font-style: var(--font-h1--style);
+  }
+  .blog-empty-state__title.h2 {
+    font-family: var(--font-h2--family);
+    font-weight: var(--font-h2--weight);
+    font-style: var(--font-h2--style);
+  }
+  .blog-empty-state__title.h3 {
+    font-family: var(--font-h3--family);
+    font-weight: var(--font-h3--weight);
+    font-style: var(--font-h3--style);
+  }
+  .blog-empty-state__title.h4 {
+    font-family: var(--font-h4--family);
+    font-weight: var(--font-h4--weight);
+    font-style: var(--font-h4--style);
+  }
+  .blog-empty-state__title.h5 {
+    font-family: var(--font-h5--family);
+    font-weight: var(--font-h5--weight);
+    font-style: var(--font-h5--style);
+  }
+  .blog-empty-state__title.h6 {
+    font-family: var(--font-h6--family);
+    font-weight: var(--font-h6--weight);
+    font-style: var(--font-h6--style);
+  }
+  .blog-empty-state__title.p {
+    font-family: var(--font-paragraph--family);
+    font-weight: var(--font-paragraph--weight);
+    font-style: var(--font-paragraph--style);
+  }
+  .blog-empty-state__title.span {
+    font-family: var(--font-span--family);
+    font-weight: var(--font-span--weight);
+    font-style: var(--font-span--style);
+  }
+
+  .blog-empty-state__message {
+    font-size: {{ section.settings.empty_message_size }}px;
+    color: {{ section.settings.empty_message_color }};
+    margin: 0 0 40px 0;
+    max-width: 500px;
+    line-height: 1.6;
+  }
+
+  /* Font inheritance for empty state message */
+  .blog-empty-state__message.h1 {
+    font-family: var(--font-h1--family);
+    font-weight: var(--font-h1--weight);
+    font-style: var(--font-h1--style);
+  }
+  .blog-empty-state__message.h2 {
+    font-family: var(--font-h2--family);
+    font-weight: var(--font-h2--weight);
+    font-style: var(--font-h2--style);
+  }
+  .blog-empty-state__message.h3 {
+    font-family: var(--font-h3--family);
+    font-weight: var(--font-h3--weight);
+    font-style: var(--font-h3--style);
+  }
+  .blog-empty-state__message.h4 {
+    font-family: var(--font-h4--family);
+    font-weight: var(--font-h4--weight);
+    font-style: var(--font-h4--style);
+  }
+  .blog-empty-state__message.h5 {
+    font-family: var(--font-h5--family);
+    font-weight: var(--font-h5--weight);
+    font-style: var(--font-h5--style);
+  }
+  .blog-empty-state__message.h6 {
+    font-family: var(--font-h6--family);
+    font-weight: var(--font-h6--weight);
+    font-style: var(--font-h6--style);
+  }
+  .blog-empty-state__message.p {
+    font-family: var(--font-paragraph--family);
+    font-weight: var(--font-paragraph--weight);
+    font-style: var(--font-paragraph--style);
+  }
+  .blog-empty-state__message.span {
+    font-family: var(--font-span--family);
+    font-weight: var(--font-span--weight);
+    font-style: var(--font-span--style);
+  }
+
+  .blog-empty-state__button {
+    display: inline-block;
+    padding: 16px 48px;
+    background-color: {{ section.settings.empty_button_bg }};
+    color: {{ section.settings.empty_button_text_color }};
+    text-decoration: none;
+    border-radius: {{ section.settings.empty_button_radius }}px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+  }
+
+  .blog-empty-state__button:hover {
+    background-color: {{ section.settings.empty_button_hover_bg }};
+    color: {{ section.settings.empty_button_hover_text }};
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+
+  @media (min-width: 768px) {
+    .blog-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  
+  @media (min-width: 1024px) {
+    .blog-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .blog-empty-state {
+      min-height: 40vh;
+      padding: 40px 16px;
+    }
+    .blog-empty-state__title {
+      font-size: calc({{ section.settings.empty_title_size }}px * 0.8);
+    }
+    .blog-empty-state__message {
+      font-size: calc({{ section.settings.empty_message_size }}px * 0.9);
+      margin-bottom: 32px;
+    }
+    .blog-empty-state__button {
+      padding: 14px 40px;
+    }
+  }
+</style>
+
+<div class="blog-grid-container">
+  {% if blog.articles.size > 0 %}
+    {% paginate blog.articles by 12 %}
+      <div class="blog-grid">
+        {% for article in blog.articles %}
+          <a href="{{ article.url }}" class="blog-post-card"{% if settings.enable_image_preloader and settings.preloader_blog %} data-has-preloader{% endif %}>
+            {% if article.image %}
+              {% if settings.enable_image_preloader and settings.preloader_blog %}
+              <div class="cs-image-preloader" data-image-preloader>
+                <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+              </div>
+              {% endif %}
+              <img 
+                src="{{ article.image | image_url: width: 800 }}" 
+                alt="{{ article.image.alt | escape }}"
+                class="blog-post-image"
+                loading="lazy"
+              >
+            {% endif %}
+            
+            <{{ section.settings.post_title_tag }} class="blog-post-title">{{ article.title }}</{{ section.settings.post_title_tag }}>
+            
+            <{{ section.settings.post_date_tag }} class="blog-post-date">
+              {{ article.published_at | date: "%B %d, %Y" }}
+            </{{ section.settings.post_date_tag }}>
+          </a>
+        {% endfor %}
+      </div>
+
+      {%- if paginate.pages > 1 -%}
+        <div class="blog-pagination">
+          {{- paginate | default_pagination -}}
+        </div>
+      {%- endif -%}
+    {% endpaginate %}
+  {% else %}
+    {%- comment -%} Empty State {%- endcomment -%}
+    <div class="blog-empty-state">
+      <{{ empty_title_tag }} class="blog-empty-state__title {{ empty_title_tag }}">
+        {{ section.settings.empty_title_text }}
+      </{{ empty_title_tag }}>
+      
+      <{{ empty_message_tag }} class="blog-empty-state__message {{ empty_message_tag }}">
+        {{ section.settings.empty_message_text }}
+      </{{ empty_message_tag }}>
+      
+      <a href="{{ section.settings.empty_button_link | default: routes.root_url }}" class="blog-empty-state__button">
+        {{ section.settings.empty_button_text }}
+      </a>
+    </div>
+  {% endif %}
+</div>
+
+{% if settings.enable_image_preloader and settings.preloader_blog %}
+<script>
+(function() {
+  const blogImages = document.querySelectorAll('.blog-post-image');
+  blogImages.forEach((img) => {
+    const preloader = img.closest('[data-has-preloader]')?.querySelector('[data-image-preloader]');
+    if (!preloader) return;
+    
+    if (img.complete && img.naturalHeight !== 0) {
+      preloader.classList.add('loaded');
+    } else {
+      img.addEventListener('load', () => preloader.classList.add('loaded'));
+      img.addEventListener('error', () => preloader.classList.add('loaded'));
+    }
+  });
+})();
+</script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Blog",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Padding"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding Top",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding Bottom",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_left",
+      "min": 0,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding Left",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "padding_right",
+      "min": 0,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding Right",
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "📝 Post Title"
+    },
+    {
+      "type": "select",
+      "id": "post_title_tag",
+      "label": "Title HTML tag",
+      "default": "h2",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "post_title_size",
+      "label": "Title font size",
+      "min": 12,
+      "max": 32,
+      "step": 1,
+      "default": 16,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "post_title_color",
+      "label": "Title color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "📅 Post Date"
+    },
+    {
+      "type": "select",
+      "id": "post_date_tag",
+      "label": "Date HTML tag",
+      "default": "p",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "post_date_size",
+      "label": "Date font size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "default": 14,
+      "unit": "px"
+    },
+    {
+      "type": "color",
+      "id": "post_date_color",
+      "label": "Date color",
+      "default": "#999999"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "Empty State (No Posts)"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "text",
+      "id": "empty_title_text",
+      "label": "Empty state title",
+      "default": "No Posts Yet"
+    },
+    {
+      "type": "select",
+      "id": "empty_title_tag",
+      "label": "Title HTML tag",
+      "default": "h1",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "empty_title_size",
+      "label": "Title font size (px)",
+      "min": 24,
+      "max": 80,
+      "step": 2,
+      "default": 48
+    },
+    {
+      "type": "color",
+      "id": "empty_title_color",
+      "label": "Title color",
+      "default": "#000000"
+    },
+    {
+      "type": "textarea",
+      "id": "empty_message_text",
+      "label": "Empty state message",
+      "default": "Check back soon for new stories and updates."
+    },
+    {
+      "type": "select",
+      "id": "empty_message_tag",
+      "label": "Message HTML tag",
+      "default": "p",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "empty_message_size",
+      "label": "Message font size (px)",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "default": 16
+    },
+    {
+      "type": "color",
+      "id": "empty_message_color",
+      "label": "Message color",
+      "default": "#666666"
+    },
+    {
+      "type": "text",
+      "id": "empty_button_text",
+      "label": "Button text",
+      "default": "Back to homepage"
+    },
+    {
+      "type": "url",
+      "id": "empty_button_link",
+      "label": "Button link",
+      "info": "Leave empty to link to homepage"
+    },
+    {
+      "type": "color",
+      "id": "empty_button_bg",
+      "label": "Button background color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "empty_button_text_color",
+      "label": "Button text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "empty_button_hover_bg",
+      "label": "Button hover background",
+      "default": "#333333"
+    },
+    {
+      "type": "color",
+      "id": "empty_button_hover_text",
+      "label": "Button hover text color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "range",
+      "id": "empty_button_radius",
+      "label": "Button corner radius (px)",
+      "min": 0,
+      "max": 50,
+      "step": 2,
+      "default": 4
+    }
+  ],
+  "presets": [
+    {
+      "name": "Blog",
+      "category": "Blog"
+    }
+  ]
+}
+{% endschema %}

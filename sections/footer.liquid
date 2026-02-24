@@ -1,0 +1,1584 @@
+{{ 'component-accordion.css' | asset_url | stylesheet_tag }}
+
+<footer class="footer" style="--footer-brand-name-font-size: {{ section.settings.brand_name_font_size }}px; --footer-brand-name-color: {{ section.settings.brand_name_color }}; --footer-trademark-font-size: {{ section.settings.trademark_font_size }}px; --footer-trademark-color: {{ section.settings.trademark_color }}; --footer-heading-font-size: {{ section.settings.column_heading_font_size }}px; --footer-heading-color: {{ section.settings.column_heading_color }}; --footer-link-font-size: {{ section.settings.link_font_size }}px; --footer-link-color: {{ section.settings.link_color }}; --footer-link-hover-color: {{ section.settings.link_hover_color }}; --footer-copyright-font-size: {{ section.settings.copyright_font_size }}px; --footer-copyright-color: {{ section.settings.copyright_color }}; --footer-background-color: {{ section.settings.background_color }}; --footer-text-color: {{ section.settings.text_color }}; --footer-padding-top: {{ section.settings.padding_top }}px; --footer-padding-bottom: {{ section.settings.padding_bottom }}px;">
+  <div class="footer__inner">
+    <div class="footer__content">
+      {% if section.settings.show_brand_name %}
+        <div class="footer__brand">
+          {% case section.settings.brand_name_tag %}
+            {% when 'h1' %}
+              <h1 class="footer__brand-name">{{ section.settings.brand_name }}{% if section.settings.show_trademark %}<sup class="footer__trademark">TM</sup>{% endif %}</h1>
+            {% when 'h2' %}
+              <h2 class="footer__brand-name">{{ section.settings.brand_name }}{% if section.settings.show_trademark %}<sup class="footer__trademark">TM</sup>{% endif %}</h2>
+            {% when 'h3' %}
+              <h3 class="footer__brand-name">{{ section.settings.brand_name }}{% if section.settings.show_trademark %}<sup class="footer__trademark">TM</sup>{% endif %}</h3>
+            {% when 'h4' %}
+              <h4 class="footer__brand-name">{{ section.settings.brand_name }}{% if section.settings.show_trademark %}<sup class="footer__trademark">TM</sup>{% endif %}</h4>
+            {% when 'h5' %}
+              <h5 class="footer__brand-name">{{ section.settings.brand_name }}{% if section.settings.show_trademark %}<sup class="footer__trademark">TM</sup>{% endif %}</h5>
+            {% when 'h6' %}
+              <h6 class="footer__brand-name">{{ section.settings.brand_name }}{% if section.settings.show_trademark %}<sup class="footer__trademark">TM</sup>{% endif %}</h6>
+            {% when 'p' %}
+              <p class="footer__brand-name">{{ section.settings.brand_name }}{% if section.settings.show_trademark %}<sup class="footer__trademark">TM</sup>{% endif %}</p>
+            {% else %}
+              <div class="footer__brand-name">{{ section.settings.brand_name }}{% if section.settings.show_trademark %}<sup class="footer__trademark">TM</sup>{% endif %}</div>
+          {% endcase %}
+        </div>
+      {% endif %}
+
+      <div class="footer__columns">
+        {% for block in section.blocks %}
+          {% if block.type == 'link_list' %}
+            {% if block.settings.menu != blank or block.settings.heading != blank %}
+              <div class="footer__column" {{ block.shopify_attributes }}>
+                <details class="footer__column-details">
+                  <summary class="footer__column-heading">
+                    {% case section.settings.column_heading_tag %}
+                      {% when 'h1' %}
+                        <h1 class="footer__heading">{{ block.settings.heading }}</h1>
+                      {% when 'h2' %}
+                        <h2 class="footer__heading">{{ block.settings.heading }}</h2>
+                      {% when 'h3' %}
+                        <h3 class="footer__heading">{{ block.settings.heading }}</h3>
+                      {% when 'h4' %}
+                        <h4 class="footer__heading">{{ block.settings.heading }}</h4>
+                      {% when 'h5' %}
+                        <h5 class="footer__heading">{{ block.settings.heading }}</h5>
+                      {% when 'h6' %}
+                        <h6 class="footer__heading">{{ block.settings.heading }}</h6>
+                      {% when 'p' %}
+                        <p class="footer__heading">{{ block.settings.heading }}</p>
+                      {% else %}
+                        <div class="footer__heading">{{ block.settings.heading }}</div>
+                    {% endcase %}
+                    <span class="footer__column-icon">
+                      <svg aria-hidden="true" focusable="false" width="12" height="8" viewBox="0 0 12 8">
+                        <path d="M1 1l5 5 5-5" stroke="currentColor" stroke-width="2" fill="none"/>
+                      </svg>
+                    </span>
+                  </summary>
+                  {% if block.settings.menu != blank %}
+                    <ul class="footer__list list-unstyled">
+                      {% for link in block.settings.menu.links %}
+                        <li class="footer__list-item">
+                          {% case section.settings.link_tag %}
+                            {% when 'h1' %}
+                              <a href="{{ link.url }}" class="footer__link footer__link-h1"><h1>{{ link.title }}</h1></a>
+                            {% when 'h2' %}
+                              <a href="{{ link.url }}" class="footer__link footer__link-h2"><h2>{{ link.title }}</h2></a>
+                            {% when 'h3' %}
+                              <a href="{{ link.url }}" class="footer__link footer__link-h3"><h3>{{ link.title }}</h3></a>
+                            {% when 'h4' %}
+                              <a href="{{ link.url }}" class="footer__link footer__link-h4"><h4>{{ link.title }}</h4></a>
+                            {% when 'h5' %}
+                              <a href="{{ link.url }}" class="footer__link footer__link-h5"><h5>{{ link.title }}</h5></a>
+                            {% when 'h6' %}
+                              <a href="{{ link.url }}" class="footer__link footer__link-h6"><h6>{{ link.title }}</h6></a>
+                            {% when 'p' %}
+                              <a href="{{ link.url }}" class="footer__link footer__link-p"><p>{{ link.title }}</p></a>
+                            {% when 'span' %}
+                              <a href="{{ link.url }}" class="footer__link footer__link-span"><span>{{ link.title }}</span></a>
+                            {% else %}
+                              <a href="{{ link.url }}" class="footer__link">{{ link.title }}</a>
+                          {% endcase %}
+                        </li>
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                </details>
+              </div>
+            {% endif %}
+          {% elsif block.type == 'newsletter' %}
+            <div class="footer__column footer__column--newsletter" {{ block.shopify_attributes }} style="--newsletter-heading-size: {{ block.settings.heading_font_size }}px; --newsletter-heading-color: {{ block.settings.heading_color }}; --newsletter-desc-size: {{ block.settings.description_font_size }}px; --newsletter-desc-color: {{ block.settings.description_color }}; --newsletter-input-size: {{ block.settings.input_font_size }}px; --newsletter-input-color: {{ block.settings.input_color }}; --newsletter-input-bg: {{ block.settings.input_bg_color }}; --newsletter-input-border: {{ block.settings.input_border_color }}; --newsletter-input-family: var(--font-{{ block.settings.input_tag }}--family); --newsletter-input-weight: var(--font-{{ block.settings.input_tag }}--weight); --newsletter-input-style: var(--font-{{ block.settings.input_tag }}--style); --newsletter-btn-size: {{ block.settings.button_font_size }}px; --newsletter-btn-color: {{ block.settings.button_text_color }}; --newsletter-btn-bg: {{ block.settings.button_bg_color }}; --newsletter-btn-hover-color: {{ block.settings.button_hover_text_color }}; --newsletter-btn-hover-bg: {{ block.settings.button_hover_bg_color }}; --newsletter-success-color: {{ block.settings.success_color }};">
+              <details class="footer__column-details footer__newsletter-details">
+                <summary class="footer__column-heading">
+                  {% case block.settings.heading_tag %}
+                    {% when 'h1' %}
+                      <h1 class="footer__heading footer__newsletter-title">{{ block.settings.heading }}</h1>
+                    {% when 'h2' %}
+                      <h2 class="footer__heading footer__newsletter-title">{{ block.settings.heading }}</h2>
+                    {% when 'h3' %}
+                      <h3 class="footer__heading footer__newsletter-title">{{ block.settings.heading }}</h3>
+                    {% when 'h4' %}
+                      <h4 class="footer__heading footer__newsletter-title">{{ block.settings.heading }}</h4>
+                    {% when 'h5' %}
+                      <h5 class="footer__heading footer__newsletter-title">{{ block.settings.heading }}</h5>
+                    {% when 'h6' %}
+                      <h6 class="footer__heading footer__newsletter-title">{{ block.settings.heading }}</h6>
+                    {% when 'p' %}
+                      <p class="footer__heading footer__newsletter-title">{{ block.settings.heading }}</p>
+                    {% else %}
+                      <span class="footer__heading footer__newsletter-title">{{ block.settings.heading }}</span>
+                  {% endcase %}
+                  <span class="footer__column-icon">
+                    <svg aria-hidden="true" focusable="false" width="12" height="8" viewBox="0 0 12 8">
+                      <path d="M1 1l5 5 5-5" stroke="currentColor" stroke-width="2" fill="none"/>
+                    </svg>
+                  </span>
+                </summary>
+                <div class="footer__newsletter-content">
+                  {% if block.settings.description != blank %}
+                    <div class="footer__newsletter-description">
+                      {% case block.settings.description_tag %}
+                        {% when 'h1' %}
+                          <h1>{{ block.settings.description }}</h1>
+                        {% when 'h2' %}
+                          <h2>{{ block.settings.description }}</h2>
+                        {% when 'h3' %}
+                          <h3>{{ block.settings.description }}</h3>
+                        {% when 'h4' %}
+                          <h4>{{ block.settings.description }}</h4>
+                        {% when 'h5' %}
+                          <h5>{{ block.settings.description }}</h5>
+                        {% when 'h6' %}
+                          <h6>{{ block.settings.description }}</h6>
+                        {% when 'p' %}
+                          <p>{{ block.settings.description }}</p>
+                        {% else %}
+                          <span>{{ block.settings.description }}</span>
+                      {% endcase %}
+                    </div>
+                  {% endif %}
+                  {% if block.settings.form_type == 'klaviyo' and block.settings.klaviyo_embed_code != blank %}
+                    {%- comment -%} Klaviyo Embedded Form {%- endcomment -%}
+                    <div class="footer__newsletter-klaviyo">
+                      {{ block.settings.klaviyo_embed_code }}
+                    </div>
+                  {% else %}
+                    {%- comment -%} Shopify Default Form {%- endcomment -%}
+                    {% form 'customer', class: 'footer__newsletter-form' %}
+                      <input type="hidden" name="contact[tags]" value="newsletter">
+                      <div class="footer__newsletter-field">
+                        <input
+                          type="email"
+                          name="contact[email]"
+                          class="footer__newsletter-input"
+                          placeholder="{{ block.settings.placeholder }}"
+                          required
+                          autocomplete="email"
+                          {% if form.posted_successfully? %}disabled{% endif %}
+                        >
+                        <button type="submit" class="footer__newsletter-button" {% if form.posted_successfully? %}disabled{% endif %}>
+                          {% case block.settings.button_tag %}
+                            {% when 'h1' %}
+                              <h1>{{ block.settings.button_text }}</h1>
+                            {% when 'h2' %}
+                              <h2>{{ block.settings.button_text }}</h2>
+                            {% when 'h3' %}
+                              <h3>{{ block.settings.button_text }}</h3>
+                            {% when 'h4' %}
+                              <h4>{{ block.settings.button_text }}</h4>
+                            {% when 'h5' %}
+                              <h5>{{ block.settings.button_text }}</h5>
+                            {% when 'h6' %}
+                              <h6>{{ block.settings.button_text }}</h6>
+                            {% when 'p' %}
+                              <p>{{ block.settings.button_text }}</p>
+                            {% else %}
+                              <span>{{ block.settings.button_text }}</span>
+                          {% endcase %}
+                        </button>
+                      </div>
+                      {% if form.posted_successfully? %}
+                        <p class="footer__newsletter-success">{{ block.settings.success_message }}</p>
+                      {% endif %}
+                      {% if form.errors %}
+                        <p class="footer__newsletter-error">{{ form.errors.translated_fields.email | capitalize }} {{ form.errors.messages.email }}</p>
+                      {% endif %}
+                    {% endform %}
+                  {% endif %}
+                </div>
+              </details>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+    </div>
+    {% if section.settings.show_copyright %}
+    <div class="footer__copyright">
+      <div class="footer__copyright-content">
+        {% case section.settings.copyright_tag %}
+          {% when 'h1' %}
+            <h1 class="footer__copyright-text">&copy; {{ section.settings.copyright_text }}<span class="footer__copyright-separator">|</span>{{ 'now' | date: '%Y' }}</h1>
+          {% when 'h2' %}
+            <h2 class="footer__copyright-text">&copy; {{ section.settings.copyright_text }}<span class="footer__copyright-separator">|</span>{{ 'now' | date: '%Y' }}</h2>
+          {% when 'h3' %}
+            <h3 class="footer__copyright-text">&copy; {{ section.settings.copyright_text }}<span class="footer__copyright-separator">|</span>{{ 'now' | date: '%Y' }}</h3>
+          {% when 'h4' %}
+            <h4 class="footer__copyright-text">&copy; {{ section.settings.copyright_text }}<span class="footer__copyright-separator">|</span>{{ 'now' | date: '%Y' }}</h4>
+          {% when 'h5' %}
+            <h5 class="footer__copyright-text">&copy; {{ section.settings.copyright_text }}<span class="footer__copyright-separator">|</span>{{ 'now' | date: '%Y' }}</h5>
+          {% when 'h6' %}
+            <h6 class="footer__copyright-text">&copy; {{ section.settings.copyright_text }}<span class="footer__copyright-separator">|</span>{{ 'now' | date: '%Y' }}</h6>
+          {% when 'p' %}
+            <p class="footer__copyright-text">&copy; {{ section.settings.copyright_text }}<span class="footer__copyright-separator">|</span>{{ 'now' | date: '%Y' }}</p>
+          {% else %}
+            <div class="footer__copyright-text">&copy; {{ section.settings.copyright_text }}<span class="footer__copyright-separator">|</span>{{ 'now' | date: '%Y' }}</div>
+        {% endcase %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if section.settings.show_bottom_image and section.settings.bottom_image != blank %}
+      <div class="footer__bottom-image" style="--footer-bottom-image-max-width: {{ section.settings.bottom_image_max_width }}%; --footer-bottom-image-spacing: {{ section.settings.bottom_image_spacing }}px; --footer-bottom-image-spacing-mobile: {{ section.settings.bottom_image_spacing_mobile }}px; --footer-bottom-image-gap: {{ section.settings.bottom_image_gap }}px; --footer-bottom-image-gap-mobile: {{ section.settings.bottom_image_gap_mobile }}px;">
+        <img 
+          src="{{ section.settings.bottom_image | image_url: width: 2000 }}" 
+          alt="{{ section.settings.bottom_image_alt | default: shop.name }}"
+          loading="lazy"
+          class="footer__bottom-image-img"
+        >
+      </div>
+    {% endif %}
+  </div>
+</footer>
+
+{% stylesheet %}
+  .footer {
+    background-color: var(--footer-background-color);
+    color: var(--footer-text-color);
+    padding-top: var(--footer-padding-top);
+    padding-bottom: var(--footer-padding-bottom);
+    margin-top: auto;
+    width: 100vw;
+    position: relative;
+    left: 50%;
+    right: 50%;
+    margin-left: -50vw;
+    margin-right: -50vw;
+  }
+
+  .footer__inner {
+    width: 100%;
+  }
+
+  .footer__content {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  .footer__brand {
+    text-align: center;
+    margin-bottom: 3rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .footer__brand-name {
+    font-size: var(--footer-brand-name-font-size);
+    color: var(--footer-brand-name-color);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    margin: 0;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  /* Typography based on HTML tag */
+  .footer__brand h1 {
+    font-family: var(--font-h1--family);
+    font-style: var(--font-h1--style);
+    font-weight: var(--font-h1--weight);
+  }
+
+  .footer__brand h2 {
+    font-family: var(--font-h2--family);
+    font-style: var(--font-h2--style);
+    font-weight: var(--font-h2--weight);
+  }
+
+  .footer__brand h3 {
+    font-family: var(--font-h3--family);
+    font-style: var(--font-h3--style);
+    font-weight: var(--font-h3--weight);
+  }
+
+  .footer__brand h4 {
+    font-family: var(--font-h4--family);
+    font-style: var(--font-h4--style);
+    font-weight: var(--font-h4--weight);
+  }
+
+  .footer__brand h5 {
+    font-family: var(--font-h5--family);
+    font-style: var(--font-h5--style);
+    font-weight: var(--font-h5--weight);
+  }
+
+  .footer__brand h6 {
+    font-family: var(--font-h6--family);
+    font-style: var(--font-h6--style);
+    font-weight: var(--font-h6--weight);
+  }
+
+  .footer__brand p {
+    font-family: var(--font-paragraph--family);
+    font-style: var(--font-paragraph--style);
+    font-weight: var(--font-paragraph--weight);
+  }
+
+  .footer__brand div {
+    font-family: var(--font-paragraph--family);
+    font-style: var(--font-paragraph--style);
+    font-weight: var(--font-paragraph--weight);
+  }
+
+  .footer__trademark {
+    font-size: var(--footer-trademark-font-size);
+    color: var(--footer-trademark-color);
+    margin-left: 0.1em;
+    font-weight: 700;
+    display: inline;
+    vertical-align: super;
+    line-height: 0;
+  }
+
+  .footer__columns {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2rem;
+    margin-bottom: 3rem;
+  }
+
+  .footer__column {
+    min-width: 0;
+    flex: 1 1 250px;
+  }
+
+  .footer__column-details {
+    border: none;
+  }
+
+  .footer__column-details summary {
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .footer__column-details summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .footer__column-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .footer__heading {
+    font-size: var(--footer-heading-font-size);
+    color: var(--footer-heading-color);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    margin: 0;
+    text-transform: uppercase;
+  }
+
+  /* Typography based on HTML tag */
+  .footer__column h1 {
+    font-family: var(--font-h1--family);
+    font-style: var(--font-h1--style);
+    font-weight: var(--font-h1--weight);
+  }
+
+  .footer__column h2 {
+    font-family: var(--font-h2--family);
+    font-style: var(--font-h2--style);
+    font-weight: var(--font-h2--weight);
+  }
+
+  .footer__column h3 {
+    font-family: var(--font-h3--family);
+    font-style: var(--font-h3--style);
+    font-weight: var(--font-h3--weight);
+  }
+
+  .footer__column h4 {
+    font-family: var(--font-h4--family);
+    font-style: var(--font-h4--style);
+    font-weight: var(--font-h4--weight);
+  }
+
+  .footer__column h5 {
+    font-family: var(--font-h5--family);
+    font-style: var(--font-h5--style);
+    font-weight: var(--font-h5--weight);
+  }
+
+  .footer__column h6 {
+    font-family: var(--font-h6--family);
+    font-style: var(--font-h6--style);
+    font-weight: var(--font-h6--weight);
+  }
+
+  .footer__column p {
+    font-family: var(--font-paragraph--family);
+    font-style: var(--font-paragraph--style);
+    font-weight: var(--font-paragraph--weight);
+  }
+
+  .footer__column div {
+    font-family: var(--font-paragraph--family);
+    font-style: var(--font-paragraph--style);
+    font-weight: var(--font-paragraph--weight);
+  }
+
+  .footer__column-icon {
+    display: none;
+  }
+
+  .footer__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .footer__list-item {
+    margin-bottom: 0.75rem;
+  }
+
+  .footer__link {
+    color: var(--footer-link-color);
+    text-decoration: none;
+    font-size: var(--footer-link-font-size);
+    transition: color 0.2s ease;
+  }
+
+  .footer__link:hover {
+    color: var(--footer-link-hover-color);
+  }
+
+  /* Typography based on HTML tag for links */
+  .footer__link h1,
+  .footer__link h2,
+  .footer__link h3,
+  .footer__link h4,
+  .footer__link h5,
+  .footer__link h6,
+  .footer__link p,
+  .footer__link span {
+    margin: 0;
+    padding: 0;
+    font-size: inherit;
+    color: inherit;
+    transition: color 0.2s ease;
+  }
+
+  .footer__link-h1 h1 {
+    font-family: var(--font-h1--family);
+    font-style: var(--font-h1--style);
+    font-weight: var(--font-h1--weight);
+  }
+
+  .footer__link-h2 h2 {
+    font-family: var(--font-h2--family);
+    font-style: var(--font-h2--style);
+    font-weight: var(--font-h2--weight);
+  }
+
+  .footer__link-h3 h3 {
+    font-family: var(--font-h3--family);
+    font-style: var(--font-h3--style);
+    font-weight: var(--font-h3--weight);
+  }
+
+  .footer__link-h4 h4 {
+    font-family: var(--font-h4--family);
+    font-style: var(--font-h4--style);
+    font-weight: var(--font-h4--weight);
+  }
+
+  .footer__link-h5 h5 {
+    font-family: var(--font-h5--family);
+    font-style: var(--font-h5--style);
+    font-weight: var(--font-h5--weight);
+  }
+
+  .footer__link-h6 h6 {
+    font-family: var(--font-h6--family);
+    font-style: var(--font-h6--style);
+    font-weight: var(--font-h6--weight);
+  }
+
+  .footer__link-p p {
+    font-family: var(--font-paragraph--family);
+    font-style: var(--font-paragraph--style);
+    font-weight: var(--font-paragraph--weight);
+  }
+
+  .footer__link-span span {
+    font-family: var(--font-span--family);
+    font-style: var(--font-span--style);
+    font-weight: var(--font-span--weight);
+  }
+
+  .footer__copyright {
+    width: 100%;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .footer__copyright-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    text-align: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .footer__copyright-text {
+    font-size: var(--footer-copyright-font-size);
+    color: var(--footer-copyright-color);
+    margin: 0;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  /* Typography based on HTML tag */
+  .footer__copyright h1 {
+    font-family: var(--font-h1--family);
+    font-style: var(--font-h1--style);
+    font-weight: var(--font-h1--weight);
+  }
+
+  .footer__copyright h2 {
+    font-family: var(--font-h2--family);
+    font-style: var(--font-h2--style);
+    font-weight: var(--font-h2--weight);
+  }
+
+  .footer__copyright h3 {
+    font-family: var(--font-h3--family);
+    font-style: var(--font-h3--style);
+    font-weight: var(--font-h3--weight);
+  }
+
+  .footer__copyright h4 {
+    font-family: var(--font-h4--family);
+    font-style: var(--font-h4--style);
+    font-weight: var(--font-h4--weight);
+  }
+
+  .footer__copyright h5 {
+    font-family: var(--font-h5--family);
+    font-style: var(--font-h5--style);
+    font-weight: var(--font-h5--weight);
+  }
+
+  .footer__copyright h6 {
+    font-family: var(--font-h6--family);
+    font-style: var(--font-h6--style);
+    font-weight: var(--font-h6--weight);
+  }
+
+  .footer__copyright p {
+    font-family: var(--font-paragraph--family);
+    font-style: var(--font-paragraph--style);
+    font-weight: var(--font-paragraph--weight);
+  }
+
+  .footer__copyright div {
+    font-family: var(--font-paragraph--family);
+    font-style: var(--font-paragraph--style);
+    font-weight: var(--font-paragraph--weight);
+  }
+
+  .footer__copyright-separator {
+    margin: 0 0.5rem;
+  }
+
+  /* Mobile Styles */
+  @media screen and (max-width: 749px) {
+    .footer {
+      padding-top: calc(var(--footer-padding-top) * 0.75);
+      padding-bottom: calc(var(--footer-padding-bottom) * 0.75);
+    }
+
+    .footer__content {
+      padding: 0 1.5rem;
+    }
+
+    .footer__brand {
+      margin-bottom: 2rem;
+    }
+
+    .footer__columns {
+      display: block;
+      gap: 0;
+    }
+
+    .footer__column {
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    .footer__column:last-child {
+      border-bottom: none;
+    }
+
+    .footer__column-details {
+      padding: 1rem 0;
+    }
+
+    .footer__column-details[open] .footer__column-icon svg {
+      transform: rotate(180deg);
+    }
+
+    .footer__column-heading {
+      margin-bottom: 0;
+    }
+
+    .footer__column-icon {
+      display: block;
+      transition: transform 0.2s ease;
+    }
+
+    .footer__column-icon svg {
+      transition: transform 0.2s ease;
+    }
+
+    .footer__list {
+      padding-top: 1rem;
+      animation: slideDown 0.3s ease;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .footer__list-item {
+      margin-bottom: 0.875rem;
+    }
+
+    .footer__copyright-content {
+      padding: 0 1.5rem;
+    }
+  }
+
+  /* Desktop Styles */
+  @media screen and (min-width: 750px) {
+    .footer__columns {
+      justify-content: center;
+      max-width: 1200px;
+      margin: 0 auto 3rem;
+      text-align: center;
+    }
+
+    .footer__column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1 1 auto;
+      max-width: 300px;
+    }
+
+    .footer__column-details {
+      pointer-events: none;
+      width: 100%;
+    }
+    
+    /* Re-enable clicks on links inside */
+    .footer__column-details .footer__link {
+      pointer-events: auto;
+    }
+
+    /* Re-enable clicks on newsletter form */
+    .footer__newsletter-details {
+      pointer-events: auto;
+    }
+    
+    .footer__column-details .footer__newsletter-content,
+    .footer__column-details .footer__newsletter-form,
+    .footer__column-details .footer__newsletter-field,
+    .footer__column-details .footer__newsletter-input,
+    .footer__column-details .footer__newsletter-button,
+    .footer__column-details .footer__newsletter-klaviyo {
+      pointer-events: auto;
+    }
+
+    .footer__column-heading {
+      justify-content: center;
+    }
+
+    .footer__column-details summary {
+      cursor: default;
+    }
+
+    .footer__column-details:not([open]) .footer__list {
+      display: block;
+    }
+
+    .footer__list {
+      text-align: center;
+    }
+  }
+
+  /* Tablet Adjustments */
+  @media screen and (min-width: 750px) and (max-width: 989px) {
+    .footer__columns {
+      gap: 2rem 3rem;
+    }
+
+    .footer__column {
+      flex: 1 1 calc(50% - 1.5rem);
+    }
+  }
+
+  /* Large Desktop */
+  @media screen and (min-width: 990px) {
+    .footer__columns {
+      gap: 3rem;
+    }
+
+    .footer__column {
+      flex: 1 1 auto;
+    }
+  }
+
+  /* Footer Bottom Image */
+  .footer__bottom-image {
+    width: 100vw;
+    position: relative;
+    left: 50%;
+    right: 50%;
+    margin-left: -50vw;
+    margin-right: -50vw;
+    margin-top: var(--footer-bottom-image-spacing);
+    padding-left: var(--footer-bottom-image-gap);
+    padding-right: var(--footer-bottom-image-gap);
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    box-sizing: border-box;
+  }
+
+  .footer__bottom-image-img {
+    width: 100%;
+    max-width: var(--footer-bottom-image-max-width);
+    height: auto;
+    display: block;
+    object-fit: contain;
+  }
+
+  @media screen and (max-width: 749px) {
+    .footer__bottom-image {
+      margin-top: var(--footer-bottom-image-spacing-mobile);
+      padding-left: var(--footer-bottom-image-gap-mobile);
+      padding-right: var(--footer-bottom-image-gap-mobile);
+    }
+  }
+
+  /* Newsletter Block Styles */
+  .footer__column--newsletter {
+    flex: 1 1 280px;
+    max-width: 400px;
+  }
+
+  .footer__newsletter-title {
+    margin: 0;
+    font-size: var(--newsletter-heading-size);
+    color: var(--newsletter-heading-color);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .footer__newsletter-content {
+    padding-top: 0.75rem;
+  }
+
+  .footer__newsletter-description {
+    margin-bottom: 1rem;
+  }
+
+  .footer__newsletter-description h1,
+  .footer__newsletter-description h2,
+  .footer__newsletter-description h3,
+  .footer__newsletter-description h4,
+  .footer__newsletter-description h5,
+  .footer__newsletter-description h6,
+  .footer__newsletter-description p,
+  .footer__newsletter-description span {
+    margin: 0;
+    font-size: var(--newsletter-desc-size);
+    color: var(--newsletter-desc-color);
+    line-height: 1.5;
+  }
+
+  .footer__newsletter-klaviyo {
+    width: 100%;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Ensure Klaviyo forms are clickable */
+  .footer__newsletter-klaviyo,
+  .footer__newsletter-klaviyo * {
+    pointer-events: auto !important;
+  }
+
+  .footer__newsletter-form {
+    width: 100%;
+  }
+
+  .footer__newsletter-field {
+    display: flex;
+    gap: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer__newsletter-input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 16px;
+    font-family: var(--newsletter-input-family);
+    font-weight: var(--newsletter-input-weight);
+    font-style: var(--newsletter-input-style);
+    font-size: var(--newsletter-input-size);
+    color: var(--newsletter-input-color);
+    background-color: var(--newsletter-input-bg);
+    border: 1px solid var(--newsletter-input-border);
+    border-right: none;
+    border-radius: 4px 0 0 4px;
+    outline: none;
+    transition: border-color 0.2s ease;
+    position: relative;
+    z-index: 2;
+  }
+
+  .footer__newsletter-input:focus {
+    border-color: var(--newsletter-btn-bg);
+  }
+
+  .footer__newsletter-input::placeholder {
+    color: var(--newsletter-input-color);
+    opacity: 0.6;
+  }
+
+  .footer__newsletter-input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .footer__newsletter-button {
+    padding: 12px 20px;
+    font-size: var(--newsletter-btn-size);
+    color: var(--newsletter-btn-color);
+    background-color: var(--newsletter-btn-bg);
+    border: 1px solid var(--newsletter-btn-bg);
+    border-radius: 0 4px 4px 0;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .footer__newsletter-button h1,
+  .footer__newsletter-button h2,
+  .footer__newsletter-button h3,
+  .footer__newsletter-button h4,
+  .footer__newsletter-button h5,
+  .footer__newsletter-button h6,
+  .footer__newsletter-button p,
+  .footer__newsletter-button span {
+    margin: 0;
+    font-size: inherit;
+    color: inherit;
+    font-weight: 600;
+  }
+
+  .footer__newsletter-button:hover:not(:disabled) {
+    color: var(--newsletter-btn-hover-color);
+    background-color: var(--newsletter-btn-hover-bg);
+    border-color: var(--newsletter-btn-hover-bg);
+  }
+
+  .footer__newsletter-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .footer__newsletter-success {
+    margin: 0.75rem 0 0;
+    font-size: var(--newsletter-desc-size);
+    color: var(--newsletter-success-color);
+  }
+
+  .footer__newsletter-error {
+    margin: 0.75rem 0 0;
+    font-size: var(--newsletter-desc-size);
+    color: #d32f2f;
+  }
+
+  @media screen and (max-width: 749px) {
+    .footer__column--newsletter {
+      max-width: 100%;
+      flex: 1 1 100%;
+    }
+
+    .footer__newsletter-content {
+      padding: 1rem 0;
+    }
+
+    .footer__newsletter-field {
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .footer__newsletter-input {
+      border-right: 1px solid var(--newsletter-input-border);
+      border-radius: 4px;
+    }
+
+    .footer__newsletter-button {
+      border-radius: 4px;
+      width: 100%;
+      justify-content: center;
+    }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  if (window.innerWidth >= 750) {
+    document.querySelectorAll('.footer__column-details').forEach(details => {
+      details.open = true;
+    });
+  }
+
+  window.addEventListener('resize', () => {
+    const details = document.querySelectorAll('.footer__column-details');
+    if (window.innerWidth >= 750) {
+      details.forEach(detail => {
+        detail.open = true;
+      });
+    }
+  });
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Footer",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Brand Settings"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_brand_name",
+      "label": "Show brand name",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "brand_name",
+      "label": "Brand name",
+      "default": "Your Brand"
+    },
+    {
+      "type": "select",
+      "id": "brand_name_tag",
+      "label": "Brand name HTML tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "range",
+      "id": "brand_name_font_size",
+      "min": 10,
+      "max": 72,
+      "step": 1,
+      "unit": "px",
+      "label": "Brand name font size",
+      "default": 20
+    },
+    {
+      "type": "color",
+      "id": "brand_name_color",
+      "label": "Brand name color",
+      "default": "#000000"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_trademark",
+      "label": "Show trademark symbol",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "trademark_font_size",
+      "min": 6,
+      "max": 36,
+      "step": 1,
+      "unit": "px",
+      "label": "Trademark font size",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "trademark_color",
+      "label": "Trademark color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Column Heading Settings"
+    },
+    {
+      "type": "select",
+      "id": "column_heading_tag",
+      "label": "Column heading HTML tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h3"
+    },
+    {
+      "type": "range",
+      "id": "column_heading_font_size",
+      "min": 10,
+      "max": 48,
+      "step": 1,
+      "unit": "px",
+      "label": "Column heading font size",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "column_heading_color",
+      "label": "Column heading color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Link Settings"
+    },
+    {
+      "type": "select",
+      "id": "link_tag",
+      "label": "Link HTML tag",
+      "options": [
+        {
+          "value": "a",
+          "label": "Link only (default)"
+        },
+        {
+          "value": "h1",
+          "label": "Heading 1"
+        },
+        {
+          "value": "h2",
+          "label": "Heading 2"
+        },
+        {
+          "value": "h3",
+          "label": "Heading 3"
+        },
+        {
+          "value": "h4",
+          "label": "Heading 4"
+        },
+        {
+          "value": "h5",
+          "label": "Heading 5"
+        },
+        {
+          "value": "h6",
+          "label": "Heading 6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ],
+      "default": "a",
+      "info": "Choose the HTML tag to wrap link text in"
+    },
+    {
+      "type": "range",
+      "id": "link_font_size",
+      "min": 10,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "label": "Link font size",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "link_color",
+      "label": "Link color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "link_hover_color",
+      "label": "Link hover color",
+      "default": "#666666"
+    },
+    {
+      "type": "header",
+      "content": "Copyright Settings"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_copyright",
+      "label": "Show copyright",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "copyright_text",
+      "label": "Copyright text",
+      "default": "YOUR BRAND"
+    },
+    {
+      "type": "select",
+      "id": "copyright_tag",
+      "label": "Copyright HTML tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "p"
+    },
+    {
+      "type": "range",
+      "id": "copyright_font_size",
+      "min": 10,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "label": "Copyright font size",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "copyright_color",
+      "label": "Copyright color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "General Color Settings"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#f5f5f5"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Default text color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Spacing Settings"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "label": "Top padding",
+      "default": 64,
+      "info": "Space above footer content"
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "label": "Bottom padding",
+      "default": 32,
+      "info": "Space below footer content"
+    },
+    {
+      "type": "header",
+      "content": "Bottom Image"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_bottom_image",
+      "label": "Show bottom image",
+      "default": false,
+      "info": "Display a large image at the bottom of the footer"
+    },
+    {
+      "type": "image_picker",
+      "id": "bottom_image",
+      "label": "Bottom image",
+      "info": "Large brand image displayed at the bottom of the footer"
+    },
+    {
+      "type": "text",
+      "id": "bottom_image_alt",
+      "label": "Image alt text",
+      "info": "Describe the image for accessibility"
+    },
+    {
+      "type": "range",
+      "id": "bottom_image_max_width",
+      "min": 50,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "label": "Image width",
+      "default": 100,
+      "info": "Maximum width of the image"
+    },
+    {
+      "type": "range",
+      "id": "bottom_image_spacing",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Space above image (Desktop)",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "bottom_image_spacing_mobile",
+      "min": 0,
+      "max": 60,
+      "step": 4,
+      "unit": "px",
+      "label": "Space above image (Mobile)",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "bottom_image_gap",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Side gap (Desktop)",
+      "default": 0,
+      "info": "Add horizontal padding around the image"
+    },
+    {
+      "type": "range",
+      "id": "bottom_image_gap_mobile",
+      "min": 0,
+      "max": 60,
+      "step": 4,
+      "unit": "px",
+      "label": "Side gap (Mobile)",
+      "default": 0
+    }
+  ],
+  "blocks": [
+    {
+      "type": "link_list",
+      "name": "Menu column",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Column heading",
+          "default": "Quick links"
+        },
+        {
+          "type": "link_list",
+          "id": "menu",
+          "label": "Menu",
+          "info": "Add links to this menu in the Navigation settings"
+        }
+      ]
+    },
+    {
+      "type": "newsletter",
+      "name": "Newsletter signup",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "header",
+          "content": "Form Type"
+        },
+        {
+          "type": "select",
+          "id": "form_type",
+          "label": "Newsletter form",
+          "options": [
+            { "value": "shopify", "label": "Shopify default" },
+            { "value": "klaviyo", "label": "Klaviyo embed" }
+          ],
+          "default": "shopify",
+          "info": "Choose between Shopify's built-in form or a Klaviyo embedded form"
+        },
+        {
+          "type": "html",
+          "id": "klaviyo_embed_code",
+          "label": "Klaviyo embed code",
+          "info": "Paste your Klaviyo form embed code here. Only used when 'Klaviyo embed' is selected above."
+        },
+        {
+          "type": "header",
+          "content": "Content"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "Subscribe"
+        },
+        {
+          "type": "textarea",
+          "id": "description",
+          "label": "Description",
+          "default": "Sign up for exclusive offers and updates."
+        },
+        {
+          "type": "text",
+          "id": "placeholder",
+          "label": "Email placeholder",
+          "default": "Enter your email"
+        },
+        {
+          "type": "text",
+          "id": "button_text",
+          "label": "Button text",
+          "default": "Subscribe"
+        },
+        {
+          "type": "text",
+          "id": "success_message",
+          "label": "Success message",
+          "default": "Thanks for subscribing!"
+        },
+        {
+          "type": "header",
+          "content": "Heading Typography"
+        },
+        {
+          "type": "select",
+          "id": "heading_tag",
+          "label": "Heading HTML tag",
+          "options": [
+            { "value": "h1", "label": "H1" },
+            { "value": "h2", "label": "H2" },
+            { "value": "h3", "label": "H3" },
+            { "value": "h4", "label": "H4" },
+            { "value": "h5", "label": "H5" },
+            { "value": "h6", "label": "H6" },
+            { "value": "p", "label": "Paragraph" },
+            { "value": "span", "label": "Span" }
+          ],
+          "default": "h3"
+        },
+        {
+          "type": "range",
+          "id": "heading_font_size",
+          "min": 10,
+          "max": 36,
+          "step": 1,
+          "unit": "px",
+          "label": "Heading font size",
+          "default": 14
+        },
+        {
+          "type": "color",
+          "id": "heading_color",
+          "label": "Heading color",
+          "default": "#000000"
+        },
+        {
+          "type": "header",
+          "content": "Description Typography"
+        },
+        {
+          "type": "select",
+          "id": "description_tag",
+          "label": "Description HTML tag",
+          "options": [
+            { "value": "h1", "label": "H1" },
+            { "value": "h2", "label": "H2" },
+            { "value": "h3", "label": "H3" },
+            { "value": "h4", "label": "H4" },
+            { "value": "h5", "label": "H5" },
+            { "value": "h6", "label": "H6" },
+            { "value": "p", "label": "Paragraph" },
+            { "value": "span", "label": "Span" }
+          ],
+          "default": "p"
+        },
+        {
+          "type": "range",
+          "id": "description_font_size",
+          "min": 10,
+          "max": 24,
+          "step": 1,
+          "unit": "px",
+          "label": "Description font size",
+          "default": 13
+        },
+        {
+          "type": "color",
+          "id": "description_color",
+          "label": "Description color",
+          "default": "#666666"
+        },
+        {
+          "type": "header",
+          "content": "Input Styling"
+        },
+        {
+          "type": "select",
+          "id": "input_tag",
+          "label": "Input text HTML tag",
+          "options": [
+            { "value": "h1", "label": "H1" },
+            { "value": "h2", "label": "H2" },
+            { "value": "h3", "label": "H3" },
+            { "value": "h4", "label": "H4" },
+            { "value": "h5", "label": "H5" },
+            { "value": "h6", "label": "H6" },
+            { "value": "p", "label": "Paragraph" },
+            { "value": "span", "label": "Span" }
+          ],
+          "default": "span"
+        },
+        {
+          "type": "range",
+          "id": "input_font_size",
+          "min": 10,
+          "max": 20,
+          "step": 1,
+          "unit": "px",
+          "label": "Input font size",
+          "default": 14
+        },
+        {
+          "type": "color",
+          "id": "input_color",
+          "label": "Input text color",
+          "default": "#000000"
+        },
+        {
+          "type": "color",
+          "id": "input_bg_color",
+          "label": "Input background",
+          "default": "#ffffff"
+        },
+        {
+          "type": "color",
+          "id": "input_border_color",
+          "label": "Input border color",
+          "default": "#e5e5e5"
+        },
+        {
+          "type": "header",
+          "content": "Button Styling"
+        },
+        {
+          "type": "select",
+          "id": "button_tag",
+          "label": "Button text HTML tag",
+          "options": [
+            { "value": "h1", "label": "H1" },
+            { "value": "h2", "label": "H2" },
+            { "value": "h3", "label": "H3" },
+            { "value": "h4", "label": "H4" },
+            { "value": "h5", "label": "H5" },
+            { "value": "h6", "label": "H6" },
+            { "value": "p", "label": "Paragraph" },
+            { "value": "span", "label": "Span" }
+          ],
+          "default": "span"
+        },
+        {
+          "type": "range",
+          "id": "button_font_size",
+          "min": 10,
+          "max": 20,
+          "step": 1,
+          "unit": "px",
+          "label": "Button font size",
+          "default": 14
+        },
+        {
+          "type": "color",
+          "id": "button_text_color",
+          "label": "Button text color",
+          "default": "#ffffff"
+        },
+        {
+          "type": "color",
+          "id": "button_bg_color",
+          "label": "Button background",
+          "default": "#000000"
+        },
+        {
+          "type": "color",
+          "id": "button_hover_text_color",
+          "label": "Button hover text color",
+          "default": "#000000"
+        },
+        {
+          "type": "color",
+          "id": "button_hover_bg_color",
+          "label": "Button hover background",
+          "default": "#ffffff"
+        },
+        {
+          "type": "header",
+          "content": "Success Message"
+        },
+        {
+          "type": "color",
+          "id": "success_color",
+          "label": "Success message color",
+          "default": "#22c55e"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 6
+}
+{% endschema %}

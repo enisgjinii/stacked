@@ -1,0 +1,1179 @@
+{% comment %}
+  STACKD Back Button Overlay
+  Floating overlay utility button (OS 2.0 section)
+{% endcomment %}
+
+{%- liquid
+  assign _id = 'StackdBackOverlay-' | append: section.id
+  assign _action = section.settings.action
+  assign _pos_type = section.settings.position_type
+  assign _h_align = section.settings.horizontal_align
+  assign _v_align = section.settings.vertical_align
+  assign _x = section.settings.offset_x | default: 24
+  assign _y = section.settings.offset_y | default: 24
+
+  assign _font_key = section.settings.typography | default: 'paragraph'
+  assign _font_family_var = '--font-' | append: _font_key | append: '--family'
+  assign _font_weight_var = '--font-' | append: _font_key | append: '--weight'
+  assign _font_style_var  = '--font-' | append: _font_key | append: '--style'
+
+  assign _bg = section.settings.background_color
+  assign _border = section.settings.border_color
+  assign _shadow = section.settings.shadow_color
+-%}
+
+<div
+  id="{{ _id }}"
+  class="stackd-back-overlay"
+  data-section-id="{{ section.id }}"
+  data-action="{{ _action }}"
+  data-custom-url="{{ section.settings.custom_url | default: '' }}"
+  data-scroll-enabled="{{ section.settings.scroll_aware }}"
+  data-scroll-mode="{{ section.settings.scroll_mode }}"
+  data-scroll-threshold="{{ section.settings.scroll_threshold }}"
+  data-position-type="{{ _pos_type }}"
+  data-h-align="{{ _h_align }}"
+  data-v-align="{{ _v_align }}"
+  data-x="{{ _x }}"
+  data-y="{{ _y }}"
+  data-fallback-collection="/collections/all"
+  {% if collection and collection.url != blank %}
+    data-context-collection-url="{{ collection.url }}"
+  {% endif %}
+>
+  <button
+    type="button"
+    class="stackd-back-overlay__btn"
+    aria-label="{{ section.settings.button_text | escape }}"
+  >
+    {%- if section.settings.show_icon and section.settings.icon_char != blank and section.settings.icon_position == 'left' -%}
+      <span class="stackd-back-overlay__icon" aria-hidden="true">{{ section.settings.icon_char }}</span>
+    {%- endif -%}
+
+    <span class="stackd-back-overlay__text">{{ section.settings.button_text }}</span>
+
+    {%- if section.settings.show_icon and section.settings.icon_char != blank and section.settings.icon_position == 'right' -%}
+      <span class="stackd-back-overlay__icon" aria-hidden="true">{{ section.settings.icon_char }}</span>
+    {%- endif -%}
+  </button>
+</div>
+
+{% style %}
+  /* =============================
+     STACKD Back Button Overlay
+     Scoped to section: {{ section.id }}
+     ============================= */
+
+  #{{ _id }}{
+    --sbb-z: {{ section.settings.z_index | default: 999 }};
+
+    /* Typography (inherit theme variables) */
+    --sbb-font-family: var({{ _font_family_var }});
+    --sbb-font-weight: var({{ _font_weight_var }});
+    --sbb-font-style: var({{ _font_style_var }});
+
+    --sbb-font-size: {{ section.settings.font_size | default: 14 }}px;
+    --sbb-letter-spacing: {{ section.settings.letter_spacing | default: 0 }}em;
+
+    --sbb-text: {{ section.settings.text_color }};
+
+    /* Base colors (support glassmorphism with rgba fallbacks) */
+    --sbb-bg-solid: {{ section.settings.background_color }};
+    --sbb-border-solid: {{ section.settings.border_color }};
+
+    --sbb-bg-r: {{ _bg | color_extract: 'red' }};
+    --sbb-bg-g: {{ _bg | color_extract: 'green' }};
+    --sbb-bg-b: {{ _bg | color_extract: 'blue' }};
+
+    --sbb-border-r: {{ _border | color_extract: 'red' }};
+    --sbb-border-g: {{ _border | color_extract: 'green' }};
+    --sbb-border-b: {{ _border | color_extract: 'blue' }};
+
+    --sbb-hover-bg: {{ section.settings.hover_background_color }};
+    --sbb-hover-border: {{ section.settings.hover_border_color }};
+
+    --sbb-border-width: {{ section.settings.border_width | default: 1 }}px;
+    --sbb-radius: {{ section.settings.border_radius | default: 999 }}px;
+
+    --sbb-pad-x: {{ section.settings.padding_x | default: 14 }}px;
+    --sbb-pad-y: {{ section.settings.padding_y | default: 10 }}px;
+
+    --sbb-icon-size: {{ section.settings.icon_size | default: 16 }}px;
+
+    /* Shadow */
+    --sbb-shadow-enabled: {% if section.settings.enable_shadow %}1{% else %}0{% endif %};
+    --sbb-shadow-x: {{ section.settings.shadow_x | default: 0 }}px;
+    --sbb-shadow-y: {{ section.settings.shadow_y | default: 10 }}px;
+    --sbb-shadow-blur: {{ section.settings.shadow_blur | default: 28 }}px;
+    --sbb-shadow-spread: {{ section.settings.shadow_spread | default: -16 }}px;
+    --sbb-shadow-r: {{ _shadow | color_extract: 'red' }};
+    --sbb-shadow-g: {{ _shadow | color_extract: 'green' }};
+    --sbb-shadow-b: {{ _shadow | color_extract: 'blue' }};
+    --sbb-shadow-opacity: {{ section.settings.shadow_opacity | default: 18 | times: 1.0 | divided_by: 100.0 }};
+
+    /* Glass */
+    --sbb-glass-enabled: {% if section.settings.enable_glass %}1{% else %}0{% endif %};
+    --sbb-glass-bg-opacity: {{ section.settings.glass_bg_opacity | default: 14 | times: 1.0 | divided_by: 100.0 }};
+    --sbb-glass-border-opacity: {{ section.settings.glass_border_opacity | default: 22 | times: 1.0 | divided_by: 100.0 }};
+    --sbb-glass-blur: {{ section.settings.glass_blur | default: 10 }}px;
+
+    /* Animation */
+    --sbb-anim-type: {{ section.settings.animation_type }};
+    --sbb-anim-duration: {{ section.settings.animation_duration | default: 220 }}ms;
+    --sbb-anim-ease: {{ section.settings.animation_easing }};
+
+    /* Hover animation */
+    --sbb-hover-type: {{ section.settings.hover_animation_type }};
+    --sbb-hover-duration: {{ section.settings.hover_animation_duration | default: 160 }}ms;
+    --sbb-hover-ease: {{ section.settings.hover_animation_easing }};
+
+    --sbb-motion-duration: var(--sbb-hover-duration);
+    --sbb-motion-ease: var(--sbb-hover-ease);
+
+    position: {% if _pos_type == 'fixed' %}fixed{% else %}absolute{% endif %};
+    inset: auto;
+    z-index: var(--sbb-z);
+    pointer-events: none;
+    transition:
+      top 0.3s ease,
+      bottom 0.3s ease,
+      transform 0.3s ease,
+      opacity var(--sbb-motion-duration) var(--sbb-motion-ease);
+    width: fit-content;
+    height: fit-content;
+  }
+
+  /* Positioning (fixed mode uses viewport anchors; absolute mode is computed in JS) */
+  #{{ _id }}[data-position-type="fixed"]{
+  /* Horizontal */
+  left: auto;
+  right: auto;
+  top: auto;
+  bottom: auto;
+
+  {% if _h_align == 'left' %}
+    left: calc({{ _x }}px);
+  {% elsif _h_align == 'center' %}
+    left: 50%;
+  {% elsif _h_align == 'right' %}
+    right: calc({{ _x }}px);
+  {% endif %}
+
+  /* Vertical defaults (set via attribute selectors below) */
+}
+
+/* Vertical alignment via attribute selectors (NO LIQUID CONTROL TAGS) */
+#{{ _id }}[data-position-type="fixed"][data-v-align="top"]{
+  top: calc({{ _y }}px + var(--announcement-height, 0px) + var(--header-height, 0px));
+}
+#{{ _id }}[data-position-type="fixed"][data-v-align="middle"]{
+  top: 50%;
+}
+#{{ _id }}[data-position-type="fixed"][data-v-align="bottom"]{
+  bottom: calc({{ _y }}px);
+}
+
+/* Transform for centering (also via attributes) */
+#{{ _id }}[data-position-type="fixed"][data-h-align="center"][data-v-align="middle"]{
+  transform: translate(-50%, -50%);
+}
+#{{ _id }}[data-position-type="fixed"][data-h-align="center"]:not([data-v-align="middle"]){
+  transform: translateX(-50%);
+}
+#{{ _id }}[data-position-type="fixed"][data-v-align="middle"]:not([data-h-align="center"]){
+  transform: translateY(-50%);
+}
+
+  /* Button */
+  #{{ _id }} .stackd-back-overlay__btn{
+    pointer-events: auto;
+    appearance: none;
+    border: var(--sbb-border-width) solid var(--sbb-border-solid);
+    border-radius: var(--sbb-radius);
+    background: var(--sbb-bg-solid);
+    color: var(--sbb-text);
+    padding: var(--sbb-pad-y) var(--sbb-pad-x);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+
+    font-family: var(--sbb-font-family);
+    font-weight: var(--sbb-font-weight);
+    font-style: var(--sbb-font-style);
+    font-size: var(--sbb-font-size);
+    letter-spacing: var(--sbb-letter-spacing);
+
+    text-decoration: none;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+
+    box-shadow: none;
+    transition:
+      background-color var(--sbb-hover-duration) var(--sbb-hover-ease),
+      border-color var(--sbb-hover-duration) var(--sbb-hover-ease),
+      color var(--sbb-hover-duration) var(--sbb-hover-ease),
+      transform var(--sbb-motion-duration) var(--sbb-motion-ease),
+      opacity var(--sbb-motion-duration) var(--sbb-motion-ease);
+
+    will-change: transform, opacity;
+  }
+
+  /* Glass mode (graceful fallback if backdrop-filter unsupported) */
+  #{{ _id }}[style],
+  #{{ _id }}{
+    /* noop to keep specificity stable */
+  }
+  #{{ _id }}.stackd-back-overlay--glass .stackd-back-overlay__btn{
+    background: rgba(var(--sbb-bg-r), var(--sbb-bg-g), var(--sbb-bg-b), var(--sbb-glass-bg-opacity));
+    border-color: rgba(var(--sbb-border-r), var(--sbb-border-g), var(--sbb-border-b), var(--sbb-glass-border-opacity));
+  }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    #{{ _id }}.stackd-back-overlay--glass .stackd-back-overlay__btn{
+      -webkit-backdrop-filter: blur(var(--sbb-glass-blur));
+      backdrop-filter: blur(var(--sbb-glass-blur));
+    }
+  }
+
+  /* Shadow */
+  #{{ _id }}.stackd-back-overlay--shadow .stackd-back-overlay__btn{
+    box-shadow:
+      var(--sbb-shadow-x)
+      var(--sbb-shadow-y)
+      var(--sbb-shadow-blur)
+      var(--sbb-shadow-spread)
+      rgba(var(--sbb-shadow-r), var(--sbb-shadow-g), var(--sbb-shadow-b), var(--sbb-shadow-opacity));
+  }
+
+  /* Icon */
+  #{{ _id }} .stackd-back-overlay__icon{
+    font-size: var(--sbb-icon-size);
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Hover styles */
+  @media (hover: hover) and (pointer: fine) {
+    #{{ _id }} .stackd-back-overlay__btn:hover{
+      background: var(--sbb-hover-bg);
+      border-color: var(--sbb-hover-border);
+
+      {% if section.settings.hover_animation_type == 'lift' %}
+        transform: translateY(-2px);
+      {% elsif section.settings.hover_animation_type == 'scale' %}
+        transform: scale(1.02);
+      {% elsif section.settings.hover_animation_type == 'scale_lift' %}
+        transform: translateY(-2px) scale(1.02);
+      {% endif %}
+    }
+  }
+
+  /* Visibility / entrance animation */
+  #{{ _id }}.stackd-back-overlay--hidden{
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--sbb-motion-duration) var(--sbb-motion-ease);
+  }
+
+  #{{ _id }} .stackd-back-overlay__btn{
+    opacity: 1;
+  }
+
+  #{{ _id }}.stackd-back-overlay--enter,
+  #{{ _id }}.stackd-back-overlay--exit{
+    --sbb-motion-duration: var(--sbb-anim-duration);
+    --sbb-motion-ease: var(--sbb-anim-ease);
+  }
+
+  #{{ _id }}.stackd-back-overlay--enter{
+    opacity: 1;
+  }
+
+  #{{ _id }}.stackd-back-overlay--exit{
+    opacity: 0;
+  }
+
+  /* Animation types (transform is applied to the button so root transforms for centering never break) */
+  #{{ _id }}.stackd-back-overlay--anim-slide-up.stackd-back-overlay--exit .stackd-back-overlay__btn{ transform: translateY(10px); }
+  #{{ _id }}.stackd-back-overlay--anim-slide-up.stackd-back-overlay--enter .stackd-back-overlay__btn{ transform: translateY(0); }
+
+  #{{ _id }}.stackd-back-overlay--anim-slide-down.stackd-back-overlay--exit .stackd-back-overlay__btn{ transform: translateY(-10px); }
+  #{{ _id }}.stackd-back-overlay--anim-slide-down.stackd-back-overlay--enter .stackd-back-overlay__btn{ transform: translateY(0); }
+
+  #{{ _id }}.stackd-back-overlay--anim-scale.stackd-back-overlay--exit .stackd-back-overlay__btn{ transform: scale(0.96); }
+  #{{ _id }}.stackd-back-overlay--anim-scale.stackd-back-overlay--enter .stackd-back-overlay__btn{ transform: scale(1); }
+
+  /* Device visibility */
+  @media screen and (max-width: 749px){
+    {% if section.settings.hide_mobile %}
+      #{{ _id }}{ display:none !important; }
+    {% endif %}
+  }
+  @media screen and (min-width: 750px){
+    {% if section.settings.hide_desktop %}
+      #{{ _id }}{ display:none !important; }
+    {% endif %}
+  }
+{% endstyle %}
+
+<script>
+(function(){
+  var root = document.getElementById({{ _id | json }});
+
+  function pickHeaderEl(){
+  // Prefer the real moving header element (fixed/sticky), NOT the section wrapper.
+  var candidates = [
+    '#shopify-section-header .site-header',
+    '#shopify-section-header .header',
+    '#shopify-section-header header',
+    '[data-header]',
+    '.site-header',
+    '.header',
+    'header'
+  ];
+
+  var best = null;
+
+  for (var i = 0; i < candidates.length; i++) {
+    var el = document.querySelector(candidates[i]);
+    if (!el) continue;
+
+    var cs = window.getComputedStyle(el);
+    var pos = cs.position;
+
+    // If it's fixed/sticky and has a real height, it's our best pick.
+    if ((pos === 'fixed' || pos === 'sticky') && el.getBoundingClientRect().height > 0) {
+      return el;
+    }
+
+    // Otherwise keep first valid as fallback.
+    if (!best) best = el;
+  }
+
+  return best;
+}
+
+ function computeHeaderOffset(){
+  var header = pickHeaderEl();
+  if(!header) return 0;
+
+  var r = header.getBoundingClientRect();
+  if(r.height <= 0) return 0;
+
+  // Distance from top of viewport to bottom of header.
+  // This automatically includes any announcement-bar offset when the header is pushed down.
+  var bottom = r.bottom;
+
+  // Clamp: never negative, never larger than the viewport
+  bottom = Math.max(0, Math.min(window.innerHeight, bottom));
+
+  return Math.round(bottom);
+}
+
+  var _headerTicking = false;
+
+  function applyHeaderOffset(){ /* no-op: CSS handles offset */ }
+
+ function scheduleHeaderUpdate(){ /* no-op */ }
+
+  if(!root) return;
+
+  var btn = root.querySelector('.stackd-back-overlay__btn');
+  if(!btn) return;
+
+  // Apply static flags
+  if({{ section.settings.enable_glass | json }}) root.classList.add('stackd-back-overlay--glass');
+  if({{ section.settings.enable_shadow | json }}) root.classList.add('stackd-back-overlay--shadow');
+
+  // Map animation type to class
+  var animType = ({{ section.settings.animation_type | json }} || 'none');
+  var animClass = 'stackd-back-overlay--anim-' + animType;
+  if(animType !== 'none') root.classList.add(animClass);
+
+  // --- Smart Back to Collection ---
+  function extractCollectionUrlFromPath(path){
+    // /collections/{handle}/products/{product}
+    var m = (path || '').match(/^\/collections\/([^\/]+)\/products\//);
+    if(m && m[1]) return '/collections/' + m[1];
+    return '';
+  }
+
+  function extractCollectionUrlFromReferrer(ref){
+    try{
+      if(!ref) return '';
+      var u = new URL(ref, window.location.origin);
+      if(u.pathname.indexOf('/collections/') === 0){
+        // If it's a product URL nested in collection, normalize to collection
+        var nested = extractCollectionUrlFromPath(u.pathname);
+        if(nested) return nested;
+        // Otherwise return the collection path up to the handle
+        var m = u.pathname.match(/^\/collections\/([^\/]+)/);
+        if(m && m[1]) return '/collections/' + m[1];
+      }
+    }catch(e){}
+    return '';
+  }
+
+  function extractCollectionUrlFromParams(){
+    try{
+      var params = new URLSearchParams(window.location.search);
+      var handle = params.get('collection');
+      if(handle && /^[a-z0-9][a-z0-9-]*$/i.test(handle)) return '/collections/' + handle;
+    }catch(e){}
+    return '';
+  }
+
+  function getSmartCollectionUrl(){
+    // 1) Nested URL path
+    var fromPath = extractCollectionUrlFromPath(window.location.pathname);
+    if(fromPath) return fromPath;
+
+    // 2) Query param
+    var fromParams = extractCollectionUrlFromParams();
+    if(fromParams) return fromParams;
+
+    // 3) Liquid collection context (when product is rendered in collection context)
+    var fromContext = root.getAttribute('data-context-collection-url');
+    if(fromContext) return fromContext;
+
+    // 4) Referrer
+    var fromRef = extractCollectionUrlFromReferrer(document.referrer);
+    if(fromRef) return fromRef;
+
+    return root.getAttribute('data-fallback-collection') || '/collections/all';
+  }
+
+  // --- Absolute positioning (relative to page) ---
+  function computeAbsolutePosition(){
+    if(root.getAttribute('data-position-type') !== 'absolute') return;
+
+    // Ensure it's attached to <body> so it's relative to the page.
+    if(root.parentElement !== document.body){
+      document.body.appendChild(root);
+    }
+
+    var hAlign = root.getAttribute('data-h-align');
+    var vAlign = root.getAttribute('data-v-align');
+    var x = parseFloat(root.getAttribute('data-x') || '0');
+    var y = parseFloat(root.getAttribute('data-y') || '0');
+
+    // Reset
+    root.style.left = '';
+    root.style.right = '';
+    root.style.top = '';
+    root.style.bottom = '';
+    root.style.transform = '';
+
+    // Need dimensions
+    var rect = root.getBoundingClientRect();
+    var doc = document.documentElement;
+    var docH = Math.max(doc.scrollHeight, document.body.scrollHeight);
+    var docW = Math.max(doc.scrollWidth, document.body.scrollWidth, doc.clientWidth);
+
+    var left = 0;
+    if(hAlign === 'left') left = x;
+    else if(hAlign === 'center') left = (docW / 2) - (rect.width / 2) + x;
+    else if(hAlign === 'right') left = docW - rect.width - x;
+
+    var top = 0;
+    if(vAlign === 'top') top = y;
+    else if(vAlign === 'middle') top = (docH / 2) - (rect.height / 2) + y;
+    else if(vAlign === 'bottom') top = docH - rect.height - y;
+
+    root.style.left = Math.round(left) + 'px';
+    root.style.top = Math.round(top) + 'px';
+  }
+
+  // --- Scroll-aware show/hide ---
+  var scrollEnabled = root.getAttribute('data-scroll-enabled') === 'true';
+  var scrollMode = root.getAttribute('data-scroll-mode') || 'always';
+  var threshold = parseFloat(root.getAttribute('data-scroll-threshold') || '0');
+
+  var visible = true;
+  var ticking = false;
+
+  function setVisible(next){
+    if(next === visible) return;
+    visible = next;
+
+    if(animType === 'none'){
+      root.classList.toggle('stackd-back-overlay--hidden', !visible);
+      return;
+    }
+
+    if(visible){
+      root.classList.remove("stackd-back-overlay--hidden");
+      // Keep exit state until the first frame so transforms can animate back cleanly
+      root.classList.add("stackd-back-overlay--enter");
+      void root.offsetHeight;
+      window.requestAnimationFrame(function(){
+        root.classList.remove("stackd-back-overlay--enter");
+        root.classList.remove("stackd-back-overlay--exit");
+      });
+    }else{
+      root.classList.add("stackd-back-overlay--exit");
+      window.setTimeout(function(){
+        root.classList.add("stackd-back-overlay--hidden");
+        // keep exit class while hidden so showing can animate back in
+      }, parseInt(getComputedStyle(root).getPropertyValue("--sbb-anim-duration")) || 200);
+    }
+  }
+
+  function evaluateScroll(){
+    if(!scrollEnabled){
+      setVisible(true);
+      return;
+    }
+
+    var y = window.scrollY || window.pageYOffset || 0;
+
+    if(scrollMode === 'always'){
+      setVisible(true);
+    }else if(scrollMode === 'show_after'){
+      setVisible(y >= threshold);
+    }else if(scrollMode === 'hide_after'){
+      setVisible(y < threshold);
+    }else{
+      setVisible(true);
+    }
+  }
+
+  function onScroll(){
+    if(ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function(){
+      ticking = false;
+      evaluateScroll();
+      scheduleHeaderUpdate();
+    });
+  }
+
+  // Initial state
+  if(scrollEnabled && scrollMode === 'show_after'){
+    // Start hidden until threshold reached
+    root.classList.add('stackd-back-overlay--hidden');
+    if(animType !== "none") root.classList.add("stackd-back-overlay--exit");
+    visible = false;
+  }
+
+  // Place & compute
+  computeAbsolutePosition();
+  evaluateScroll();
+  applyHeaderOffset();
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', function(){
+    computeAbsolutePosition();
+    evaluateScroll();
+    scheduleHeaderUpdate();
+  }, { passive: true });
+
+  // React to header changes (height + position + class/style updates)
+var headerEl = pickHeaderEl();
+var headerSectionEl = document.querySelector('#shopify-section-header');
+var announcementEl = document.querySelector('.announcement-slider-wrapper');
+
+if('ResizeObserver' in window){
+  var ro = new ResizeObserver(scheduleHeaderUpdate);
+  if(headerEl) ro.observe(headerEl);
+  if(headerSectionEl) ro.observe(headerSectionEl);
+}
+
+if('MutationObserver' in window){
+  var mo = new MutationObserver(scheduleHeaderUpdate);
+
+  if(headerEl){
+    mo.observe(headerEl, { attributes: true, attributeFilter: ['style','class'] });
+  }
+
+  // Many themes change layout via wrapper classes/attributes instead of header itself
+  if(headerSectionEl){
+    mo.observe(headerSectionEl, { attributes: true, attributeFilter: ['style','class'] });
+  }
+
+  // Your announcement show/hide is a class toggle. Catch it directly.
+  if(announcementEl){
+    mo.observe(announcementEl, { attributes: true, attributeFilter: ['style','class'] });
+  }
+
+  // Your theme updates CSS variables on <html>
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+}
+  var htmlEl = document.documentElement;
+  if(htmlEl && 'MutationObserver' in window){
+    var moHtml = new MutationObserver(function(muts){
+      // Only react when our announcement variable changes
+      // (theme sets it via document.documentElement.style.setProperty)
+      scheduleHeaderUpdate();
+    });
+    moHtml.observe(htmlEl, { attributes: true, attributeFilter: ['style'] });
+  }
+
+  // Also run after the page fully loads (covers initial top-of-page state)
+  window.addEventListener('load', function(){
+    scheduleHeaderUpdate();
+    // one extra delayed tick to catch late layout/fonts
+    setTimeout(scheduleHeaderUpdate, 60);
+  });
+
+  // --- Click action ---
+  function safeHistoryBack(){
+    // If no history, fallback to homepage
+    try{
+      if(window.history.length > 1){
+        window.history.back();
+        return;
+      }
+    }catch(e){}
+    window.location.assign('/');
+  }
+
+  function handleClick(){
+    var action = root.getAttribute('data-action');
+    if(action === 'history_back'){
+      safeHistoryBack();
+      return;
+    }
+
+    if(action === 'smart_collection'){
+      window.location.assign(getSmartCollectionUrl());
+      return;
+    }
+
+    if(action === 'collections_all'){
+      window.location.assign('/collections/all');
+      return;
+    }
+
+    if(action === 'home'){
+      window.location.assign('/');
+      return;
+    }
+
+    if(action === 'cart'){
+      window.location.assign('/cart');
+      return;
+    }
+
+    if(action === 'custom_url'){
+      var url = root.getAttribute('data-custom-url');
+      if(url) window.location.assign(url);
+      return;
+    }
+  }
+
+  btn.addEventListener('click', function(e){
+    e.preventDefault();
+    handleClick();
+  });
+
+  // Theme editor: keep absolute positions correct when settings change
+  document.addEventListener('shopify:section:load', function(ev){
+    if(!ev || !ev.detail || ev.detail.sectionId !== {{ section.id | json }}) return;
+    computeAbsolutePosition();
+    evaluateScroll();
+    applyHeaderOffset();
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Back Button Overlay",
+  "tag": "section",
+  "class": "shopify-section--stackd-back-button-overlay",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Button action"
+    },
+    {
+      "type": "select",
+      "id": "action",
+      "label": "Action",
+      "default": "history_back",
+      "options": [
+        { "value": "history_back", "label": "Go back (previous page)" },
+        { "value": "smart_collection", "label": "Back to parent collection (SMART MODE)" },
+        { "value": "collections_all", "label": "Go to /collections/all" },
+        { "value": "home", "label": "Go to homepage" },
+        { "value": "cart", "label": "Go to cart" },
+        { "value": "custom_url", "label": "Go to custom URL" }
+      ]
+    },
+    {
+      "type": "url",
+      "id": "custom_url",
+      "label": "Custom URL",
+      "info": "Used only when Action is set to custom URL"
+    },
+
+    {
+      "type": "header",
+      "content": "Content"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button text",
+      "default": "Back"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_icon",
+      "label": "Show icon",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "icon_char",
+      "label": "Icon character",
+      "default": "←"
+    },
+    {
+      "type": "range",
+      "id": "icon_size",
+      "min": 10,
+      "max": 28,
+      "step": 1,
+      "unit": "px",
+      "label": "Icon size",
+      "default": 16
+    },
+    {
+      "type": "select",
+      "id": "icon_position",
+      "label": "Icon position",
+      "default": "left",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+
+    {
+      "type": "header",
+      "content": "Typography"
+    },
+    {
+      "type": "select",
+      "id": "typography",
+      "label": "Typography source",
+      "default": "paragraph",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "paragraph", "label": "Paragraph (p)" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "font_size",
+      "min": 10,
+      "max": 28,
+      "step": 1,
+      "unit": "px",
+      "label": "Font size",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "letter_spacing",
+      "min": -0.1,
+      "max": 0.2,
+      "step": 0.1,
+      "unit": "em",
+      "label": "Letter spacing",
+      "default": 0
+    },
+
+    {
+      "type": "header",
+      "content": "Styles"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "Border color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "border_width",
+      "min": 0,
+      "max": 6,
+      "step": 1,
+      "unit": "px",
+      "label": "Border width",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "label": "Border radius",
+      "default": 24
+    },
+    {
+      "type": "color",
+      "id": "hover_background_color",
+      "label": "Hover background color",
+      "default": "#F3F3F3"
+    },
+    {
+      "type": "color",
+      "id": "hover_border_color",
+      "label": "Hover border color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "padding_x",
+      "min": 6,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "label": "Padding X",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "padding_y",
+      "min": 6,
+      "max": 28,
+      "step": 1,
+      "unit": "px",
+      "label": "Padding Y",
+      "default": 10
+    },
+
+    {
+      "type": "header",
+      "content": "Shadow"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_shadow",
+      "label": "Enable box shadow",
+      "default": false
+    },
+    {
+      "type": "color",
+      "id": "shadow_color",
+      "label": "Shadow color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "shadow_opacity",
+      "min": 0,
+      "max": 60,
+      "step": 1,
+      "unit": "%",
+      "label": "Shadow opacity",
+      "default": 18
+    },
+    {
+      "type": "range",
+      "id": "shadow_x",
+      "min": -40,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "label": "Shadow X",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "shadow_y",
+      "min": -40,
+      "max": 60,
+      "step": 1,
+      "unit": "px",
+      "label": "Shadow Y",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "shadow_blur",
+      "min": 0,
+      "max": 80,
+      "step": 1,
+      "unit": "px",
+      "label": "Shadow blur",
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "shadow_spread",
+      "min": -40,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "label": "Shadow spread",
+      "default": -16
+    },
+
+    {
+      "type": "header",
+      "content": "Glass / blur"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_glass",
+      "label": "Enable glass / blur background",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "glass_blur",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "label": "Backdrop blur amount",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "glass_bg_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "label": "Background opacity",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "glass_border_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "label": "Border opacity",
+      "default": 22
+    },
+
+    {
+      "type": "header",
+      "content": "Overlay positioning"
+    },
+    {
+      "type": "select",
+      "id": "position_type",
+      "label": "Position type",
+      "default": "fixed",
+      "options": [
+        { "value": "fixed", "label": "Fixed (relative to viewport)" },
+        { "value": "absolute", "label": "Absolute (relative to page)" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "horizontal_align",
+      "label": "Horizontal alignment",
+      "default": "right",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "vertical_align",
+      "label": "Vertical alignment",
+      "default": "bottom",
+      "options": [
+        { "value": "top", "label": "Top" },
+        { "value": "middle", "label": "Middle" },
+        { "value": "bottom", "label": "Bottom" }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "offset_x",
+      "label": "X offset (px)",
+      "default": 24
+    },
+    {
+      "type": "number",
+      "id": "offset_y",
+      "label": "Y offset (px)",
+      "default": 24
+    },
+    {
+      "type": "number",
+      "id": "z_index",
+      "label": "Z-index",
+      "default": 999
+    },
+
+    {
+      "type": "header",
+      "content": "Scroll-aware appearance"
+    },
+    {
+      "type": "checkbox",
+      "id": "scroll_aware",
+      "label": "Enable scroll awareness",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "scroll_mode",
+      "label": "Scroll behavior",
+      "default": "always",
+      "options": [
+        { "value": "always", "label": "Always visible" },
+        { "value": "show_after", "label": "Show after scrolling X pixels" },
+        { "value": "hide_after", "label": "Hide after scrolling X pixels" }
+      ]
+    },
+    {
+      "type": "number",
+      "id": "scroll_threshold",
+      "label": "Scroll threshold (px)",
+      "default": 240
+    },
+
+    {
+      "type": "header",
+      "content": "Animation"
+    },
+    {
+      "type": "select",
+      "id": "animation_type",
+      "label": "Animation type",
+      "default": "fade",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "fade", "label": "Fade" },
+        { "value": "slide-up", "label": "Slide up" },
+        { "value": "slide-down", "label": "Slide down" },
+        { "value": "scale", "label": "Scale" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "animation_duration",
+      "min": 0,
+      "max": 1000,
+      "step": 10,
+      "unit": "ms",
+      "label": "Animation duration",
+      "default": 220
+    },
+    {
+      "type": "select",
+      "id": "animation_easing",
+      "label": "Animation easing",
+      "default": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+      "options": [
+        { "value": "ease", "label": "ease" },
+        { "value": "ease-in", "label": "ease-in" },
+        { "value": "ease-out", "label": "ease-out" },
+        { "value": "ease-in-out", "label": "ease-in-out" },
+        { "value": "cubic-bezier(0.2, 0.7, 0.2, 1)", "label": "Premium (cubic-bezier)" }
+      ]
+    },
+
+    {
+      "type": "header",
+      "content": "Hover animation"
+    },
+    {
+      "type": "select",
+      "id": "hover_animation_type",
+      "label": "Hover animation type",
+      "default": "lift",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "lift", "label": "Lift" },
+        { "value": "scale", "label": "Scale" },
+        { "value": "scale_lift", "label": "Scale + lift" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "hover_animation_duration",
+      "min": 0,
+      "max": 600,
+      "step": 10,
+      "unit": "ms",
+      "label": "Hover animation duration",
+      "default": 160
+    },
+    {
+      "type": "select",
+      "id": "hover_animation_easing",
+      "label": "Hover animation easing",
+      "default": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+      "options": [
+        { "value": "ease", "label": "ease" },
+        { "value": "ease-in", "label": "ease-in" },
+        { "value": "ease-out", "label": "ease-out" },
+        { "value": "ease-in-out", "label": "ease-in-out" },
+        { "value": "cubic-bezier(0.2, 0.7, 0.2, 1)", "label": "Premium (cubic-bezier)" }
+      ]
+    },
+
+    {
+      "type": "header",
+      "content": "Device visibility"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_mobile",
+      "label": "Hide on mobile",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_desktop",
+      "label": "Hide on desktop",
+      "default": false
+    }
+  ],
+  "presets": [
+    {
+      "name": "Back Button Overlay",
+      "settings": {
+        "action": "history_back",
+        "button_text": "Back",
+        "position_type": "fixed",
+        "horizontal_align": "left",
+        "vertical_align": "top",
+        "offset_x": 24,
+        "offset_y": 24,
+        "z_index": 999,
+        "scroll_aware": false,
+        "animation_type": "fade"
+      }
+    }
+  ]
+}
+{% endschema %}

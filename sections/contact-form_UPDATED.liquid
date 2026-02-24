@@ -1,0 +1,1344 @@
+{% comment %} Contact Form Section {% endcomment %}
+
+{% liquid
+  assign heading_tag = section.settings.heading_tag | default: 'h1'
+  assign label_tag = section.settings.label_tag | default: 'span'
+  assign description_tag = section.settings.description_tag | default: 'p'
+  assign info_value_tag = section.settings.info_value_tag | default: 'p'
+  assign input_tag = section.settings.input_tag | default: 'span'
+  assign button_tag = section.settings.button_tag | default: 'h6'
+
+  comment
+    Map tag names to CSS variable prefixes.
+    'label' is not a valid CSS variable prefix, so map it to 'span'.
+  endcomment
+  assign heading_font = heading_tag
+  if heading_font == 'label'
+    assign heading_font = 'span'
+  endif
+  assign label_font = label_tag
+  if label_font == 'label'
+    assign label_font = 'span'
+  endif
+  assign description_font = description_tag
+  if description_font == 'label'
+    assign description_font = 'span'
+  endif
+  assign info_value_font = info_value_tag
+  if info_value_font == 'label'
+    assign info_value_font = 'span'
+  endif
+  assign input_font = input_tag
+  if input_font == 'label'
+    assign input_font = 'span'
+  endif
+  assign button_font = button_tag
+  if button_font == 'label'
+    assign button_font = 'span'
+  endif
+%}
+
+<style>
+  #Contact-{{ section.id }} {
+    --contact-bg: {{ section.settings.bg_color }};
+    --contact-text-color: {{ section.settings.text_color }};
+    --contact-heading-color: {{ section.settings.heading_color }};
+    --contact-label-color: {{ section.settings.label_color }};
+    --contact-input-bg: {{ section.settings.input_bg_color }};
+    --contact-input-text: {{ section.settings.input_text_color }};
+    --contact-input-border: {{ section.settings.input_border_color }};
+    --contact-input-focus-border: {{ section.settings.input_focus_border_color }};
+    --contact-button-bg: {{ section.settings.button_bg_color }};
+    --contact-button-text: {{ section.settings.button_text_color }};
+    --contact-button-hover-bg: {{ section.settings.button_hover_bg_color }};
+    --contact-button-hover-text: {{ section.settings.button_hover_text_color }};
+    --contact-error-color: {{ section.settings.error_color }};
+    --contact-success-color: {{ section.settings.success_color }};
+
+    background-color: var(--contact-bg);
+    padding: {{ section.settings.padding_top }}px 20px {{ section.settings.padding_bottom }}px;
+  }
+
+  .contact-form__container {
+    max-width: {{ section.settings.max_width }}px;
+    margin: 0 auto;
+  }
+
+  .contact-form__header {
+    text-align: {{ section.settings.header_alignment }};
+    margin-bottom: {{ section.settings.header_spacing }}px;
+  }
+
+  .contact-form__heading {
+    font-family: var(--font-{{ heading_font }}--family, inherit);
+    font-weight: var(--font-{{ heading_font }}--weight, 400);
+    font-style: var(--font-{{ heading_font }}--style, normal);
+    color: var(--contact-heading-color);
+    font-size: {{ section.settings.heading_size }}px;
+    letter-spacing: {{ section.settings.heading_letter_spacing }}px;
+    text-transform: {{ section.settings.heading_transform }};
+    margin: 0 0 {{ section.settings.heading_spacing }}px 0;
+  }
+
+  .contact-form__description {
+    font-family: var(--font-{{ description_font }}--family, inherit);
+    font-weight: var(--font-{{ description_font }}--weight, 400);
+    font-style: var(--font-{{ description_font }}--style, normal);
+    color: var(--contact-text-color);
+    font-size: {{ section.settings.description_size }}px;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  .contact-form__content {
+    display: grid;
+    {% if section.settings.show_info %}
+    grid-template-columns: 1fr 1fr;
+    {% else %}
+    grid-template-columns: 1fr;
+    {% endif %}
+    gap: {{ section.settings.content_gap }}px;
+    align-items: start;
+  }
+
+  .contact-form__form-wrapper {
+    {% if section.settings.form_position == 'right' and section.settings.show_info %}
+      order: 2;
+    {% endif %}
+  }
+
+  .contact-form__info {
+    {% if section.settings.form_position == 'right' and section.settings.show_info %}
+      order: 1;
+    {% endif %}
+  }
+
+  .contact-form__info-item {
+    margin-bottom: 25px;
+  }
+
+  .contact-form__info-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .contact-form__info-label {
+    font-family: var(--font-{{ label_font }}--family, inherit);
+    font-weight: var(--font-{{ label_font }}--weight, 400);
+    color: var(--contact-heading-color);
+    font-size: {{ section.settings.info_label_size }}px;
+    text-transform: {{ section.settings.label_transform }};
+    letter-spacing: {{ section.settings.label_letter_spacing }}px;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .contact-form__info-value {
+    font-family: var(--font-{{ info_value_font }}--family, inherit);
+    font-weight: var(--font-{{ info_value_font }}--weight, 400);
+    font-style: var(--font-{{ info_value_font }}--style, normal);
+    color: var(--contact-text-color);
+    font-size: {{ section.settings.info_value_size }}px;
+    line-height: 1.6;
+  }
+
+  .contact-form__info-value a {
+    color: var(--contact-text-color);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .contact-form__info-value a:hover {
+    opacity: 0.7;
+  }
+
+  .contact-form__form {
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.field_gap }}px;
+  }
+
+  .contact-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .contact-form__field--half {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: {{ section.settings.field_gap }}px;
+  }
+
+  .contact-form__label {
+    font-family: var(--font-{{ label_font }}--family, inherit);
+    font-weight: var(--font-{{ label_font }}--weight, 400);
+    color: var(--contact-label-color);
+    font-size: {{ section.settings.label_size }}px;
+    text-transform: {{ section.settings.label_transform }};
+    letter-spacing: {{ section.settings.label_letter_spacing }}px;
+  }
+
+  .contact-form__input,
+  .contact-form__textarea {
+    padding: {{ section.settings.input_padding_vertical }}px {{ section.settings.input_padding_horizontal }}px;
+    border: {{ section.settings.input_border_width }}px solid var(--contact-input-border);
+    border-radius: {{ section.settings.input_border_radius }}px;
+    background-color: var(--contact-input-bg);
+    color: var(--contact-input-text);
+    font-size: {{ section.settings.input_font_size }}px;
+    font-family: var(--font-{{ input_font }}--family, inherit);
+    font-weight: var(--font-{{ input_font }}--weight, 400);
+    font-style: var(--font-{{ input_font }}--style, normal);
+    outline: none;
+    transition: border-color 0.3s ease;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .contact-form__input:focus,
+  .contact-form__textarea:focus {
+    border-color: var(--contact-input-focus-border);
+  }
+
+  .contact-form__input::placeholder,
+  .contact-form__textarea::placeholder {
+    color: var(--contact-input-text);
+    opacity: 0.5;
+  }
+
+  .contact-form__textarea {
+    min-height: {{ section.settings.textarea_height }}px;
+    resize: vertical;
+  }
+
+  .contact-form__button {
+    padding: {{ section.settings.button_padding_vertical }}px {{ section.settings.button_padding_horizontal }}px;
+    background-color: var(--contact-button-bg);
+    color: var(--contact-button-text);
+    border: none;
+    border-radius: {{ section.settings.button_border_radius }}px;
+    font-size: {{ section.settings.button_font_size }}px;
+    font-family: var(--font-{{ button_font }}--family, inherit);
+    font-weight: var(--font-{{ button_font }}--weight, 400);
+    cursor: pointer;
+    transition: background-color 0.3s ease, color 0.3s ease;
+    text-transform: {{ section.settings.button_transform }};
+    letter-spacing: {{ section.settings.button_letter_spacing }}px;
+    align-self: {{ section.settings.button_alignment }};
+    {% if section.settings.button_full_width %}
+    width: 100%;
+    {% else %}
+    width: auto;
+    {% endif %}
+  }
+
+  .contact-form__button:hover {
+    background-color: var(--contact-button-hover-bg);
+    color: var(--contact-button-hover-text);
+  }
+
+  .contact-form__message {
+    padding: 15px;
+    border-radius: {{ section.settings.input_border_radius }}px;
+    margin-bottom: 20px;
+    font-size: {{ section.settings.description_size }}px;
+  }
+
+  .contact-form__message--success {
+    background-color: rgba(46, 125, 50, 0.1);
+    color: var(--contact-success-color);
+    border: 1px solid var(--contact-success-color);
+  }
+
+  .contact-form__message--error {
+    background-color: rgba(198, 40, 40, 0.1);
+    color: var(--contact-error-color);
+    border: 1px solid var(--contact-error-color);
+  }
+
+  /* Mobile styles */
+  @media screen and (max-width: 749px) {
+    #Contact-{{ section.id }} {
+      padding: {{ section.settings.padding_top_mobile }}px 15px {{ section.settings.padding_bottom_mobile }}px;
+    }
+
+    .contact-form__heading {
+      font-size: {{ section.settings.heading_size_mobile }}px;
+    }
+
+    .contact-form__description {
+      font-size: {{ section.settings.description_size_mobile }}px;
+    }
+
+    .contact-form__content {
+      grid-template-columns: 1fr;
+    }
+
+    .contact-form__form-wrapper {
+      order: 1;
+    }
+
+    .contact-form__info {
+      order: 2;
+      margin-top: 40px;
+    }
+
+    .contact-form__field--half {
+      grid-template-columns: 1fr;
+    }
+
+    .contact-form__input,
+    .contact-form__textarea {
+      font-size: {{ section.settings.input_font_size_mobile }}px;
+      padding: {{ section.settings.input_padding_vertical_mobile }}px {{ section.settings.input_padding_horizontal_mobile }}px;
+    }
+
+    .contact-form__button {
+      font-size: {{ section.settings.button_font_size_mobile }}px;
+      width: 100%;
+    }
+
+    .contact-form__label {
+      font-size: {{ section.settings.label_size_mobile }}px;
+    }
+  }
+</style>
+
+<div id="Contact-{{ section.id }}" class="contact-form-section">
+  <div class="contact-form__container">
+    {% if section.settings.show_header %}
+      <div class="contact-form__header">
+        {% if section.settings.heading != blank %}
+          <{{ heading_tag }} class="contact-form__heading {{ heading_tag }}">
+            {{ section.settings.heading }}
+          </{{ heading_tag }}>
+        {% elsif page.title != blank %}
+          <{{ heading_tag }} class="contact-form__heading {{ heading_tag }}">
+            {{ page.title }}
+          </{{ heading_tag }}>
+        {% endif %}
+
+        {% if section.settings.description != blank %}
+          <p class="contact-form__description">{{ section.settings.description }}</p>
+        {% elsif page.content != blank %}
+          <div class="contact-form__description">{{ page.content }}</div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="contact-form__content">
+      <div class="contact-form__form-wrapper">
+        {% form 'contact', class: 'contact-form__form' %}
+          {% if form.posted_successfully? %}
+            <div class="contact-form__message contact-form__message--success">
+              {{ section.settings.success_message }}
+            </div>
+          {% endif %}
+
+          {% if form.errors %}
+            <div class="contact-form__message contact-form__message--error">
+              {{ form.errors | default_errors }}
+            </div>
+          {% endif %}
+
+          {% if section.settings.show_name_fields %}
+            <div class="contact-form__field contact-form__field--half">
+              <div class="contact-form__field">
+                {% if section.settings.show_labels %}
+                  <{{ label_tag }} class="contact-form__label {{ label_tag }}" for="ContactFirstName-{{ section.id }}">
+                    {{ section.settings.first_name_label }}{% if section.settings.name_required %} *{% endif %}
+                  </{{ label_tag }}>
+                {% endif %}
+                <input
+                  type="text"
+                  id="ContactFirstName-{{ section.id }}"
+                  name="contact[first_name]"
+                  class="contact-form__input"
+                  placeholder="{{ section.settings.first_name_placeholder }}"
+                  {% if section.settings.name_required %}required{% endif %}
+                >
+              </div>
+              <div class="contact-form__field">
+                {% if section.settings.show_labels %}
+                  <{{ label_tag }} class="contact-form__label {{ label_tag }}" for="ContactLastName-{{ section.id }}">
+                    {{ section.settings.last_name_label }}{% if section.settings.name_required %} *{% endif %}
+                  </{{ label_tag }}>
+                {% endif %}
+                <input
+                  type="text"
+                  id="ContactLastName-{{ section.id }}"
+                  name="contact[last_name]"
+                  class="contact-form__input"
+                  placeholder="{{ section.settings.last_name_placeholder }}"
+                  {% if section.settings.name_required %}required{% endif %}
+                >
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="contact-form__field">
+            {% if section.settings.show_labels %}
+              <{{ label_tag }} class="contact-form__label {{ label_tag }}" for="ContactEmail-{{ section.id }}">
+                {{ section.settings.email_label }} *
+              </{{ label_tag }}>
+            {% endif %}
+            <input
+              type="email"
+              id="ContactEmail-{{ section.id }}"
+              name="contact[email]"
+              class="contact-form__input"
+              placeholder="{{ section.settings.email_placeholder }}"
+              autocomplete="email"
+              autocorrect="off"
+              autocapitalize="off"
+              required
+            >
+          </div>
+
+          {% if section.settings.show_phone %}
+            <div class="contact-form__field">
+              {% if section.settings.show_labels %}
+                <{{ label_tag }} class="contact-form__label {{ label_tag }}" for="ContactPhone-{{ section.id }}">
+                  {{ section.settings.phone_label }}{% if section.settings.phone_required %} *{% endif %}
+                </{{ label_tag }}>
+              {% endif %}
+              <input
+                type="tel"
+                id="ContactPhone-{{ section.id }}"
+                name="contact[phone]"
+                class="contact-form__input"
+                placeholder="{{ section.settings.phone_placeholder }}"
+                {% if section.settings.phone_required %}required{% endif %}
+              >
+            </div>
+          {% endif %}
+
+          {% if section.settings.show_subject %}
+            <div class="contact-form__field">
+              {% if section.settings.show_labels %}
+                <{{ label_tag }} class="contact-form__label {{ label_tag }}" for="ContactSubject-{{ section.id }}">
+                  {{ section.settings.subject_label }}{% if section.settings.subject_required %} *{% endif %}
+                </{{ label_tag }}>
+              {% endif %}
+              <input
+                type="text"
+                id="ContactSubject-{{ section.id }}"
+                name="contact[subject]"
+                class="contact-form__input"
+                placeholder="{{ section.settings.subject_placeholder }}"
+                {% if section.settings.subject_required %}required{% endif %}
+              >
+            </div>
+          {% endif %}
+
+          <div class="contact-form__field">
+            {% if section.settings.show_labels %}
+              <{{ label_tag }} class="contact-form__label {{ label_tag }}" for="ContactMessage-{{ section.id }}">
+                {{ section.settings.message_label }} *
+              </{{ label_tag }}>
+            {% endif %}
+            <textarea
+              id="ContactMessage-{{ section.id }}"
+              name="contact[body]"
+              class="contact-form__textarea"
+              placeholder="{{ section.settings.message_placeholder }}"
+              required
+            ></textarea>
+          </div>
+
+          <button type="submit" class="contact-form__button">
+            {{ section.settings.button_text }}
+          </button>
+        {% endform %}
+      </div>
+
+      {% if section.settings.show_info %}
+        <div class="contact-form__info">
+          {% if section.settings.info_email != blank %}
+            <div class="contact-form__info-item">
+              <{{ label_tag }} class="contact-form__info-label {{ label_tag }}">{{ section.settings.info_email_label }}</{{ label_tag }}>
+              <div class="contact-form__info-value">
+                <a href="mailto:{{ section.settings.info_email }}">{{ section.settings.info_email }}</a>
+              </div>
+            </div>
+          {% endif %}
+
+          {% if section.settings.info_phone != blank %}
+            <div class="contact-form__info-item">
+              <{{ label_tag }} class="contact-form__info-label {{ label_tag }}">{{ section.settings.info_phone_label }}</{{ label_tag }}>
+              <div class="contact-form__info-value">
+                <a href="tel:{{ section.settings.info_phone | remove: ' ' | remove: '-' }}">{{ section.settings.info_phone }}</a>
+              </div>
+            </div>
+          {% endif %}
+
+          {% if section.settings.info_address != blank %}
+            <div class="contact-form__info-item">
+              <{{ label_tag }} class="contact-form__info-label {{ label_tag }}">{{ section.settings.info_address_label }}</{{ label_tag }}>
+              <div class="contact-form__info-value">
+                {{ section.settings.info_address | newline_to_br }}
+              </div>
+            </div>
+          {% endif %}
+
+          {% if section.settings.info_hours != blank %}
+            <div class="contact-form__info-item">
+              <{{ label_tag }} class="contact-form__info-label {{ label_tag }}">{{ section.settings.info_hours_label }}</{{ label_tag }}>
+              <div class="contact-form__info-value">
+                {{ section.settings.info_hours | newline_to_br }}
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Contact Form",
+  "class": "contact-form-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "📝 Header Content"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_header",
+      "label": "Show header section",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "info": "Leave blank to use page title"
+    },
+    {
+      "type": "textarea",
+      "id": "description",
+      "label": "Description",
+      "info": "Leave blank to use page content"
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Success message",
+      "default": "Thank you for your message. We'll get back to you as soon as possible."
+    },
+    {
+      "type": "header",
+      "content": "📋 Form Fields"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_labels",
+      "label": "Show field labels",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_name_fields",
+      "label": "Show name fields",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "name_required",
+      "label": "Name fields required",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "first_name_label",
+      "label": "First name label",
+      "default": "First Name"
+    },
+    {
+      "type": "text",
+      "id": "first_name_placeholder",
+      "label": "First name placeholder",
+      "default": "First name"
+    },
+    {
+      "type": "text",
+      "id": "last_name_label",
+      "label": "Last name label",
+      "default": "Last Name"
+    },
+    {
+      "type": "text",
+      "id": "last_name_placeholder",
+      "label": "Last name placeholder",
+      "default": "Last name"
+    },
+    {
+      "type": "text",
+      "id": "email_label",
+      "label": "Email label",
+      "default": "Email"
+    },
+    {
+      "type": "text",
+      "id": "email_placeholder",
+      "label": "Email placeholder",
+      "default": "Your email address"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_phone",
+      "label": "Show phone field",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "phone_required",
+      "label": "Phone field required",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "phone_label",
+      "label": "Phone label",
+      "default": "Phone"
+    },
+    {
+      "type": "text",
+      "id": "phone_placeholder",
+      "label": "Phone placeholder",
+      "default": "Your phone number"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_subject",
+      "label": "Show subject field",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "subject_required",
+      "label": "Subject field required",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "subject_label",
+      "label": "Subject label",
+      "default": "Subject"
+    },
+    {
+      "type": "text",
+      "id": "subject_placeholder",
+      "label": "Subject placeholder",
+      "default": "What is this regarding?"
+    },
+    {
+      "type": "text",
+      "id": "message_label",
+      "label": "Message label",
+      "default": "Message"
+    },
+    {
+      "type": "text",
+      "id": "message_placeholder",
+      "label": "Message placeholder",
+      "default": "Your message..."
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button text",
+      "default": "Send Message"
+    },
+    {
+      "type": "header",
+      "content": "ℹ️ Contact Info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_info",
+      "label": "Show contact info",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "form_position",
+      "label": "Form position",
+      "default": "left",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "info_email_label",
+      "label": "Email label",
+      "default": "Email"
+    },
+    {
+      "type": "text",
+      "id": "info_email",
+      "label": "Email address"
+    },
+    {
+      "type": "text",
+      "id": "info_phone_label",
+      "label": "Phone label",
+      "default": "Phone"
+    },
+    {
+      "type": "text",
+      "id": "info_phone",
+      "label": "Phone number"
+    },
+    {
+      "type": "text",
+      "id": "info_address_label",
+      "label": "Address label",
+      "default": "Address"
+    },
+    {
+      "type": "textarea",
+      "id": "info_address",
+      "label": "Address"
+    },
+    {
+      "type": "text",
+      "id": "info_hours_label",
+      "label": "Hours label",
+      "default": "Business Hours"
+    },
+    {
+      "type": "textarea",
+      "id": "info_hours",
+      "label": "Business hours"
+    },
+    {
+      "type": "header",
+      "content": "📐 Layout"
+    },
+    {
+      "type": "select",
+      "id": "header_alignment",
+      "label": "Header alignment",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "max_width",
+      "label": "Section max width",
+      "min": 600,
+      "max": 1400,
+      "step": 20,
+      "unit": "px",
+      "default": 900
+    },
+    {
+      "type": "range",
+      "id": "content_gap",
+      "label": "Content gap",
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "header_spacing",
+      "label": "Header bottom spacing",
+      "min": 20,
+      "max": 80,
+      "step": 5,
+      "unit": "px",
+      "default": 50
+    },
+    {
+      "type": "range",
+      "id": "field_gap",
+      "label": "Field gap",
+      "min": 10,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "textarea_height",
+      "label": "Message field height",
+      "min": 100,
+      "max": 300,
+      "step": 10,
+      "unit": "px",
+      "default": 150
+    },
+    {
+      "type": "select",
+      "id": "button_alignment",
+      "label": "Button alignment",
+      "default": "flex-start",
+      "options": [
+        { "value": "flex-start", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "flex-end", "label": "Right" }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "button_full_width",
+      "label": "Full width button",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "🎨 Colors"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "heading_color",
+      "label": "Heading color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "label_color",
+      "label": "Label color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "📥 Input Styling"
+    },
+    {
+      "type": "color",
+      "id": "input_bg_color",
+      "label": "Input background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "input_text_color",
+      "label": "Input text color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "input_border_color",
+      "label": "Input border color",
+      "default": "#cccccc"
+    },
+    {
+      "type": "color",
+      "id": "input_focus_border_color",
+      "label": "Input focus border color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "input_border_width",
+      "label": "Border width",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "input_border_radius",
+      "label": "Border radius",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "🔘 Button Styling"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Button background",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_bg_color",
+      "label": "Button hover background",
+      "default": "#333333"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_text_color",
+      "label": "Button hover text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "button_border_radius",
+      "label": "Button border radius",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "✅ Messages"
+    },
+    {
+      "type": "color",
+      "id": "success_color",
+      "label": "Success message color",
+      "default": "#2e7d32"
+    },
+    {
+      "type": "color",
+      "id": "error_color",
+      "label": "Error message color",
+      "default": "#c62828"
+    },
+    {
+      "type": "header",
+      "content": "🔤 Typography"
+    },
+    {
+      "type": "select",
+      "id": "heading_tag",
+      "label": "Heading typography",
+      "default": "h1",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "heading_size",
+      "label": "Heading size",
+      "min": 20,
+      "max": 60,
+      "step": 1,
+      "unit": "px",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "heading_letter_spacing",
+      "label": "Heading letter spacing",
+      "min": 0,
+      "max": 5,
+      "step": 0.1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "select",
+      "id": "heading_transform",
+      "label": "Heading transform",
+      "default": "none",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" },
+        { "value": "capitalize", "label": "Capitalize" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "heading_spacing",
+      "label": "Heading bottom spacing",
+      "min": 5,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "default": 15
+    },
+    {
+      "type": "range",
+      "id": "description_size",
+      "label": "Description size",
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "select",
+      "id": "description_tag",
+      "label": "Description typography",
+      "default": "p",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "label_tag",
+      "label": "Label typography",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" },
+        { "value": "label", "label": "Label (HTML)" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "label_size",
+      "label": "Label size",
+      "min": 10,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 13
+    },
+    {
+      "type": "range",
+      "id": "label_letter_spacing",
+      "label": "Label letter spacing",
+      "min": 0,
+      "max": 3,
+      "step": 0.1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "select",
+      "id": "label_transform",
+      "label": "Label transform",
+      "default": "none",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" },
+        { "value": "capitalize", "label": "Capitalize" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "input_font_size",
+      "label": "Input font size",
+      "min": 12,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "select",
+      "id": "input_tag",
+      "label": "Input typography",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "input_padding_vertical",
+      "label": "Input vertical padding",
+      "min": 8,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "input_padding_horizontal",
+      "label": "Input horizontal padding",
+      "min": 10,
+      "max": 25,
+      "step": 1,
+      "unit": "px",
+      "default": 15
+    },
+    {
+      "type": "range",
+      "id": "info_label_size",
+      "label": "Info label size",
+      "min": 10,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 13
+    },
+    {
+      "type": "range",
+      "id": "info_value_size",
+      "label": "Info value size",
+      "min": 12,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "select",
+      "id": "info_value_tag",
+      "label": "Info value typography",
+      "default": "p",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "button_tag",
+      "label": "Button typography",
+      "default": "h6",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "button_font_size",
+      "label": "Button font size",
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "button_padding_vertical",
+      "label": "Button vertical padding",
+      "min": 10,
+      "max": 25,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "button_padding_horizontal",
+      "label": "Button horizontal padding",
+      "min": 20,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "default": 30
+    },
+    {
+      "type": "range",
+      "id": "button_letter_spacing",
+      "label": "Button letter spacing",
+      "min": 0,
+      "max": 3,
+      "step": 0.1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "select",
+      "id": "button_transform",
+      "label": "Button transform",
+      "default": "none",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" },
+        { "value": "capitalize", "label": "Capitalize" }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "📐 Spacing"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Padding top",
+      "min": 20,
+      "max": 150,
+      "step": 5,
+      "unit": "px",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Padding bottom",
+      "min": 20,
+      "max": 150,
+      "step": 5,
+      "unit": "px",
+      "default": 60
+    },
+    {
+      "type": "header",
+      "content": "📱 Mobile Settings"
+    },
+    {
+      "type": "range",
+      "id": "heading_size_mobile",
+      "label": "Heading size",
+      "min": 18,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "description_size_mobile",
+      "label": "Description size",
+      "min": 11,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 13
+    },
+    {
+      "type": "range",
+      "id": "label_size_mobile",
+      "label": "Label size",
+      "min": 10,
+      "max": 16,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "input_font_size_mobile",
+      "label": "Input font size",
+      "min": 12,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "input_padding_vertical_mobile",
+      "label": "Input vertical padding",
+      "min": 8,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "input_padding_horizontal_mobile",
+      "label": "Input horizontal padding",
+      "min": 8,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "button_font_size_mobile",
+      "label": "Button font size",
+      "min": 12,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Padding top",
+      "min": 15,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Padding bottom",
+      "min": 15,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    }
+  ],
+  "presets": [
+    {
+      "name": "Contact Form",
+      "category": "Forms"
+    }
+  ]
+}
+{% endschema %}

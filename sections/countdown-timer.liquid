@@ -1,0 +1,1853 @@
+{% comment %} Countdown Timer - Displays below header/announcement bar {% endcomment %}
+{% unless template == 'password' %}
+{% if section.settings.enable_timer %}
+
+{% liquid
+  assign show_on_page = false
+  assign visibility_mode = section.settings.visibility_mode
+  
+  if visibility_mode == 'all'
+    assign show_on_page = true
+  else
+    if section.settings.show_on_homepage and template == 'index'
+      assign show_on_page = true
+    endif
+    if section.settings.show_on_collection and template contains 'collection'
+      assign show_on_page = true
+    endif
+    if section.settings.show_on_product and template contains 'product'
+      assign show_on_page = true
+    endif
+    if section.settings.show_on_cart and template == 'cart'
+      assign show_on_page = true
+    endif
+    if section.settings.show_on_blog and template contains 'blog'
+      assign show_on_page = true
+    endif
+    if section.settings.show_on_article and template contains 'article'
+      assign show_on_page = true
+    endif
+    if section.settings.show_on_pages and template == 'page'
+      assign show_on_page = true
+    endif
+    if section.settings.show_on_search and template contains 'search'
+      assign show_on_page = true
+    endif
+  endif
+%}
+
+{% if show_on_page %}
+
+{% liquid
+  assign text_tag = section.settings.text_tag | default: 'h6'
+  assign number_tag = section.settings.number_tag | default: 'h5'
+  assign label_tag = section.settings.label_tag | default: 'span'
+  assign link_tag = section.settings.link_tag | default: 'span'
+  assign clock_tag = section.settings.clock_tag | default: 'h5'
+  assign clock_label_tag = section.settings.clock_label_tag | default: 'span'
+%}
+
+<style>
+  .countdown-timer-bar {
+    /* Typography variables from theme */
+    --timer-text-family: var(--font-{{ text_tag }}--family);
+    --timer-text-weight: var(--font-{{ text_tag }}--weight);
+    --timer-text-style: var(--font-{{ text_tag }}--style);
+    
+    --timer-number-family: var(--font-{{ number_tag }}--family);
+    --timer-number-weight: var(--font-{{ number_tag }}--weight);
+    --timer-number-style: var(--font-{{ number_tag }}--style);
+    
+    --timer-label-family: var(--font-{{ label_tag }}--family);
+    --timer-label-weight: var(--font-{{ label_tag }}--weight);
+    --timer-label-style: var(--font-{{ label_tag }}--style);
+    
+    --timer-link-family: var(--font-{{ link_tag }}--family);
+    --timer-link-weight: var(--font-{{ link_tag }}--weight);
+    --timer-link-style: var(--font-{{ link_tag }}--style);
+
+    --clock-family: var(--font-{{ clock_tag }}--family);
+    --clock-weight: var(--font-{{ clock_tag }}--weight);
+    --clock-style: var(--font-{{ clock_tag }}--style);
+
+    --clock-label-family: var(--font-{{ clock_label_tag }}--family);
+    --clock-label-weight: var(--font-{{ clock_label_tag }}--weight);
+    --clock-label-style: var(--font-{{ clock_label_tag }}--style);
+
+    position: fixed;
+    top: var(--countdown-top-position, 70px);
+    left: 0;
+    right: 0;
+    z-index: 999;
+    background-color: var(--timer-bg-color, #000000);
+    height: var(--timer-height, 40px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--timer-gap, 20px);
+    transition: transform 0.3s ease, opacity 0.3s ease, top 0.3s ease;
+  }
+
+  .countdown-timer-bar.hidden {
+    transform: translateY(-100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .countdown-timer-bar__content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--timer-gap, 20px);
+    padding: 0 20px;
+  }
+
+  .countdown-timer-bar__prefix,
+  .countdown-timer-bar__suffix {
+    font-family: var(--timer-text-family);
+    font-weight: var(--timer-text-weight);
+    font-style: var(--timer-text-style);
+    color: var(--timer-text-color, #ffffff);
+    font-size: var(--timer-text-size, 12px);
+    letter-spacing: var(--timer-letter-spacing, 0.5px);
+    text-transform: var(--timer-text-transform, uppercase);
+  }
+
+  .countdown-timer-bar__timer {
+    display: flex;
+    align-items: center;
+    gap: var(--timer-units-gap, 15px);
+  }
+
+  .countdown-timer-bar__unit {
+    display: flex;
+    align-items: center;
+    gap: var(--timer-number-label-gap, 4px);
+  }
+
+  .countdown-timer-bar__number {
+    font-family: var(--timer-number-family);
+    font-weight: var(--timer-number-weight);
+    font-style: var(--timer-number-style);
+    color: var(--timer-number-color, #ffffff);
+    font-size: var(--timer-number-size, 14px);
+    letter-spacing: var(--timer-number-spacing, 0px);
+    min-width: 2ch;
+    text-align: center;
+  }
+
+  .countdown-timer-bar__label {
+    font-family: var(--timer-label-family);
+    font-weight: var(--timer-label-weight);
+    font-style: var(--timer-label-style);
+    color: var(--timer-label-color, #ffffff);
+    font-size: var(--timer-label-size, 10px);
+    letter-spacing: var(--timer-label-spacing, 0.5px);
+    text-transform: var(--timer-label-transform, uppercase);
+    opacity: var(--timer-label-opacity, 0.7);
+  }
+
+  .countdown-timer-bar__separator {
+    font-family: var(--timer-number-family);
+    font-weight: var(--timer-number-weight);
+    color: var(--timer-separator-color, #ffffff);
+    font-size: var(--timer-number-size, 14px);
+    opacity: 0.5;
+  }
+
+  .countdown-timer-bar__link {
+    font-family: var(--timer-link-family);
+    font-weight: var(--timer-link-weight);
+    font-style: var(--timer-link-style);
+    color: var(--timer-link-color, #ffffff);
+    font-size: var(--timer-link-size, 12px);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    margin-left: var(--timer-link-spacing, 10px);
+    transition: opacity 0.2s ease;
+  }
+
+  .countdown-timer-bar__link:hover {
+    opacity: 0.7;
+  }
+
+  .countdown-timer-bar--expired {
+    display: none;
+  }
+
+  .countdown-timer-bar--expired.show-expired {
+    display: flex;
+  }
+
+  /* Current Time Styles */
+  .countdown-timer-bar__current-time {
+    display: flex;
+    align-items: center;
+  }
+
+  .countdown-timer-bar__current-time-label {
+    font-family: var(--clock-label-family);
+    font-weight: var(--clock-label-weight);
+    font-style: var(--clock-label-style);
+    color: var(--clock-label-color, #ffffff);
+    font-size: var(--clock-label-size, 10px);
+    letter-spacing: var(--clock-label-spacing, 0.5px);
+    text-transform: var(--clock-label-transform, uppercase);
+    opacity: var(--clock-label-opacity, 0.7);
+  }
+
+  .countdown-timer-bar__clock {
+    font-family: var(--clock-family);
+    font-weight: var(--clock-weight);
+    font-style: var(--clock-style);
+    color: var(--clock-color, #ffffff);
+    font-size: var(--clock-size, 14px);
+    letter-spacing: var(--clock-letter-spacing, 0px);
+  }
+
+  .countdown-timer-bar__clock-separator {
+    color: var(--clock-separator-color, #ffffff);
+    opacity: 0.5;
+    margin: 0 var(--clock-separator-spacing, 2px);
+  }
+
+  .countdown-timer-bar__clock-ampm {
+    font-family: var(--clock-family);
+    font-weight: var(--clock-weight);
+    font-style: var(--clock-style);
+    color: var(--clock-color, #ffffff);
+    font-size: var(--clock-size, 14px);
+    margin-left: 4px;
+    text-transform: uppercase;
+  }
+
+  .countdown-timer-bar__clock-timezone {
+    font-family: var(--clock-family);
+    font-weight: var(--clock-weight);
+    font-style: var(--clock-style);
+    color: var(--clock-color, #ffffff);
+    font-size: var(--clock-size, 14px);
+    margin-left: 4px;
+    text-transform: uppercase;
+  }
+
+  .countdown-timer-bar__date {
+    font-family: var(--clock-family);
+    font-weight: var(--clock-weight);
+    font-style: var(--clock-style);
+    color: var(--date-color, #ffffff);
+    font-size: var(--date-size, 12px);
+    letter-spacing: var(--date-letter-spacing, 0px);
+  }
+
+  .countdown-timer-bar__date-time-separator {
+    font-family: var(--clock-family);
+    font-weight: var(--clock-weight);
+    color: var(--date-separator-color, #ffffff);
+    font-size: var(--clock-size, 14px);
+    opacity: var(--date-separator-opacity, 0.5);
+    margin: 0 var(--date-separator-spacing, 8px);
+  }
+
+  .countdown-timer-bar__divider {
+    width: 1px;
+    height: var(--divider-height, 20px);
+    background-color: var(--divider-color, #ffffff);
+    opacity: var(--divider-opacity, 0.3);
+    margin: 0 var(--divider-spacing, 10px);
+  }
+
+  /* Mobile Styles */
+  @media screen and (max-width: 749px) {
+    .countdown-timer-bar {
+      height: var(--timer-height-mobile, 35px);
+      gap: var(--timer-gap-mobile, 10px);
+    }
+
+    .countdown-timer-bar__content {
+      gap: var(--timer-gap-mobile, 10px);
+      padding: 0 10px;
+      justify-content: center;
+    }
+
+    .countdown-timer-bar__prefix,
+    .countdown-timer-bar__suffix {
+      font-size: var(--timer-text-size-mobile, 10px);
+      white-space: nowrap;
+    }
+
+    .countdown-timer-bar__timer {
+      gap: var(--timer-units-gap-mobile, 8px);
+    }
+
+    .countdown-timer-bar__unit {
+      gap: 2px;
+    }
+
+    .countdown-timer-bar__number {
+      font-size: var(--timer-number-size-mobile, 12px);
+      min-width: auto;
+    }
+
+    .countdown-timer-bar__label {
+      font-size: var(--timer-label-size-mobile, 8px);
+    }
+
+    .countdown-timer-bar__separator {
+      font-size: var(--timer-number-size-mobile, 12px);
+    }
+
+    .countdown-timer-bar__link {
+      font-size: var(--timer-link-size-mobile, 10px);
+      white-space: nowrap;
+    }
+
+    .countdown-timer-bar__clock {
+      font-size: var(--clock-size-mobile, 12px);
+    }
+
+    .countdown-timer-bar__current-time-label {
+      font-size: var(--clock-label-size-mobile, 8px);
+    }
+
+    .countdown-timer-bar__clock-ampm,
+    .countdown-timer-bar__clock-timezone {
+      font-size: var(--clock-size-mobile, 12px);
+    }
+
+    .countdown-timer-bar__date {
+      font-size: var(--date-size-mobile, 10px);
+    }
+
+    .countdown-timer-bar__date-time-separator {
+      font-size: var(--clock-size-mobile, 12px);
+      margin: 0 var(--date-separator-spacing-mobile, 6px);
+    }
+
+    .countdown-timer-bar__divider {
+      margin: 0 6px;
+    }
+
+    /* Hide date on mobile only if countdown is also showing */
+    {% if section.settings.hide_date_mobile and section.settings.show_countdown %}
+    .countdown-timer-bar__date,
+    .countdown-timer-bar__date-time-separator {
+      display: none;
+    }
+    {% endif %}
+
+    /* Hide prefix/suffix on mobile if enabled */
+    {% if section.settings.hide_text_mobile %}
+    .countdown-timer-bar__prefix,
+    .countdown-timer-bar__suffix {
+      display: none;
+    }
+    {% endif %}
+
+    /* Hide current time on mobile if enabled */
+    {% if section.settings.hide_clock_mobile %}
+    .countdown-timer-bar__current-time,
+    .countdown-timer-bar__divider {
+      display: none;
+    }
+    {% endif %}
+
+    /* Hide link on mobile if enabled */
+    {% if section.settings.hide_link_mobile %}
+    .countdown-timer-bar__link {
+      display: none;
+    }
+    {% endif %}
+  }
+
+  /* Small screens - hide link first when countdown is showing */
+  {% if section.settings.show_countdown %}
+  @media screen and (max-width: 500px) {
+    .countdown-timer-bar__link {
+      display: none;
+    }
+  }
+
+  /* Smaller screens - hide date when countdown is showing */
+  @media screen and (max-width: 420px) {
+    .countdown-timer-bar__date,
+    .countdown-timer-bar__date-time-separator {
+      display: none;
+    }
+  }
+
+  /* Very small screens - hide current time, keep only countdown */
+  @media screen and (max-width: 360px) {
+    .countdown-timer-bar__current-time,
+    .countdown-timer-bar__divider {
+      display: none;
+    }
+    
+    .countdown-timer-bar__prefix,
+    .countdown-timer-bar__suffix {
+      display: none;
+    }
+  }
+  {% else %}
+  /* When countdown is OFF - only hide link on very small screens */
+  @media screen and (max-width: 400px) {
+    .countdown-timer-bar__link {
+      display: none;
+    }
+  }
+
+  /* When countdown is OFF - hide date only at smallest screens */
+  @media screen and (max-width: 320px) {
+    .countdown-timer-bar__date,
+    .countdown-timer-bar__date-time-separator {
+      display: none;
+    }
+  }
+  {% endif %}
+</style>
+
+<div 
+  class="countdown-timer-bar"
+  id="countdown-timer-bar"
+  data-end-date="{{ section.settings.end_date }}"
+  data-end-time="{{ section.settings.end_time }}"
+  data-timezone="{{ section.settings.timezone }}"
+  data-hide-on-scroll="{{ section.settings.hide_on_scroll }}"
+  data-hide-when-expired="{{ section.settings.hide_when_expired }}"
+  data-show-days="{{ section.settings.show_days }}"
+  data-show-hours="{{ section.settings.show_hours }}"
+  data-show-minutes="{{ section.settings.show_minutes }}"
+  data-show-seconds="{{ section.settings.show_seconds }}"
+  data-show-current-time="{{ section.settings.show_current_time }}"
+  data-clock-format="{{ section.settings.clock_format }}"
+  data-clock-show-seconds="{{ section.settings.clock_show_seconds }}"
+  data-clock-timezone="{{ section.settings.clock_timezone }}"
+  data-show-date="{{ section.settings.show_date }}"
+  data-date-format="{{ section.settings.date_format }}"
+  style="
+    --timer-bg-color: {{ section.settings.bg_color }};
+    --timer-height: {{ section.settings.bar_height }}px;
+    --timer-height-mobile: {{ section.settings.bar_height_mobile }}px;
+    --timer-gap: {{ section.settings.content_gap }}px;
+    --timer-gap-mobile: {{ section.settings.content_gap_mobile }}px;
+    --timer-text-color: {{ section.settings.text_color }};
+    --timer-text-size: {{ section.settings.text_size }}px;
+    --timer-text-size-mobile: {{ section.settings.text_size_mobile }}px;
+    --timer-letter-spacing: {{ section.settings.text_letter_spacing }}px;
+    --timer-text-transform: {{ section.settings.text_transform }};
+    --timer-number-color: {{ section.settings.number_color }};
+    --timer-number-size: {{ section.settings.number_size }}px;
+    --timer-number-size-mobile: {{ section.settings.number_size_mobile }}px;
+    --timer-number-spacing: {{ section.settings.number_letter_spacing }}px;
+    --timer-label-color: {{ section.settings.label_color }};
+    --timer-label-size: {{ section.settings.label_size }}px;
+    --timer-label-size-mobile: {{ section.settings.label_size_mobile }}px;
+    --timer-label-spacing: {{ section.settings.label_letter_spacing }}px;
+    --timer-label-transform: {{ section.settings.label_transform }};
+    --timer-label-opacity: {{ section.settings.label_opacity | divided_by: 100.0 }};
+    --timer-units-gap: {{ section.settings.units_gap }}px;
+    --timer-units-gap-mobile: {{ section.settings.units_gap_mobile }}px;
+    --timer-number-label-gap: {{ section.settings.number_label_gap }}px;
+    --timer-separator-color: {{ section.settings.separator_color }};
+    --timer-link-color: {{ section.settings.link_color }};
+    --timer-link-size: {{ section.settings.link_size }}px;
+    --timer-link-size-mobile: {{ section.settings.link_size_mobile }}px;
+    --timer-link-spacing: {{ section.settings.link_spacing }}px;
+    --clock-color: {{ section.settings.clock_color }};
+    --clock-size: {{ section.settings.clock_size }}px;
+    --clock-size-mobile: {{ section.settings.clock_size_mobile }}px;
+    --clock-letter-spacing: {{ section.settings.clock_letter_spacing }}px;
+    --clock-label-color: {{ section.settings.clock_label_color }};
+    --clock-label-size: {{ section.settings.clock_label_size }}px;
+    --clock-label-size-mobile: {{ section.settings.clock_label_size_mobile }}px;
+    --clock-label-spacing: {{ section.settings.clock_label_letter_spacing }}px;
+    --clock-label-transform: {{ section.settings.clock_label_transform }};
+    --clock-label-opacity: {{ section.settings.clock_label_opacity | divided_by: 100.0 }};
+    --clock-separator-spacing: {{ section.settings.clock_separator_spacing }}px;
+    --clock-separator-color: {{ section.settings.clock_separator_color }};
+    --date-color: {{ section.settings.date_color }};
+    --date-size: {{ section.settings.date_size }}px;
+    --date-size-mobile: {{ section.settings.date_size_mobile }}px;
+    --date-letter-spacing: {{ section.settings.date_letter_spacing }}px;
+    --date-separator-color: {{ section.settings.date_separator_color }};
+    --date-separator-opacity: {{ section.settings.date_separator_opacity | divided_by: 100.0 }};
+    --date-separator-spacing: {{ section.settings.date_separator_spacing }}px;
+    --date-separator-spacing-mobile: {{ section.settings.date_separator_spacing_mobile }}px;
+    --divider-height: {{ section.settings.divider_height }}px;
+    --divider-color: {{ section.settings.divider_color }};
+    --divider-opacity: {{ section.settings.divider_opacity | divided_by: 100.0 }};
+    --divider-spacing: {{ section.settings.divider_spacing }}px;
+  "
+>
+  <div class="countdown-timer-bar__content">
+    {% if section.settings.show_current_time and section.settings.clock_position == 'left' %}
+      <div class="countdown-timer-bar__current-time">
+        {% if section.settings.show_date %}
+          <{{ clock_tag }} class="countdown-timer-bar__date {{ clock_tag }}" data-clock-date>Friday, December 19, 2025</{{ clock_tag }}>
+          <span class="countdown-timer-bar__date-time-separator">{{ section.settings.date_time_separator }}</span>
+        {% endif %}
+        <{{ clock_tag }} class="countdown-timer-bar__clock {{ clock_tag }}">
+          <span data-clock-hours>00</span><span class="countdown-timer-bar__clock-separator">:</span><span data-clock-minutes>00</span>{% if section.settings.clock_show_seconds %}<span class="countdown-timer-bar__clock-separator">:</span><span data-clock-seconds>00</span>{% endif %}{% if section.settings.clock_format == '12' %}<span class="countdown-timer-bar__clock-ampm" data-clock-ampm>AM</span>{% endif %}<span class="countdown-timer-bar__clock-timezone" data-clock-timezone></span>
+        </{{ clock_tag }}>
+      </div>
+      {% if section.settings.show_divider and section.settings.show_countdown %}
+        <div class="countdown-timer-bar__divider"></div>
+      {% endif %}
+    {% endif %}
+
+    {% if section.settings.show_countdown %}
+      {% if section.settings.prefix_text != blank %}
+        <{{ text_tag }} class="countdown-timer-bar__prefix {{ text_tag }}">
+          {{ section.settings.prefix_text }}
+        </{{ text_tag }}>
+      {% endif %}
+
+      <div class="countdown-timer-bar__timer">
+      {% if section.settings.show_days %}
+        <div class="countdown-timer-bar__unit">
+          <{{ number_tag }} class="countdown-timer-bar__number {{ number_tag }}" data-days>00</{{ number_tag }}>
+          {% if section.settings.show_labels %}
+            <{{ label_tag }} class="countdown-timer-bar__label {{ label_tag }}">{{ section.settings.days_label }}</{{ label_tag }}>
+          {% endif %}
+        </div>
+        {% if section.settings.show_separator and section.settings.show_hours %}
+          <span class="countdown-timer-bar__separator">{{ section.settings.separator }}</span>
+        {% endif %}
+      {% endif %}
+
+      {% if section.settings.show_hours %}
+        <div class="countdown-timer-bar__unit">
+          <{{ number_tag }} class="countdown-timer-bar__number {{ number_tag }}" data-hours>00</{{ number_tag }}>
+          {% if section.settings.show_labels %}
+            <{{ label_tag }} class="countdown-timer-bar__label {{ label_tag }}">{{ section.settings.hours_label }}</{{ label_tag }}>
+          {% endif %}
+        </div>
+        {% if section.settings.show_separator and section.settings.show_minutes %}
+          <span class="countdown-timer-bar__separator">{{ section.settings.separator }}</span>
+        {% endif %}
+      {% endif %}
+
+      {% if section.settings.show_minutes %}
+        <div class="countdown-timer-bar__unit">
+          <{{ number_tag }} class="countdown-timer-bar__number {{ number_tag }}" data-minutes>00</{{ number_tag }}>
+          {% if section.settings.show_labels %}
+            <{{ label_tag }} class="countdown-timer-bar__label {{ label_tag }}">{{ section.settings.minutes_label }}</{{ label_tag }}>
+          {% endif %}
+        </div>
+        {% if section.settings.show_separator and section.settings.show_seconds %}
+          <span class="countdown-timer-bar__separator">{{ section.settings.separator }}</span>
+        {% endif %}
+      {% endif %}
+
+      {% if section.settings.show_seconds %}
+        <div class="countdown-timer-bar__unit">
+          <{{ number_tag }} class="countdown-timer-bar__number {{ number_tag }}" data-seconds>00</{{ number_tag }}>
+          {% if section.settings.show_labels %}
+            <{{ label_tag }} class="countdown-timer-bar__label {{ label_tag }}">{{ section.settings.seconds_label }}</{{ label_tag }}>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    {% if section.settings.suffix_text != blank %}
+      <{{ text_tag }} class="countdown-timer-bar__suffix {{ text_tag }}">
+        {{ section.settings.suffix_text }}
+      </{{ text_tag }}>
+    {% endif %}
+
+    {% if section.settings.link_text != blank and section.settings.link_url != blank %}
+      <a href="{{ section.settings.link_url }}" class="countdown-timer-bar__link {{ link_tag }}">
+        {{ section.settings.link_text }}
+      </a>
+    {% endif %}
+    {% endif %}
+
+    {% if section.settings.show_current_time and section.settings.clock_position == 'right' %}
+      {% if section.settings.show_divider and section.settings.show_countdown %}
+        <div class="countdown-timer-bar__divider"></div>
+      {% endif %}
+      <div class="countdown-timer-bar__current-time">
+        {% if section.settings.show_date %}
+          <{{ clock_tag }} class="countdown-timer-bar__date {{ clock_tag }}" data-clock-date>Friday, December 19, 2025</{{ clock_tag }}>
+          <span class="countdown-timer-bar__date-time-separator">{{ section.settings.date_time_separator }}</span>
+        {% endif %}
+        <{{ clock_tag }} class="countdown-timer-bar__clock {{ clock_tag }}">
+          <span data-clock-hours>00</span><span class="countdown-timer-bar__clock-separator">:</span><span data-clock-minutes>00</span>{% if section.settings.clock_show_seconds %}<span class="countdown-timer-bar__clock-separator">:</span><span data-clock-seconds>00</span>{% endif %}{% if section.settings.clock_format == '12' %}<span class="countdown-timer-bar__clock-ampm" data-clock-ampm>AM</span>{% endif %}<span class="countdown-timer-bar__clock-timezone" data-clock-timezone></span>
+        </{{ clock_tag }}>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  (function() {
+    const timerBar = document.getElementById('countdown-timer-bar');
+    if (!timerBar) return;
+
+    const endDate = timerBar.dataset.endDate;
+    const endTime = timerBar.dataset.endTime || '00:00';
+    const timezone = timerBar.dataset.timezone || 'local';
+    const hideOnScroll = timerBar.dataset.hideOnScroll === 'true';
+    const hideWhenExpired = timerBar.dataset.hideWhenExpired === 'true';
+    const showCurrentTime = timerBar.dataset.showCurrentTime === 'true';
+    const clockFormat = timerBar.dataset.clockFormat || '24';
+    const clockShowSeconds = timerBar.dataset.clockShowSeconds === 'true';
+    const clockTimezone = timerBar.dataset.clockTimezone || 'local';
+    const showDate = timerBar.dataset.showDate === 'true';
+    const dateFormat = timerBar.dataset.dateFormat || 'full';
+
+    // Parse end date/time
+    let endDateTime;
+    if (timezone === 'local') {
+      endDateTime = new Date(`${endDate}T${endTime}:00`);
+    } else {
+      endDateTime = new Date(`${endDate}T${endTime}:00${timezone}`);
+    }
+
+    // Countdown Elements
+    const daysEl = timerBar.querySelector('[data-days]');
+    const hoursEl = timerBar.querySelector('[data-hours]');
+    const minutesEl = timerBar.querySelector('[data-minutes]');
+    const secondsEl = timerBar.querySelector('[data-seconds]');
+
+    // Clock Elements
+    const clockHoursEl = timerBar.querySelector('[data-clock-hours]');
+    const clockMinutesEl = timerBar.querySelector('[data-clock-minutes]');
+    const clockSecondsEl = timerBar.querySelector('[data-clock-seconds]');
+    const clockAmpmEl = timerBar.querySelector('[data-clock-ampm]');
+    const clockDateEl = timerBar.querySelector('[data-clock-date]');
+    const clockTimezoneEl = timerBar.querySelector('[data-clock-timezone]');
+
+    // Timezone abbreviation mapping
+    const timezoneNames = {
+      '-5': 'EST',
+      '-6': 'CST',
+      '-7': 'MST',
+      '-8': 'PST',
+      '0': 'GMT',
+      '1': 'CET',
+      '2': 'EET',
+      '8': 'SGT',
+      '9': 'JST'
+    };
+
+    // Set timezone label if not local
+    if (clockTimezoneEl && clockTimezone !== 'local') {
+      clockTimezoneEl.textContent = timezoneNames[clockTimezone] || '';
+    }
+
+    function updateTimer() {
+      const now = new Date().getTime();
+      const distance = endDateTime.getTime() - now;
+
+      if (distance < 0) {
+        // Timer expired
+        if (hideWhenExpired) {
+          timerBar.style.display = 'none';
+          document.documentElement.style.setProperty('--countdown-timer-height', '0px');
+        } else {
+          if (daysEl) daysEl.textContent = '00';
+          if (hoursEl) hoursEl.textContent = '00';
+          if (minutesEl) minutesEl.textContent = '00';
+          if (secondsEl) secondsEl.textContent = '00';
+        }
+        return;
+      }
+
+      const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+      if (daysEl) daysEl.textContent = String(days).padStart(2, '0');
+      if (hoursEl) hoursEl.textContent = String(hours).padStart(2, '0');
+      if (minutesEl) minutesEl.textContent = String(minutes).padStart(2, '0');
+      if (secondsEl) secondsEl.textContent = String(seconds).padStart(2, '0');
+    }
+
+    function updateClock() {
+      if (!showCurrentTime) return;
+
+      let now;
+      if (clockTimezone === 'local') {
+        now = new Date();
+      } else {
+        // Convert to specific timezone
+        const utc = new Date().getTime() + (new Date().getTimezoneOffset() * 60000);
+        const offset = parseFloat(clockTimezone) * 3600000;
+        now = new Date(utc + offset);
+      }
+
+      let hours = now.getHours();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+      let ampm = '';
+
+      if (clockFormat === '12') {
+        ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12;
+        hours = hours ? hours : 12; // 0 becomes 12
+      }
+
+      if (clockHoursEl) clockHoursEl.textContent = String(hours).padStart(2, '0');
+      if (clockMinutesEl) clockMinutesEl.textContent = String(minutes).padStart(2, '0');
+      if (clockSecondsEl) clockSecondsEl.textContent = String(seconds).padStart(2, '0');
+      if (clockAmpmEl) clockAmpmEl.textContent = ampm;
+
+      // Update date
+      if (clockDateEl && showDate) {
+        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        
+        const dayName = days[now.getDay()];
+        const dayNameShort = dayName.substring(0, 3);
+        const monthName = months[now.getMonth()];
+        const monthNameShort = monthsShort[now.getMonth()];
+        const date = now.getDate();
+        const year = now.getFullYear();
+
+        let dateString = '';
+        switch(dateFormat) {
+          case 'full':
+            // Friday, December 19, 2025
+            dateString = `${dayName}, ${monthName} ${date}, ${year}`;
+            break;
+          case 'full_no_year':
+            // Friday, December 19
+            dateString = `${dayName}, ${monthName} ${date}`;
+            break;
+          case 'short':
+            // Fri, Dec 19, 2025
+            dateString = `${dayNameShort}, ${monthNameShort} ${date}, ${year}`;
+            break;
+          case 'short_no_year':
+            // Fri, Dec 19
+            dateString = `${dayNameShort}, ${monthNameShort} ${date}`;
+            break;
+          case 'numeric':
+            // 12/19/2025
+            dateString = `${now.getMonth() + 1}/${date}/${year}`;
+            break;
+          case 'numeric_short':
+            // 12/19
+            dateString = `${now.getMonth() + 1}/${date}`;
+            break;
+          case 'iso':
+            // 2025-12-19
+            dateString = `${year}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+            break;
+          case 'day_only':
+            // Friday
+            dateString = dayName;
+            break;
+          case 'day_short':
+            // Fri
+            dateString = dayNameShort;
+            break;
+          default:
+            dateString = `${dayName}, ${monthName} ${date}, ${year}`;
+        }
+        clockDateEl.textContent = dateString;
+      }
+    }
+
+    // Initial updates
+    updateTimer();
+    updateClock();
+
+    // Update every second
+    setInterval(updateTimer, 1000);
+    setInterval(updateClock, 1000);
+
+    // Calculate position based on header elements
+    function calculatePosition() {
+      const announcementBar = document.querySelector('.announcement-slider-wrapper');
+      const header = document.querySelector('.site-header');
+      
+      let topPosition = 0;
+      
+      // Get header state
+      const headerFixed = header ? header.classList.contains('header-always-show') : false;
+      const headerHeight = header ? header.offsetHeight : 0;
+      
+      if (headerFixed && header) {
+        // Header is fixed - read its actual top value (set dynamically by header.liquid JS)
+        const headerTopStyle = header.style.top;
+        const headerTop = headerTopStyle ? parseInt(headerTopStyle) || 0 : 0;
+        topPosition = headerTop + headerHeight;
+      } else if (header) {
+        // Header is not fixed (relative) - use getBoundingClientRect
+        const headerRect = header.getBoundingClientRect();
+        // Only add header height if header is at or near top of viewport
+        if (headerRect.top >= -10) {
+          topPosition = headerRect.bottom;
+        }
+      }
+
+      timerBar.style.top = `${topPosition}px`;
+      
+      // Set CSS variables for other elements to use
+      document.documentElement.style.setProperty('--countdown-timer-height', `${timerBar.offsetHeight}px`);
+      document.documentElement.style.setProperty('--countdown-timer-top', `${topPosition}px`);
+    }
+
+    // Calculate on load and resize
+    calculatePosition();
+    window.addEventListener('resize', calculatePosition);
+    
+    // Recalculate after delays to ensure header.liquid JS has initialized
+    setTimeout(calculatePosition, 100);
+    setTimeout(calculatePosition, 300);
+    setTimeout(calculatePosition, 500);
+    setTimeout(calculatePosition, 1000);
+
+    // Recalculate on scroll to track announcement bar visibility
+    let scrollTicking = false;
+    window.addEventListener('scroll', function() {
+      if (!scrollTicking) {
+        requestAnimationFrame(function() {
+          calculatePosition();
+          scrollTicking = false;
+        });
+        scrollTicking = true;
+      }
+    });
+
+    // Watch for class changes on announcement bar
+    const announcementBar = document.querySelector('.announcement-slider-wrapper');
+    if (announcementBar) {
+      const observer = new MutationObserver(function(mutations) {
+        calculatePosition();
+      });
+      
+      observer.observe(announcementBar, {
+        attributes: true,
+        attributeFilter: ['class', 'style']
+      });
+    }
+
+    // Watch for style/class changes on header (style.top changes from header.liquid)
+    const header = document.querySelector('.site-header');
+    if (header) {
+      const headerObserver = new MutationObserver(function(mutations) {
+        calculatePosition();
+      });
+      
+      headerObserver.observe(header, {
+        attributes: true,
+        attributeFilter: ['style', 'class']
+      });
+    }
+
+    // Hide on scroll functionality for countdown timer itself
+    if (hideOnScroll) {
+      let lastScrollY = window.scrollY;
+      let ticking = false;
+
+      function handleScroll() {
+        const currentScrollY = window.scrollY;
+        
+        const SHOW_AT = 80;   // show only when you're within 80px of the top
+const HIDE_AFTER = 150; // hide once you're past 150px (adds a little hysteresis)
+
+if (currentScrollY > HIDE_AFTER) {
+  // You're not near the top → keep it hidden, even if scrolling up
+  timerBar.classList.add('hidden');
+} else if (currentScrollY <= SHOW_AT) {
+  // Near the top → allow it to show
+  timerBar.classList.remove('hidden');
+}
+
+// keep lastScrollY update as-is
+
+        
+        lastScrollY = currentScrollY;
+        ticking = false;
+      }
+
+      window.addEventListener('scroll', function() {
+        if (!ticking) {
+          requestAnimationFrame(handleScroll);
+          ticking = true;
+        }
+      });
+    }
+  })();
+</script>
+
+{% endif %}
+{% endif %}
+{% endunless %}
+
+{% schema %}
+{
+  "name": "Countdown Timer",
+  "class": "countdown-timer-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "⏱️ Timer Settings"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_timer",
+      "label": "Enable timer bar",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_countdown",
+      "label": "Show countdown",
+      "default": true,
+      "info": "Turn off to show only the current time"
+    },
+    {
+      "type": "header",
+      "content": "📄 Page Visibility"
+    },
+    {
+      "type": "select",
+      "id": "visibility_mode",
+      "label": "Show on",
+      "default": "all",
+      "options": [
+        { "value": "all", "label": "All pages" },
+        { "value": "specific", "label": "Specific pages only" }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "show_on_homepage",
+      "label": "Homepage",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_on_collection",
+      "label": "Collection pages",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_on_product",
+      "label": "Product pages",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_on_cart",
+      "label": "Cart page",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_on_blog",
+      "label": "Blog pages",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "show_on_article",
+      "label": "Article pages",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "show_on_pages",
+      "label": "Other pages",
+      "default": false,
+      "info": "About, Contact, FAQ, etc."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_on_search",
+      "label": "Search page",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "⏱️ Countdown Settings"
+    },
+    {
+      "type": "text",
+      "id": "end_date",
+      "label": "End date",
+      "info": "Format: YYYY-MM-DD (e.g., 2025-12-31)",
+      "default": "2025-12-31"
+    },
+    {
+      "type": "text",
+      "id": "end_time",
+      "label": "End time",
+      "info": "Format: HH:MM in 24-hour format (e.g., 23:59)",
+      "default": "23:59"
+    },
+    {
+      "type": "select",
+      "id": "timezone",
+      "label": "Timezone",
+      "default": "local",
+      "options": [
+        { "value": "local", "label": "Visitor's local time" },
+        { "value": "-05:00", "label": "EST (UTC-5)" },
+        { "value": "-06:00", "label": "CST (UTC-6)" },
+        { "value": "-07:00", "label": "MST (UTC-7)" },
+        { "value": "-08:00", "label": "PST (UTC-8)" },
+        { "value": "+00:00", "label": "UTC/GMT" },
+        { "value": "+01:00", "label": "CET (UTC+1)" },
+        { "value": "+02:00", "label": "EET (UTC+2)" },
+        { "value": "+08:00", "label": "CST/SGT (UTC+8)" },
+        { "value": "+09:00", "label": "JST (UTC+9)" }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_on_scroll",
+      "label": "Hide on scroll down",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_when_expired",
+      "label": "Hide when timer expires",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "🕐 Current Time Display"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_current_time",
+      "label": "Show current time",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "clock_position",
+      "label": "Clock position",
+      "default": "left",
+      "options": [
+        { "value": "left", "label": "Left of countdown" },
+        { "value": "right", "label": "Right of countdown" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "clock_format",
+      "label": "Time format",
+      "default": "12",
+      "options": [
+        { "value": "12", "label": "12-hour (AM/PM)" },
+        { "value": "24", "label": "24-hour" }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "clock_show_seconds",
+      "label": "Show seconds",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "clock_timezone",
+      "label": "Clock timezone",
+      "default": "local",
+      "options": [
+        { "value": "local", "label": "Visitor's local time" },
+        { "value": "-5", "label": "EST (UTC-5)" },
+        { "value": "-6", "label": "CST (UTC-6)" },
+        { "value": "-7", "label": "MST (UTC-7)" },
+        { "value": "-8", "label": "PST (UTC-8)" },
+        { "value": "0", "label": "UTC/GMT" },
+        { "value": "1", "label": "CET (UTC+1)" },
+        { "value": "2", "label": "EET (UTC+2)" },
+        { "value": "8", "label": "CST/SGT (UTC+8)" },
+        { "value": "9", "label": "JST (UTC+9)" }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "📅 Date Display"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_date",
+      "label": "Show date",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "date_format",
+      "label": "Date format",
+      "default": "full",
+      "options": [
+        { "value": "full", "label": "Friday, December 19, 2025" },
+        { "value": "full_no_year", "label": "Friday, December 19" },
+        { "value": "short", "label": "Fri, Dec 19, 2025" },
+        { "value": "short_no_year", "label": "Fri, Dec 19" },
+        { "value": "numeric", "label": "12/19/2025" },
+        { "value": "numeric_short", "label": "12/19" },
+        { "value": "iso", "label": "2025-12-19" },
+        { "value": "day_only", "label": "Friday" },
+        { "value": "day_short", "label": "Fri" }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "date_time_separator",
+      "label": "Date/time separator",
+      "default": "|",
+      "info": "Character between date and time"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_date_mobile",
+      "label": "Hide date on mobile",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_divider",
+      "label": "Show divider",
+      "default": true,
+      "info": "Show a vertical line between clock and countdown"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_clock_mobile",
+      "label": "Hide clock on mobile",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_link_mobile",
+      "label": "Hide link on mobile",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "📝 Text Content"
+    },
+    {
+      "type": "text",
+      "id": "prefix_text",
+      "label": "Prefix text",
+      "default": "Sale ends in",
+      "info": "Text before the timer"
+    },
+    {
+      "type": "text",
+      "id": "suffix_text",
+      "label": "Suffix text",
+      "info": "Text after the timer"
+    },
+    {
+      "type": "select",
+      "id": "text_tag",
+      "label": "Text typography",
+      "default": "h6",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "Font style for prefix/suffix text"
+    },
+    {
+      "type": "url",
+      "id": "link_url",
+      "label": "Link URL"
+    },
+    {
+      "type": "text",
+      "id": "link_text",
+      "label": "Link text",
+      "default": "Shop Now"
+    },
+    {
+      "type": "select",
+      "id": "link_tag",
+      "label": "Link typography",
+      "default": "h6",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "Font style for link"
+    },
+    {
+      "type": "header",
+      "content": "🔢 Timer Display"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_days",
+      "label": "Show days",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_hours",
+      "label": "Show hours",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_minutes",
+      "label": "Show minutes",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_seconds",
+      "label": "Show seconds",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_labels",
+      "label": "Show labels",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_separator",
+      "label": "Show separator",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "separator",
+      "label": "Separator character",
+      "default": ":"
+    },
+    {
+      "type": "select",
+      "id": "number_tag",
+      "label": "Number typography",
+      "default": "h5",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "Font style for countdown numbers"
+    },
+    {
+      "type": "header",
+      "content": "🏷️ Countdown Labels"
+    },
+    {
+      "type": "text",
+      "id": "days_label",
+      "label": "Days label",
+      "default": "Days"
+    },
+    {
+      "type": "text",
+      "id": "hours_label",
+      "label": "Hours label",
+      "default": "Hrs"
+    },
+    {
+      "type": "text",
+      "id": "minutes_label",
+      "label": "Minutes label",
+      "default": "Min"
+    },
+    {
+      "type": "text",
+      "id": "seconds_label",
+      "label": "Seconds label",
+      "default": "Sec"
+    },
+    {
+      "type": "select",
+      "id": "label_tag",
+      "label": "Label typography",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "Font style for unit labels"
+    },
+    {
+      "type": "header",
+      "content": "🎨 Colors"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "number_color",
+      "label": "Number color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "label_color",
+      "label": "Label color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "separator_color",
+      "label": "Separator color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "link_color",
+      "label": "Link color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "🕐 Clock Colors"
+    },
+    {
+      "type": "color",
+      "id": "clock_color",
+      "label": "Clock color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "clock_label_color",
+      "label": "Clock label color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "clock_separator_color",
+      "label": "Clock separator color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "date_color",
+      "label": "Date color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "date_separator_color",
+      "label": "Date/time separator color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "date_separator_opacity",
+      "label": "Date/time separator opacity",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 50
+    },
+    {
+      "type": "color",
+      "id": "divider_color",
+      "label": "Divider color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "divider_opacity",
+      "label": "Divider opacity",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 30
+    },
+    {
+      "type": "header",
+      "content": "📐 Desktop Sizing"
+    },
+    {
+      "type": "range",
+      "id": "bar_height",
+      "label": "Bar height",
+      "min": 30,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "content_gap",
+      "label": "Content gap",
+      "min": 5,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "units_gap",
+      "label": "Units gap",
+      "min": 5,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 15
+    },
+    {
+      "type": "range",
+      "id": "number_label_gap",
+      "label": "Number/label gap",
+      "min": 0,
+      "max": 10,
+      "step": 1,
+      "unit": "px",
+      "default": 4
+    },
+    {
+      "type": "range",
+      "id": "divider_height",
+      "label": "Divider height",
+      "min": 10,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "divider_spacing",
+      "label": "Divider spacing",
+      "min": 5,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 15
+    },
+    {
+      "type": "header",
+      "content": "🔤 Desktop Typography"
+    },
+    {
+      "type": "range",
+      "id": "text_size",
+      "label": "Text size",
+      "min": 8,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "text_letter_spacing",
+      "label": "Text letter spacing",
+      "min": 0,
+      "max": 3,
+      "step": 0.1,
+      "unit": "px",
+      "default": 0.5
+    },
+    {
+      "type": "select",
+      "id": "text_transform",
+      "label": "Text transform",
+      "default": "uppercase",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" },
+        { "value": "capitalize", "label": "Capitalize" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "number_size",
+      "label": "Number size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "number_letter_spacing",
+      "label": "Number letter spacing",
+      "min": 0,
+      "max": 3,
+      "step": 0.1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "label_size",
+      "label": "Label size",
+      "min": 6,
+      "max": 14,
+      "step": 1,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "label_letter_spacing",
+      "label": "Label letter spacing",
+      "min": 0,
+      "max": 3,
+      "step": 0.1,
+      "unit": "px",
+      "default": 0.5
+    },
+    {
+      "type": "select",
+      "id": "label_transform",
+      "label": "Label transform",
+      "default": "uppercase",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" },
+        { "value": "capitalize", "label": "Capitalize" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "label_opacity",
+      "label": "Label opacity",
+      "min": 30,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 70
+    },
+    {
+      "type": "range",
+      "id": "link_size",
+      "label": "Link size",
+      "min": 8,
+      "max": 16,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "link_spacing",
+      "label": "Link left spacing",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "header",
+      "content": "🕐 Clock Typography"
+    },
+    {
+      "type": "select",
+      "id": "clock_tag",
+      "label": "Clock typography",
+      "default": "h5",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "Font style for clock time"
+    },
+    {
+      "type": "range",
+      "id": "clock_size",
+      "label": "Clock size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "clock_letter_spacing",
+      "label": "Clock letter spacing",
+      "min": 0,
+      "max": 3,
+      "step": 0.1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "clock_separator_spacing",
+      "label": "Clock separator spacing",
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "default": 2
+    },
+    {
+      "type": "select",
+      "id": "clock_label_tag",
+      "label": "Clock label typography",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "Font style for clock label"
+    },
+    {
+      "type": "range",
+      "id": "clock_label_size",
+      "label": "Clock label size",
+      "min": 6,
+      "max": 14,
+      "step": 1,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "clock_label_letter_spacing",
+      "label": "Clock label letter spacing",
+      "min": 0,
+      "max": 3,
+      "step": 0.1,
+      "unit": "px",
+      "default": 0.5
+    },
+    {
+      "type": "select",
+      "id": "clock_label_transform",
+      "label": "Clock label transform",
+      "default": "uppercase",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" },
+        { "value": "capitalize", "label": "Capitalize" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "clock_label_opacity",
+      "label": "Clock label opacity",
+      "min": 30,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 70
+    },
+    {
+      "type": "header",
+      "content": "📅 Date Typography"
+    },
+    {
+      "type": "range",
+      "id": "date_size",
+      "label": "Date size",
+      "min": 8,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "date_letter_spacing",
+      "label": "Date letter spacing",
+      "min": 0,
+      "max": 3,
+      "step": 0.1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "date_separator_spacing",
+      "label": "Date/time separator spacing",
+      "min": 2,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "header",
+      "content": "📱 Mobile Settings"
+    },
+    {
+      "type": "range",
+      "id": "bar_height_mobile",
+      "label": "Bar height",
+      "min": 25,
+      "max": 60,
+      "step": 1,
+      "unit": "px",
+      "default": 35
+    },
+    {
+      "type": "range",
+      "id": "content_gap_mobile",
+      "label": "Content gap",
+      "min": 5,
+      "max": 25,
+      "step": 1,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "units_gap_mobile",
+      "label": "Units gap",
+      "min": 3,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "text_size_mobile",
+      "label": "Text size",
+      "min": 6,
+      "max": 14,
+      "step": 1,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "number_size_mobile",
+      "label": "Number size",
+      "min": 8,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "label_size_mobile",
+      "label": "Label size",
+      "min": 5,
+      "max": 12,
+      "step": 1,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "link_size_mobile",
+      "label": "Link size",
+      "min": 6,
+      "max": 14,
+      "step": 1,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "clock_size_mobile",
+      "label": "Clock size",
+      "min": 8,
+      "max": 16,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "clock_label_size_mobile",
+      "label": "Clock label size",
+      "min": 5,
+      "max": 12,
+      "step": 1,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "date_size_mobile",
+      "label": "Date size",
+      "min": 6,
+      "max": 14,
+      "step": 1,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "date_separator_spacing_mobile",
+      "label": "Date separator spacing",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "unit": "px",
+      "default": 6
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_text_mobile",
+      "label": "Hide prefix/suffix on mobile",
+      "default": false
+    }
+  ],
+  "presets": [
+    {
+      "name": "Countdown Timer",
+      "category": "Marketing"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,205 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "about",
+      "blocks": {
+        "value_1": {
+          "type": "value",
+          "settings": {
+            "icon": "✨",
+            "title": "Quality",
+            "text": "Committed to excellence in everything we create."
+          }
+        },
+        "value_2": {
+          "type": "value",
+          "settings": {
+            "icon": "🌍",
+            "title": "Sustainability",
+            "text": "Making choices that benefit people and the planet."
+          }
+        },
+        "value_3": {
+          "type": "value",
+          "settings": {
+            "icon": "💡",
+            "title": "Innovation",
+            "text": "Pushing boundaries to create better solutions."
+          }
+        },
+        "team_1": {
+          "type": "team_member",
+          "settings": {
+            "name": "Team Member",
+            "role": "Role",
+            "bio": "Brief bio about this team member."
+          }
+        },
+        "team_2": {
+          "type": "team_member",
+          "settings": {
+            "name": "Team Member",
+            "role": "Role",
+            "bio": "Brief bio about this team member."
+          }
+        },
+        "team_3": {
+          "type": "team_member",
+          "settings": {
+            "name": "Team Member",
+            "role": "Role",
+            "bio": "Brief bio about this team member."
+          }
+        }
+      },
+      "block_order": [
+        "value_1",
+        "value_2",
+        "value_3",
+        "team_1",
+        "team_2",
+        "team_3"
+      ],
+      "settings": {
+        "show_hero": true,
+        "hero_height_desktop": 40,
+        "hero_height_mobile": 30,
+        "hero_title": "About Us",
+        "hero_title_tag": "h1",
+        "hero_title_size": 56,
+        "hero_title_size_mobile": 32,
+        "hero_title_spacing": 16,
+        "hero_title_spacing_mobile": 12,
+        "hero_subtitle": "Learn more about our story",
+        "hero_subtitle_tag": "p",
+        "hero_subtitle_size": 18,
+        "hero_subtitle_size_mobile": 16,
+        "hero_text_color": "#ffffff",
+        "hero_text_align": "center",
+        "hero_vertical_align": "center",
+        "hero_horizontal_align": "center",
+        "hero_content_max_width": 800,
+        "hero_padding_vertical": 60,
+        "hero_padding_horizontal": 40,
+        "hero_padding_vertical_mobile": 40,
+        "hero_padding_horizontal_mobile": 20,
+        "show_hero_overlay": true,
+        "hero_overlay_color": "#000000",
+        "hero_overlay_opacity": 40,
+        "show_story": true,
+        "story_title": "Our Story",
+        "story_title_tag": "h2",
+        "story_title_size": 36,
+        "story_title_size_mobile": 28,
+        "story_title_color": "#000000",
+        "story_title_spacing": 24,
+        "story_text": "<p>We started with a simple idea: to create products that make a difference. Since then, we've grown into a passionate team dedicated to quality and innovation.</p><p>Every product we create is thoughtfully designed and carefully crafted to bring value to your daily life.</p>",
+        "story_text_tag": "h2",
+        "story_text_size": 16,
+        "story_text_size_mobile": 14,
+        "story_text_color": "#666666",
+        "story_line_height": 1.7,
+        "story_paragraph_spacing": 16,
+        "story_image_position": "right",
+        "story_image_radius": 8,
+        "story_vertical_align": "center",
+        "story_max_width": 1200,
+        "story_gap": 60,
+        "story_gap_mobile": 40,
+        "story_padding_top": 80,
+        "story_padding_bottom": 80,
+        "story_padding_horizontal": 40,
+        "story_padding_top_mobile": 60,
+        "story_padding_bottom_mobile": 60,
+        "story_padding_horizontal_mobile": 20,
+        "show_values": true,
+        "values_title": "Our Values",
+        "values_title_tag": "h1",
+        "values_title_size": 36,
+        "values_title_size_mobile": 28,
+        "values_title_color": "#000000",
+        "values_title_align": "center",
+        "values_title_spacing": 60,
+        "values_bg_color": "#f8f8f8",
+        "values_max_width": 1200,
+        "values_columns_desktop": 3,
+        "values_columns_mobile": "1",
+        "values_gap": 40,
+        "values_gap_mobile": 30,
+        "values_item_align": "center",
+        "values_item_padding": 20,
+        "values_item_bg": "rgba(0,0,0,0)",
+        "values_item_radius": 8,
+        "values_icon_size": 40,
+        "values_icon_spacing": 16,
+        "value_title_tag": "h1",
+        "value_title_size": 20,
+        "value_title_size_mobile": 18,
+        "value_title_color": "#000000",
+        "value_title_spacing": 12,
+        "value_text_tag": "h1",
+        "value_text_size": 14,
+        "value_text_size_mobile": 14,
+        "value_text_color": "#666666",
+        "value_line_height": 1.6,
+        "values_padding_top": 80,
+        "values_padding_bottom": 80,
+        "values_padding_horizontal": 40,
+        "values_padding_top_mobile": 60,
+        "values_padding_bottom_mobile": 60,
+        "values_padding_horizontal_mobile": 20,
+        "show_team": true,
+        "team_section_title": "Meet The Team",
+        "team_section_title_tag": "h1",
+        "team_section_title_size": 36,
+        "team_section_title_size_mobile": 28,
+        "team_section_title_color": "#000000",
+        "team_title_align": "center",
+        "team_section_title_spacing": 60,
+        "team_bg_color": "#ffffff",
+        "team_max_width": 1200,
+        "team_columns_desktop": 3,
+        "team_columns_mobile": "1",
+        "team_gap": 40,
+        "team_gap_mobile": 30,
+        "team_item_align": "center",
+        "team_image_ratio": "1 / 1",
+        "team_image_radius": 10,
+        "team_image_spacing": 20,
+        "team_name_tag": "h6",
+        "team_name_size": 18,
+        "team_name_size_mobile": 16,
+        "team_name_color": "#000000",
+        "team_name_spacing": 8,
+        "team_role_tag": "h6",
+        "team_role_size": 14,
+        "team_role_size_mobile": 14,
+        "team_role_color": "#999999",
+        "team_role_spacing": 12,
+        "team_bio_tag": "h1",
+        "team_bio_size": 14,
+        "team_bio_size_mobile": 14,
+        "team_bio_color": "#666666",
+        "team_bio_line_height": 1.6,
+        "team_padding_top": 80,
+        "team_padding_bottom": 80,
+        "team_padding_horizontal": 40,
+        "team_padding_top_mobile": 60,
+        "team_padding_bottom_mobile": 60,
+        "team_padding_horizontal_mobile": 20
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

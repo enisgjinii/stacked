@@ -1,0 +1,3414 @@
+{%- comment -%}
+  Custom Menu Drawer
+  - Full customization through Theme Editor
+  - Typography integration with theme settings
+  - Desktop: Side drawer | Mobile: Full screen
+{%- endcomment -%}
+
+{% unless template == 'password' %}
+<div id="MenuDrawer-{{ section.id }}" class="menu-drawer" aria-hidden="true">
+  <div class="menu-drawer-overlay" data-drawer-close></div>
+  
+  <aside class="menu-drawer-panel">
+    <button class="menu-drawer-close" data-drawer-close aria-label="Close menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+
+    <nav class="menu-drawer-nav" data-menu-nav>
+      <!-- Main Menu -->
+      <div class="menu-drawer-main-menu" data-main-menu>
+        {%- for block in section.blocks -%}
+          {%- if block.type == 'menu_link' -%}
+            {%- if block.settings.enable_submenu -%}
+              <button type="button" class="menu-drawer-link menu-drawer-parent" data-submenu-trigger="{{ block.id }}" {{ block.shopify_attributes }}>
+                {%- case section.settings.menu_text_tag -%}
+                  {%- when 'h1' -%}<h1 class="menu-text h1">{{ block.settings.link_label }}</h1>
+                  {%- when 'h2' -%}<h2 class="menu-text h2">{{ block.settings.link_label }}</h2>
+                  {%- when 'h3' -%}<h3 class="menu-text h3">{{ block.settings.link_label }}</h3>
+                  {%- when 'h4' -%}<h4 class="menu-text h4">{{ block.settings.link_label }}</h4>
+                  {%- when 'h5' -%}<h5 class="menu-text h5">{{ block.settings.link_label }}</h5>
+                  {%- when 'h6' -%}<h6 class="menu-text h6">{{ block.settings.link_label }}</h6>
+                  {%- when 'p' -%}<p class="menu-text p">{{ block.settings.link_label }}</p>
+                  {%- else -%}<span class="menu-text span">{{ block.settings.link_label }}</span>
+                {%- endcase -%}
+                <svg class="menu-drawer-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            {%- else -%}
+              <a href="{{ block.settings.link_url }}" class="menu-drawer-link"{% if block.settings.open_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %} {{ block.shopify_attributes }}>
+                {%- case section.settings.menu_text_tag -%}
+                  {%- when 'h1' -%}<h1 class="menu-text h1">{{ block.settings.link_label }}</h1>
+                  {%- when 'h2' -%}<h2 class="menu-text h2">{{ block.settings.link_label }}</h2>
+                  {%- when 'h3' -%}<h3 class="menu-text h3">{{ block.settings.link_label }}</h3>
+                  {%- when 'h4' -%}<h4 class="menu-text h4">{{ block.settings.link_label }}</h4>
+                  {%- when 'h5' -%}<h5 class="menu-text h5">{{ block.settings.link_label }}</h5>
+                  {%- when 'h6' -%}<h6 class="menu-text h6">{{ block.settings.link_label }}</h6>
+                  {%- when 'p' -%}<p class="menu-text p">{{ block.settings.link_label }}</p>
+                  {%- else -%}<span class="menu-text span">{{ block.settings.link_label }}</span>
+                {%- endcase -%}
+              </a>
+            {%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+
+        {%- if shop.customer_accounts_enabled and section.settings.show_account_link -%}
+          <a href="{{ routes.account_url }}" class="menu-drawer-link menu-drawer-account-link">
+            {%- case section.settings.menu_text_tag -%}
+              {%- when 'h1' -%}<h1 class="menu-text h1">Account</h1>
+              {%- when 'h2' -%}<h2 class="menu-text h2">Account</h2>
+              {%- when 'h3' -%}<h3 class="menu-text h3">Account</h3>
+              {%- when 'h4' -%}<h4 class="menu-text h4">Account</h4>
+              {%- when 'h5' -%}<h5 class="menu-text h5">Account</h5>
+              {%- when 'h6' -%}<h6 class="menu-text h6">Account</h6>
+              {%- when 'p' -%}<p class="menu-text p">Account</p>
+              {%- else -%}<span class="menu-text span">Account</span>
+            {%- endcase -%}
+          </a>
+        {%- endif -%}
+      </div>
+
+      <!-- Sub Menus -->
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'menu_link' and block.settings.enable_submenu -%}
+          {%- comment -%} Check if any media is added {%- endcomment -%}
+          {%- assign has_media = false -%}
+          {%- if block.settings.media_1_image != blank or block.settings.media_1_video != blank -%}{%- assign has_media = true -%}{%- endif -%}
+          {%- if block.settings.media_2_image != blank or block.settings.media_2_video != blank -%}{%- assign has_media = true -%}{%- endif -%}
+          {%- if block.settings.media_3_image != blank or block.settings.media_3_video != blank -%}{%- assign has_media = true -%}{%- endif -%}
+          {%- if block.settings.media_4_image != blank or block.settings.media_4_video != blank -%}{%- assign has_media = true -%}{%- endif -%}
+          
+          <div class="menu-drawer-submenu{% if has_media %} has-media{% endif %}" data-submenu="{{ block.id }}"{% if has_media %} data-has-media="true"{% endif %}>
+              <button type="button" class="menu-drawer-back" data-submenu-back>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                {%- case section.settings.menu_text_tag -%}
+                  {%- when 'h1' -%}<h1 class="menu-text h1">{{ block.settings.link_label }}</h1>
+                  {%- when 'h2' -%}<h2 class="menu-text h2">{{ block.settings.link_label }}</h2>
+                  {%- when 'h3' -%}<h3 class="menu-text h3">{{ block.settings.link_label }}</h3>
+                  {%- when 'h4' -%}<h4 class="menu-text h4">{{ block.settings.link_label }}</h4>
+                  {%- when 'h5' -%}<h5 class="menu-text h5">{{ block.settings.link_label }}</h5>
+                  {%- when 'h6' -%}<h6 class="menu-text h6">{{ block.settings.link_label }}</h6>
+                  {%- when 'p' -%}<p class="menu-text p">{{ block.settings.link_label }}</p>
+                  {%- else -%}<span class="menu-text span">{{ block.settings.link_label }}</span>
+                {%- endcase -%}
+              </button>
+
+              <div class="menu-drawer-submenu-links">
+                {%- if block.settings.submenu_source == 'shopify_menu' and block.settings.shopify_menu != blank -%}
+                  {%- assign submenu_linklist = linklists[block.settings.shopify_menu] -%}
+                  {%- for link in submenu_linklist.links -%}
+                    <a href="{{ link.url }}" class="menu-drawer-link menu-drawer-sublink">
+                      {%- case section.settings.submenu_text_tag -%}
+                        {%- when 'h1' -%}<h1 class="submenu-text h1">{{ link.title }}</h1>
+                        {%- when 'h2' -%}<h2 class="submenu-text h2">{{ link.title }}</h2>
+                        {%- when 'h3' -%}<h3 class="submenu-text h3">{{ link.title }}</h3>
+                        {%- when 'h4' -%}<h4 class="submenu-text h4">{{ link.title }}</h4>
+                        {%- when 'h5' -%}<h5 class="submenu-text h5">{{ link.title }}</h5>
+                        {%- when 'h6' -%}<h6 class="submenu-text h6">{{ link.title }}</h6>
+                        {%- when 'p' -%}<p class="submenu-text p">{{ link.title }}</p>
+                        {%- else -%}<span class="submenu-text span">{{ link.title }}</span>
+                      {%- endcase -%}
+                    </a>
+                  {%- endfor -%}
+                {%- else -%}
+                  {%- if block.settings.sub_link_1_label != blank -%}
+                    <a href="{{ block.settings.sub_link_1_url }}" class="menu-drawer-link menu-drawer-sublink"{% if block.settings.sub_link_1_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+                      {%- case section.settings.submenu_text_tag -%}
+                        {%- when 'h1' -%}<h1 class="submenu-text h1">{{ block.settings.sub_link_1_label }}</h1>
+                        {%- when 'h2' -%}<h2 class="submenu-text h2">{{ block.settings.sub_link_1_label }}</h2>
+                        {%- when 'h3' -%}<h3 class="submenu-text h3">{{ block.settings.sub_link_1_label }}</h3>
+                        {%- when 'h4' -%}<h4 class="submenu-text h4">{{ block.settings.sub_link_1_label }}</h4>
+                        {%- when 'h5' -%}<h5 class="submenu-text h5">{{ block.settings.sub_link_1_label }}</h5>
+                        {%- when 'h6' -%}<h6 class="submenu-text h6">{{ block.settings.sub_link_1_label }}</h6>
+                        {%- when 'p' -%}<p class="submenu-text p">{{ block.settings.sub_link_1_label }}</p>
+                        {%- else -%}<span class="submenu-text span">{{ block.settings.sub_link_1_label }}</span>
+                      {%- endcase -%}
+                    </a>
+                  {%- endif -%}
+                  {%- if block.settings.sub_link_2_label != blank -%}
+                    <a href="{{ block.settings.sub_link_2_url }}" class="menu-drawer-link menu-drawer-sublink"{% if block.settings.sub_link_2_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+                      {%- case section.settings.submenu_text_tag -%}
+                        {%- when 'h1' -%}<h1 class="submenu-text h1">{{ block.settings.sub_link_2_label }}</h1>
+                        {%- when 'h2' -%}<h2 class="submenu-text h2">{{ block.settings.sub_link_2_label }}</h2>
+                        {%- when 'h3' -%}<h3 class="submenu-text h3">{{ block.settings.sub_link_2_label }}</h3>
+                        {%- when 'h4' -%}<h4 class="submenu-text h4">{{ block.settings.sub_link_2_label }}</h4>
+                        {%- when 'h5' -%}<h5 class="submenu-text h5">{{ block.settings.sub_link_2_label }}</h5>
+                        {%- when 'h6' -%}<h6 class="submenu-text h6">{{ block.settings.sub_link_2_label }}</h6>
+                        {%- when 'p' -%}<p class="submenu-text p">{{ block.settings.sub_link_2_label }}</p>
+                        {%- else -%}<span class="submenu-text span">{{ block.settings.sub_link_2_label }}</span>
+                      {%- endcase -%}
+                    </a>
+                  {%- endif -%}
+                  {%- if block.settings.sub_link_3_label != blank -%}
+                    <a href="{{ block.settings.sub_link_3_url }}" class="menu-drawer-link menu-drawer-sublink"{% if block.settings.sub_link_3_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+                      {%- case section.settings.submenu_text_tag -%}
+                        {%- when 'h1' -%}<h1 class="submenu-text h1">{{ block.settings.sub_link_3_label }}</h1>
+                        {%- when 'h2' -%}<h2 class="submenu-text h2">{{ block.settings.sub_link_3_label }}</h2>
+                        {%- when 'h3' -%}<h3 class="submenu-text h3">{{ block.settings.sub_link_3_label }}</h3>
+                        {%- when 'h4' -%}<h4 class="submenu-text h4">{{ block.settings.sub_link_3_label }}</h4>
+                        {%- when 'h5' -%}<h5 class="submenu-text h5">{{ block.settings.sub_link_3_label }}</h5>
+                        {%- when 'h6' -%}<h6 class="submenu-text h6">{{ block.settings.sub_link_3_label }}</h6>
+                        {%- when 'p' -%}<p class="submenu-text p">{{ block.settings.sub_link_3_label }}</p>
+                        {%- else -%}<span class="submenu-text span">{{ block.settings.sub_link_3_label }}</span>
+                      {%- endcase -%}
+                    </a>
+                  {%- endif -%}
+                  {%- if block.settings.sub_link_4_label != blank -%}
+                    <a href="{{ block.settings.sub_link_4_url }}" class="menu-drawer-link menu-drawer-sublink"{% if block.settings.sub_link_4_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+                      {%- case section.settings.submenu_text_tag -%}
+                        {%- when 'h1' -%}<h1 class="submenu-text h1">{{ block.settings.sub_link_4_label }}</h1>
+                        {%- when 'h2' -%}<h2 class="submenu-text h2">{{ block.settings.sub_link_4_label }}</h2>
+                        {%- when 'h3' -%}<h3 class="submenu-text h3">{{ block.settings.sub_link_4_label }}</h3>
+                        {%- when 'h4' -%}<h4 class="submenu-text h4">{{ block.settings.sub_link_4_label }}</h4>
+                        {%- when 'h5' -%}<h5 class="submenu-text h5">{{ block.settings.sub_link_4_label }}</h5>
+                        {%- when 'h6' -%}<h6 class="submenu-text h6">{{ block.settings.sub_link_4_label }}</h6>
+                        {%- when 'p' -%}<p class="submenu-text p">{{ block.settings.sub_link_4_label }}</p>
+                        {%- else -%}<span class="submenu-text span">{{ block.settings.sub_link_4_label }}</span>
+                      {%- endcase -%}
+                    </a>
+                  {%- endif -%}
+                  {%- if block.settings.sub_link_5_label != blank -%}
+                    <a href="{{ block.settings.sub_link_5_url }}" class="menu-drawer-link menu-drawer-sublink"{% if block.settings.sub_link_5_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+                      {%- case section.settings.submenu_text_tag -%}
+                        {%- when 'h1' -%}<h1 class="submenu-text h1">{{ block.settings.sub_link_5_label }}</h1>
+                        {%- when 'h2' -%}<h2 class="submenu-text h2">{{ block.settings.sub_link_5_label }}</h2>
+                        {%- when 'h3' -%}<h3 class="submenu-text h3">{{ block.settings.sub_link_5_label }}</h3>
+                        {%- when 'h4' -%}<h4 class="submenu-text h4">{{ block.settings.sub_link_5_label }}</h4>
+                        {%- when 'h5' -%}<h5 class="submenu-text h5">{{ block.settings.sub_link_5_label }}</h5>
+                        {%- when 'h6' -%}<h6 class="submenu-text h6">{{ block.settings.sub_link_5_label }}</h6>
+                        {%- when 'p' -%}<p class="submenu-text p">{{ block.settings.sub_link_5_label }}</p>
+                        {%- else -%}<span class="submenu-text span">{{ block.settings.sub_link_5_label }}</span>
+                      {%- endcase -%}
+                    </a>
+                  {%- endif -%}
+                  {%- if block.settings.sub_link_6_label != blank -%}
+                    <a href="{{ block.settings.sub_link_6_url }}" class="menu-drawer-link menu-drawer-sublink"{% if block.settings.sub_link_6_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+                      {%- case section.settings.submenu_text_tag -%}
+                        {%- when 'h1' -%}<h1 class="submenu-text h1">{{ block.settings.sub_link_6_label }}</h1>
+                        {%- when 'h2' -%}<h2 class="submenu-text h2">{{ block.settings.sub_link_6_label }}</h2>
+                        {%- when 'h3' -%}<h3 class="submenu-text h3">{{ block.settings.sub_link_6_label }}</h3>
+                        {%- when 'h4' -%}<h4 class="submenu-text h4">{{ block.settings.sub_link_6_label }}</h4>
+                        {%- when 'h5' -%}<h5 class="submenu-text h5">{{ block.settings.sub_link_6_label }}</h5>
+                        {%- when 'h6' -%}<h6 class="submenu-text h6">{{ block.settings.sub_link_6_label }}</h6>
+                        {%- when 'p' -%}<p class="submenu-text p">{{ block.settings.sub_link_6_label }}</p>
+                        {%- else -%}<span class="submenu-text span">{{ block.settings.sub_link_6_label }}</span>
+                      {%- endcase -%}
+                    </a>
+                  {%- endif -%}
+                {%- endif -%}
+              </div>
+            </div>
+        {%- endif -%}
+      {%- endfor -%}
+    </nav>
+
+    <div class="menu-drawer-footer">
+      {%- comment -%} Check for footer links {%- endcomment -%}
+      {%- assign has_footer_links = false -%}
+      {%- assign footer_link_numbers = '1,2,3,4,5' | split: ',' -%}
+      {%- for num in footer_link_numbers -%}
+        {%- assign footer_label_setting = 'footer_link_' | append: num | append: '_label' -%}
+        {%- assign footer_url_setting = 'footer_link_' | append: num | append: '_url' -%}
+        {%- assign footer_label = section.settings[footer_label_setting] -%}
+        {%- assign footer_url = section.settings[footer_url_setting] -%}
+        {%- if footer_label != blank and footer_url != blank -%}
+          {%- assign has_footer_links = true -%}
+        {%- endif -%}
+      {%- endfor -%}
+
+      {%- comment -%} Check for social links {%- endcomment -%}
+      {%- assign has_social_links = false -%}
+      {%- if section.settings.show_facebook and settings.social_facebook_link != blank -%}{%- assign has_social_links = true -%}{%- endif -%}
+      {%- if section.settings.show_instagram and settings.social_instagram_link != blank -%}{%- assign has_social_links = true -%}{%- endif -%}
+      {%- if section.settings.show_twitter and settings.social_twitter_link != blank -%}{%- assign has_social_links = true -%}{%- endif -%}
+      {%- if section.settings.show_tiktok and settings.social_tiktok_link != blank -%}{%- assign has_social_links = true -%}{%- endif -%}
+      {%- if section.settings.show_youtube and settings.social_youtube_link != blank -%}{%- assign has_social_links = true -%}{%- endif -%}
+      {%- if section.settings.show_pinterest and settings.social_pinterest_link != blank -%}{%- assign has_social_links = true -%}{%- endif -%}
+      {%- if section.settings.show_linkedin and settings.social_linkedin_link != blank -%}{%- assign has_social_links = true -%}{%- endif -%}
+
+      {%- if section.settings.enable_email_signup -%}
+      <div class="menu-drawer-email-signup">
+        {%- if section.settings.email_label_text != blank -%}
+          {%- case section.settings.email_label_text_tag -%}
+            {%- when 'h1' -%}
+              <h1 class="email-label h1">{{ section.settings.email_label_text }}</h1>
+            {%- when 'h2' -%}
+              <h2 class="email-label h2">{{ section.settings.email_label_text }}</h2>
+            {%- when 'h3' -%}
+              <h3 class="email-label h3">{{ section.settings.email_label_text }}</h3>
+            {%- when 'h4' -%}
+              <h4 class="email-label h4">{{ section.settings.email_label_text }}</h4>
+            {%- when 'h5' -%}
+              <h5 class="email-label h5">{{ section.settings.email_label_text }}</h5>
+            {%- when 'h6' -%}
+              <h6 class="email-label h6">{{ section.settings.email_label_text }}</h6>
+            {%- when 'p' -%}
+              <p class="email-label p">{{ section.settings.email_label_text }}</p>
+            {%- else -%}
+              <span class="email-label span">{{ section.settings.email_label_text }}</span>
+          {%- endcase -%}
+        {%- endif -%}
+
+        {%- if section.settings.email_form_type == 'klaviyo' and section.settings.klaviyo_embed_code != blank -%}
+          {%- comment -%} Klaviyo Embedded Form {%- endcomment -%}
+          <div class="menu-drawer-klaviyo-form">
+            {{ section.settings.klaviyo_embed_code }}
+          </div>
+        {%- else -%}
+          {%- comment -%} Shopify Default Form {%- endcomment -%}
+          <form method="post" action="/contact#newsletter-{{ section.id }}" id="newsletter-{{ section.id }}" accept-charset="UTF-8" class="newsletter-form" data-newsletter-form>
+            <input type="hidden" name="contact[tags]" value="newsletter">
+            <input type="hidden" name="form_type" value="customer">
+            <input type="hidden" name="utf8" value="✓">
+            
+            <div class="newsletter-input-wrapper">
+              <input
+                id="NewsletterForm--{{ section.id }}"
+                type="email"
+                name="contact[email]"
+                class="newsletter-input"
+                value="{{ form.email }}"
+                aria-required="true"
+                autocorrect="off"
+                autocapitalize="off"
+                autocomplete="email"
+                placeholder="{{ section.settings.email_placeholder }}"
+                required
+              >
+              <button
+                type="submit"
+                class="newsletter-button"
+                name="commit"
+                aria-label="Subscribe"
+              >
+                {%- case section.settings.email_button_text_tag -%}
+                  {%- when 'h1' -%}
+                    <h1 class="button-text h1">{{ section.settings.button_text }}</h1>
+                  {%- when 'h2' -%}
+                    <h2 class="button-text h2">{{ section.settings.button_text }}</h2>
+                  {%- when 'h3' -%}
+                    <h3 class="button-text h3">{{ section.settings.button_text }}</h3>
+                  {%- when 'h4' -%}
+                    <h4 class="button-text h4">{{ section.settings.button_text }}</h4>
+                  {%- when 'h5' -%}
+                    <h5 class="button-text h5">{{ section.settings.button_text }}</h5>
+                  {%- when 'h6' -%}
+                    <h6 class="button-text h6">{{ section.settings.button_text }}</h6>
+                  {%- when 'p' -%}
+                    <p class="button-text p">{{ section.settings.button_text }}</p>
+                  {%- else -%}
+                    <span class="button-text span">{{ section.settings.button_text }}</span>
+                {%- endcase -%}
+              </button>
+            </div>
+            <div class="newsletter-message" style="display: none; margin-top: 8px; font-size: 12px;"></div>
+          </form>
+        {%- endif -%}
+      </div>
+      {%- endif -%}
+
+      {%- comment -%} ===== SOCIAL LINKS CAPTURE ===== {%- endcomment -%}
+      {%- capture social_content -%}
+        {%- if has_social_links -%}
+          {%- if section.settings.social_display_style == 'icons' -%}
+            {%- comment -%} Display as Icons {%- endcomment -%}
+            <div class="menu-drawer-social-icons">
+              {%- if section.settings.show_facebook and settings.social_facebook_link != blank -%}
+                <a href="{{ settings.social_facebook_link }}" class="social-icon-link" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                  <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_instagram and settings.social_instagram_link != blank -%}
+                <a href="{{ settings.social_instagram_link }}" class="social-icon-link" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                  <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_twitter and settings.social_twitter_link != blank -%}
+                <a href="{{ settings.social_twitter_link }}" class="social-icon-link" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)">
+                  <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_tiktok and settings.social_tiktok_link != blank -%}
+                <a href="{{ settings.social_tiktok_link }}" class="social-icon-link" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+                  <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_youtube and settings.social_youtube_link != blank -%}
+                <a href="{{ settings.social_youtube_link }}" class="social-icon-link" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+                  <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_pinterest and settings.social_pinterest_link != blank -%}
+                <a href="{{ settings.social_pinterest_link }}" class="social-icon-link" target="_blank" rel="noopener noreferrer" aria-label="Pinterest">
+                  <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.372 0 12c0 5.084 3.163 9.426 7.627 11.174-.105-.949-.2-2.405.042-3.441.218-.937 1.407-5.965 1.407-5.965s-.359-.719-.359-1.782c0-1.668.967-2.914 2.171-2.914 1.023 0 1.518.769 1.518 1.69 0 1.029-.655 2.568-.994 3.995-.283 1.194.599 2.169 1.777 2.169 2.133 0 3.772-2.249 3.772-5.495 0-2.873-2.064-4.882-5.012-4.882-3.414 0-5.418 2.561-5.418 5.207 0 1.031.397 2.138.893 2.738a.36.36 0 01.083.345l-.333 1.36c-.053.22-.174.267-.402.161-1.499-.698-2.436-2.889-2.436-4.649 0-3.785 2.75-7.262 7.929-7.262 4.163 0 7.398 2.967 7.398 6.931 0 4.136-2.607 7.464-6.227 7.464-1.216 0-2.359-.631-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24 12 24c6.627 0 12-5.373 12-12 0-6.628-5.373-12-12-12z"/></svg>
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_linkedin and settings.social_linkedin_link != blank -%}
+                <a href="{{ settings.social_linkedin_link }}" class="social-icon-link" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                  <svg class="social-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </a>
+              {%- endif -%}
+            </div>
+          {%- else -%}
+            {%- comment -%} Display as Text Links {%- endcomment -%}
+            <div class="menu-drawer-social-links">
+              {%- if section.settings.show_facebook and settings.social_facebook_link != blank -%}
+                <a href="{{ settings.social_facebook_link }}" class="menu-drawer-footer-link social-text-link" target="_blank" rel="noopener noreferrer">
+                  {%- case section.settings.social_text_tag -%}
+                    {%- when 'h1' -%}<h1 class="footer-text h1">Facebook</h1>
+                    {%- when 'h2' -%}<h2 class="footer-text h2">Facebook</h2>
+                    {%- when 'h3' -%}<h3 class="footer-text h3">Facebook</h3>
+                    {%- when 'h4' -%}<h4 class="footer-text h4">Facebook</h4>
+                    {%- when 'h5' -%}<h5 class="footer-text h5">Facebook</h5>
+                    {%- when 'h6' -%}<h6 class="footer-text h6">Facebook</h6>
+                    {%- when 'p' -%}<p class="footer-text p">Facebook</p>
+                    {%- else -%}<span class="footer-text span">Facebook</span>
+                  {%- endcase -%}
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_instagram and settings.social_instagram_link != blank -%}
+                <a href="{{ settings.social_instagram_link }}" class="menu-drawer-footer-link social-text-link" target="_blank" rel="noopener noreferrer">
+                  {%- case section.settings.social_text_tag -%}
+                    {%- when 'h1' -%}<h1 class="footer-text h1">Instagram</h1>
+                    {%- when 'h2' -%}<h2 class="footer-text h2">Instagram</h2>
+                    {%- when 'h3' -%}<h3 class="footer-text h3">Instagram</h3>
+                    {%- when 'h4' -%}<h4 class="footer-text h4">Instagram</h4>
+                    {%- when 'h5' -%}<h5 class="footer-text h5">Instagram</h5>
+                    {%- when 'h6' -%}<h6 class="footer-text h6">Instagram</h6>
+                    {%- when 'p' -%}<p class="footer-text p">Instagram</p>
+                    {%- else -%}<span class="footer-text span">Instagram</span>
+                  {%- endcase -%}
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_twitter and settings.social_twitter_link != blank -%}
+                <a href="{{ settings.social_twitter_link }}" class="menu-drawer-footer-link social-text-link" target="_blank" rel="noopener noreferrer">
+                  {%- case section.settings.social_text_tag -%}
+                    {%- when 'h1' -%}<h1 class="footer-text h1">X</h1>
+                    {%- when 'h2' -%}<h2 class="footer-text h2">X</h2>
+                    {%- when 'h3' -%}<h3 class="footer-text h3">X</h3>
+                    {%- when 'h4' -%}<h4 class="footer-text h4">X</h4>
+                    {%- when 'h5' -%}<h5 class="footer-text h5">X</h5>
+                    {%- when 'h6' -%}<h6 class="footer-text h6">X</h6>
+                    {%- when 'p' -%}<p class="footer-text p">X</p>
+                    {%- else -%}<span class="footer-text span">X</span>
+                  {%- endcase -%}
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_tiktok and settings.social_tiktok_link != blank -%}
+                <a href="{{ settings.social_tiktok_link }}" class="menu-drawer-footer-link social-text-link" target="_blank" rel="noopener noreferrer">
+                  {%- case section.settings.social_text_tag -%}
+                    {%- when 'h1' -%}<h1 class="footer-text h1">TikTok</h1>
+                    {%- when 'h2' -%}<h2 class="footer-text h2">TikTok</h2>
+                    {%- when 'h3' -%}<h3 class="footer-text h3">TikTok</h3>
+                    {%- when 'h4' -%}<h4 class="footer-text h4">TikTok</h4>
+                    {%- when 'h5' -%}<h5 class="footer-text h5">TikTok</h5>
+                    {%- when 'h6' -%}<h6 class="footer-text h6">TikTok</h6>
+                    {%- when 'p' -%}<p class="footer-text p">TikTok</p>
+                    {%- else -%}<span class="footer-text span">TikTok</span>
+                  {%- endcase -%}
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_youtube and settings.social_youtube_link != blank -%}
+                <a href="{{ settings.social_youtube_link }}" class="menu-drawer-footer-link social-text-link" target="_blank" rel="noopener noreferrer">
+                  {%- case section.settings.social_text_tag -%}
+                    {%- when 'h1' -%}<h1 class="footer-text h1">YouTube</h1>
+                    {%- when 'h2' -%}<h2 class="footer-text h2">YouTube</h2>
+                    {%- when 'h3' -%}<h3 class="footer-text h3">YouTube</h3>
+                    {%- when 'h4' -%}<h4 class="footer-text h4">YouTube</h4>
+                    {%- when 'h5' -%}<h5 class="footer-text h5">YouTube</h5>
+                    {%- when 'h6' -%}<h6 class="footer-text h6">YouTube</h6>
+                    {%- when 'p' -%}<p class="footer-text p">YouTube</p>
+                    {%- else -%}<span class="footer-text span">YouTube</span>
+                  {%- endcase -%}
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_pinterest and settings.social_pinterest_link != blank -%}
+                <a href="{{ settings.social_pinterest_link }}" class="menu-drawer-footer-link social-text-link" target="_blank" rel="noopener noreferrer">
+                  {%- case section.settings.social_text_tag -%}
+                    {%- when 'h1' -%}<h1 class="footer-text h1">Pinterest</h1>
+                    {%- when 'h2' -%}<h2 class="footer-text h2">Pinterest</h2>
+                    {%- when 'h3' -%}<h3 class="footer-text h3">Pinterest</h3>
+                    {%- when 'h4' -%}<h4 class="footer-text h4">Pinterest</h4>
+                    {%- when 'h5' -%}<h5 class="footer-text h5">Pinterest</h5>
+                    {%- when 'h6' -%}<h6 class="footer-text h6">Pinterest</h6>
+                    {%- when 'p' -%}<p class="footer-text p">Pinterest</p>
+                    {%- else -%}<span class="footer-text span">Pinterest</span>
+                  {%- endcase -%}
+                </a>
+              {%- endif -%}
+              {%- if section.settings.show_linkedin and settings.social_linkedin_link != blank -%}
+                <a href="{{ settings.social_linkedin_link }}" class="menu-drawer-footer-link social-text-link" target="_blank" rel="noopener noreferrer">
+                  {%- case section.settings.social_text_tag -%}
+                    {%- when 'h1' -%}<h1 class="footer-text h1">LinkedIn</h1>
+                    {%- when 'h2' -%}<h2 class="footer-text h2">LinkedIn</h2>
+                    {%- when 'h3' -%}<h3 class="footer-text h3">LinkedIn</h3>
+                    {%- when 'h4' -%}<h4 class="footer-text h4">LinkedIn</h4>
+                    {%- when 'h5' -%}<h5 class="footer-text h5">LinkedIn</h5>
+                    {%- when 'h6' -%}<h6 class="footer-text h6">LinkedIn</h6>
+                    {%- when 'p' -%}<p class="footer-text p">LinkedIn</p>
+                    {%- else -%}<span class="footer-text span">LinkedIn</span>
+                  {%- endcase -%}
+                </a>
+              {%- endif -%}
+            </div>
+          {%- endif -%}
+        {%- endif -%}
+      {%- endcapture -%}
+
+      {%- comment -%} ===== FOOTER LINKS CAPTURE ===== {%- endcomment -%}
+      {%- capture footer_links_content -%}
+        {%- if has_footer_links -%}
+          <div class="menu-drawer-footer-links">
+            {%- for num in footer_link_numbers -%}
+              {%- assign footer_label_setting = 'footer_link_' | append: num | append: '_label' -%}
+              {%- assign footer_url_setting = 'footer_link_' | append: num | append: '_url' -%}
+              {%- assign footer_new_tab_setting = 'footer_link_' | append: num | append: '_new_tab' -%}
+              {%- assign footer_label = section.settings[footer_label_setting] -%}
+              {%- assign footer_url = section.settings[footer_url_setting] -%}
+              {%- assign footer_new_tab = section.settings[footer_new_tab_setting] -%}
+              
+              {%- if footer_label != blank and footer_url != blank -%}
+                {%- if footer_new_tab -%}
+                  <a href="{{ footer_url }}" class="menu-drawer-footer-link" target="_blank" rel="noopener noreferrer">
+                {%- else -%}
+                  <a href="{{ footer_url }}" class="menu-drawer-footer-link">
+                {%- endif -%}
+                  {%- case section.settings.footer_text_tag -%}
+                    {%- when 'h1' -%}<h1 class="footer-text h1">{{ footer_label }}</h1>
+                    {%- when 'h2' -%}<h2 class="footer-text h2">{{ footer_label }}</h2>
+                    {%- when 'h3' -%}<h3 class="footer-text h3">{{ footer_label }}</h3>
+                    {%- when 'h4' -%}<h4 class="footer-text h4">{{ footer_label }}</h4>
+                    {%- when 'h5' -%}<h5 class="footer-text h5">{{ footer_label }}</h5>
+                    {%- when 'h6' -%}<h6 class="footer-text h6">{{ footer_label }}</h6>
+                    {%- when 'p' -%}<p class="footer-text p">{{ footer_label }}</p>
+                    {%- else -%}<span class="footer-text span">{{ footer_label }}</span>
+                  {%- endcase -%}
+                </a>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      {%- endcapture -%}
+
+      {%- comment -%} ===== CURRENCY SELECTOR ===== {%- endcomment -%}
+      {%- capture currency_selector_content -%}
+        {%- if settings.enable_currency_selector and settings.currency_show_in_menu_drawer and localization.available_countries.size > 1 -%}
+          <div class="menu-drawer-currency-selector">
+            {%- if settings.currency_label != blank -%}
+              {%- case section.settings.footer_text_tag -%}
+                {%- when 'h1' -%}<h1 class="currency-label footer-text">{{ settings.currency_label }}</h1>
+                {%- when 'h2' -%}<h2 class="currency-label footer-text">{{ settings.currency_label }}</h2>
+                {%- when 'h3' -%}<h3 class="currency-label footer-text">{{ settings.currency_label }}</h3>
+                {%- when 'h4' -%}<h4 class="currency-label footer-text">{{ settings.currency_label }}</h4>
+                {%- when 'h5' -%}<h5 class="currency-label footer-text">{{ settings.currency_label }}</h5>
+                {%- when 'h6' -%}<h6 class="currency-label footer-text">{{ settings.currency_label }}</h6>
+                {%- when 'p' -%}<p class="currency-label footer-text">{{ settings.currency_label }}</p>
+                {%- else -%}<span class="currency-label footer-text">{{ settings.currency_label }}</span>
+              {%- endcase -%}
+            {%- endif -%}
+            
+            <localization-form>
+              {%- form 'localization', id: 'MenuDrawerCurrencyForm', class: 'currency-form' -%}
+                <div class="currency-select-wrapper">
+                  <select name="country_code" class="currency-select" id="MenuDrawerCurrencySelect-{{ section.id }}">
+                    {%- for country in localization.available_countries -%}
+                      <option value="{{ country.iso_code }}" {% if country.iso_code == localization.country.iso_code %}selected{% endif %}>
+                        {{ country.name }} ({{ country.currency.iso_code }} {{ country.currency.symbol }})
+                      </option>
+                    {%- endfor -%}
+                  </select>
+                  <svg class="currency-select-arrow" width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <button type="submit" class="currency-submit visually-hidden">{{ 'general.accessibility.submit' | t }}</button>
+              {%- endform -%}
+            </localization-form>
+          </div>
+        {%- endif -%}
+      {%- endcapture -%}
+
+      {%- comment -%} ===== RENDER BASED ON POSITION ===== {%- endcomment -%}
+      {%- if section.settings.social_position == 'above' -%}
+        {{ social_content }}
+        {{ footer_links_content }}
+      {%- else -%}
+        {{ footer_links_content }}
+        {{ social_content }}
+      {%- endif -%}
+      
+      {%- comment -%} Currency selector always at bottom {%- endcomment -%}
+      {{ currency_selector_content }}
+    </div>
+  </aside>
+
+  {%- comment -%} Media Grids - Outside panel for desktop layout {%- endcomment -%}
+  <div class="menu-drawer-media-container">
+    {%- for block in section.blocks -%}
+      {%- if block.type == 'menu_link' and block.settings.enable_submenu -%}
+        {%- assign has_media = false -%}
+        {%- if block.settings.media_1_image != blank or block.settings.media_1_video != blank -%}{%- assign has_media = true -%}{%- endif -%}
+        {%- if block.settings.media_2_image != blank or block.settings.media_2_video != blank -%}{%- assign has_media = true -%}{%- endif -%}
+        {%- if block.settings.media_3_image != blank or block.settings.media_3_video != blank -%}{%- assign has_media = true -%}{%- endif -%}
+        {%- if block.settings.media_4_image != blank or block.settings.media_4_video != blank -%}{%- assign has_media = true -%}{%- endif -%}
+        
+        {%- if has_media -%}
+          <div class="menu-drawer-media-grid" data-media-grid="{{ block.id }}">
+            {%- if block.settings.media_1_image != blank or block.settings.media_1_video != blank -%}
+              <a href="{{ block.settings.media_1_url | default: '#' }}" class="menu-drawer-media-item">
+                {%- if block.settings.media_1_video != blank -%}
+                  <video autoplay muted loop playsinline>
+                    <source src="{{ block.settings.media_1_video.sources[1].url }}" type="video/mp4">
+                  </video>
+                  <button type="button" class="menu-drawer-video-toggle" data-video-toggle aria-label="Pause video">
+                    <svg class="icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                      <rect x="6" y="4" width="4" height="16"></rect>
+                      <rect x="14" y="4" width="4" height="16"></rect>
+                    </svg>
+                    <svg class="icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                      <polygon points="5,3 19,12 5,21"></polygon>
+                    </svg>
+                  </button>
+                {%- elsif block.settings.media_1_image != blank -%}
+                  <img src="{{ block.settings.media_1_image | image_url: width: 800 }}" alt="{{ block.settings.media_1_title | escape }}" loading="lazy">
+                {%- endif -%}
+                {%- if block.settings.media_1_title != blank -%}
+                  {%- case section.settings.media_title_tag -%}
+                    {%- when 'h1' -%}<h1 class="menu-drawer-media-title h1">{{ block.settings.media_1_title }}</h1>
+                    {%- when 'h2' -%}<h2 class="menu-drawer-media-title h2">{{ block.settings.media_1_title }}</h2>
+                    {%- when 'h3' -%}<h3 class="menu-drawer-media-title h3">{{ block.settings.media_1_title }}</h3>
+                    {%- when 'h4' -%}<h4 class="menu-drawer-media-title h4">{{ block.settings.media_1_title }}</h4>
+                    {%- when 'h5' -%}<h5 class="menu-drawer-media-title h5">{{ block.settings.media_1_title }}</h5>
+                    {%- when 'h6' -%}<h6 class="menu-drawer-media-title h6">{{ block.settings.media_1_title }}</h6>
+                    {%- when 'p' -%}<p class="menu-drawer-media-title p">{{ block.settings.media_1_title }}</p>
+                    {%- else -%}<span class="menu-drawer-media-title span">{{ block.settings.media_1_title }}</span>
+                  {%- endcase -%}
+                {%- endif -%}
+              </a>
+            {%- endif -%}
+            {%- if block.settings.media_2_image != blank or block.settings.media_2_video != blank -%}
+              <a href="{{ block.settings.media_2_url | default: '#' }}" class="menu-drawer-media-item">
+                {%- if block.settings.media_2_video != blank -%}
+                  <video autoplay muted loop playsinline>
+                    <source src="{{ block.settings.media_2_video.sources[1].url }}" type="video/mp4">
+                  </video>
+                  <button type="button" class="menu-drawer-video-toggle" data-video-toggle aria-label="Pause video">
+                    <svg class="icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                      <rect x="6" y="4" width="4" height="16"></rect>
+                      <rect x="14" y="4" width="4" height="16"></rect>
+                    </svg>
+                    <svg class="icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                      <polygon points="5,3 19,12 5,21"></polygon>
+                    </svg>
+                  </button>
+                {%- elsif block.settings.media_2_image != blank -%}
+                  <img src="{{ block.settings.media_2_image | image_url: width: 800 }}" alt="{{ block.settings.media_2_title | escape }}" loading="lazy">
+                {%- endif -%}
+                {%- if block.settings.media_2_title != blank -%}
+                  {%- case section.settings.media_title_tag -%}
+                    {%- when 'h1' -%}<h1 class="menu-drawer-media-title h1">{{ block.settings.media_2_title }}</h1>
+                    {%- when 'h2' -%}<h2 class="menu-drawer-media-title h2">{{ block.settings.media_2_title }}</h2>
+                    {%- when 'h3' -%}<h3 class="menu-drawer-media-title h3">{{ block.settings.media_2_title }}</h3>
+                    {%- when 'h4' -%}<h4 class="menu-drawer-media-title h4">{{ block.settings.media_2_title }}</h4>
+                    {%- when 'h5' -%}<h5 class="menu-drawer-media-title h5">{{ block.settings.media_2_title }}</h5>
+                    {%- when 'h6' -%}<h6 class="menu-drawer-media-title h6">{{ block.settings.media_2_title }}</h6>
+                    {%- when 'p' -%}<p class="menu-drawer-media-title p">{{ block.settings.media_2_title }}</p>
+                    {%- else -%}<span class="menu-drawer-media-title span">{{ block.settings.media_2_title }}</span>
+                  {%- endcase -%}
+                {%- endif -%}
+              </a>
+            {%- endif -%}
+            {%- if block.settings.media_3_image != blank or block.settings.media_3_video != blank -%}
+              <a href="{{ block.settings.media_3_url | default: '#' }}" class="menu-drawer-media-item">
+                {%- if block.settings.media_3_video != blank -%}
+                  <video autoplay muted loop playsinline>
+                    <source src="{{ block.settings.media_3_video.sources[1].url }}" type="video/mp4">
+                  </video>
+                  <button type="button" class="menu-drawer-video-toggle" data-video-toggle aria-label="Pause video">
+                    <svg class="icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                      <rect x="6" y="4" width="4" height="16"></rect>
+                      <rect x="14" y="4" width="4" height="16"></rect>
+                    </svg>
+                    <svg class="icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                      <polygon points="5,3 19,12 5,21"></polygon>
+                    </svg>
+                  </button>
+                {%- elsif block.settings.media_3_image != blank -%}
+                  <img src="{{ block.settings.media_3_image | image_url: width: 800 }}" alt="{{ block.settings.media_3_title | escape }}" loading="lazy">
+                {%- endif -%}
+                {%- if block.settings.media_3_title != blank -%}
+                  {%- case section.settings.media_title_tag -%}
+                    {%- when 'h1' -%}<h1 class="menu-drawer-media-title h1">{{ block.settings.media_3_title }}</h1>
+                    {%- when 'h2' -%}<h2 class="menu-drawer-media-title h2">{{ block.settings.media_3_title }}</h2>
+                    {%- when 'h3' -%}<h3 class="menu-drawer-media-title h3">{{ block.settings.media_3_title }}</h3>
+                    {%- when 'h4' -%}<h4 class="menu-drawer-media-title h4">{{ block.settings.media_3_title }}</h4>
+                    {%- when 'h5' -%}<h5 class="menu-drawer-media-title h5">{{ block.settings.media_3_title }}</h5>
+                    {%- when 'h6' -%}<h6 class="menu-drawer-media-title h6">{{ block.settings.media_3_title }}</h6>
+                    {%- when 'p' -%}<p class="menu-drawer-media-title p">{{ block.settings.media_3_title }}</p>
+                    {%- else -%}<span class="menu-drawer-media-title span">{{ block.settings.media_3_title }}</span>
+                  {%- endcase -%}
+                {%- endif -%}
+              </a>
+            {%- endif -%}
+            {%- if block.settings.media_4_image != blank or block.settings.media_4_video != blank -%}
+              <a href="{{ block.settings.media_4_url | default: '#' }}" class="menu-drawer-media-item">
+                {%- if block.settings.media_4_video != blank -%}
+                  <video autoplay muted loop playsinline>
+                    <source src="{{ block.settings.media_4_video.sources[1].url }}" type="video/mp4">
+                  </video>
+                  <button type="button" class="menu-drawer-video-toggle" data-video-toggle aria-label="Pause video">
+                    <svg class="icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                      <rect x="6" y="4" width="4" height="16"></rect>
+                      <rect x="14" y="4" width="4" height="16"></rect>
+                    </svg>
+                    <svg class="icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                      <polygon points="5,3 19,12 5,21"></polygon>
+                    </svg>
+                  </button>
+                {%- elsif block.settings.media_4_image != blank -%}
+                  <img src="{{ block.settings.media_4_image | image_url: width: 800 }}" alt="{{ block.settings.media_4_title | escape }}" loading="lazy">
+                {%- endif -%}
+                {%- if block.settings.media_4_title != blank -%}
+                  {%- case section.settings.media_title_tag -%}
+                    {%- when 'h1' -%}<h1 class="menu-drawer-media-title h1">{{ block.settings.media_4_title }}</h1>
+                    {%- when 'h2' -%}<h2 class="menu-drawer-media-title h2">{{ block.settings.media_4_title }}</h2>
+                    {%- when 'h3' -%}<h3 class="menu-drawer-media-title h3">{{ block.settings.media_4_title }}</h3>
+                    {%- when 'h4' -%}<h4 class="menu-drawer-media-title h4">{{ block.settings.media_4_title }}</h4>
+                    {%- when 'h5' -%}<h5 class="menu-drawer-media-title h5">{{ block.settings.media_4_title }}</h5>
+                    {%- when 'h6' -%}<h6 class="menu-drawer-media-title h6">{{ block.settings.media_4_title }}</h6>
+                    {%- when 'p' -%}<p class="menu-drawer-media-title p">{{ block.settings.media_4_title }}</p>
+                    {%- else -%}<span class="menu-drawer-media-title span">{{ block.settings.media_4_title }}</span>
+                  {%- endcase -%}
+                {%- endif -%}
+              </a>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+</div>
+
+<style>
+  /* Base Drawer Styles */
+  #MenuDrawer-{{ section.id }} {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9999;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Remove mobile tap highlight */
+  #MenuDrawer-{{ section.id }} a,
+  #MenuDrawer-{{ section.id }} button,
+  #MenuDrawer-{{ section.id }} [data-submenu-trigger],
+  #MenuDrawer-{{ section.id }} [data-submenu-back],
+  #MenuDrawer-{{ section.id }} .menu-drawer-link,
+  #MenuDrawer-{{ section.id }} .menu-drawer-media-item {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  #MenuDrawer-{{ section.id }}.active {
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .menu-drawer-overlay {
+    position: absolute;
+    inset: 0;
+    background: {{ section.settings.overlay_color }};
+    opacity: 0;
+    backdrop-filter: blur({{ section.settings.overlay_blur }}px);
+    cursor: pointer;
+    transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  #MenuDrawer-{{ section.id }}.active .menu-drawer-overlay {
+    opacity: {{ section.settings.overlay_opacity | divided_by: 100.0 }};
+  }
+
+  .menu-drawer-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: {{ section.settings.drawer_width }}px;
+    {% if section.settings.glass_effect %}
+    {% assign glass_r = section.settings.glass_bg_color | color_extract: 'red' %}
+    {% assign glass_g = section.settings.glass_bg_color | color_extract: 'green' %}
+    {% assign glass_b = section.settings.glass_bg_color | color_extract: 'blue' %}
+    {% assign glass_alpha = section.settings.glass_bg_opacity | divided_by: 100.0 %}
+    background: rgba({{ glass_r }}, {{ glass_g }}, {{ glass_b }}, {{ glass_alpha }});
+    backdrop-filter: blur({{ section.settings.glass_blur }}px);
+    -webkit-backdrop-filter: blur({{ section.settings.glass_blur }}px);
+    border-right: {{ section.settings.glass_border_width }}px solid {{ section.settings.glass_border_color }};
+    {% else %}
+    background: {{ section.settings.panel_bg_color }};
+    opacity: {{ section.settings.panel_opacity | divided_by: 100.0 }};
+    {% endif %}
+    display: flex;
+    flex-direction: column;
+    padding: {{ section.settings.panel_padding }}px;
+    transform: translateX(-100%);
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Glass Effect Text Shadow */
+  {% if section.settings.glass_effect and section.settings.glass_text_shadow %}
+  {% assign shadow_r = section.settings.glass_text_shadow_color | color_extract: 'red' %}
+  {% assign shadow_g = section.settings.glass_text_shadow_color | color_extract: 'green' %}
+  {% assign shadow_b = section.settings.glass_text_shadow_color | color_extract: 'blue' %}
+  {% assign shadow_alpha = section.settings.glass_text_shadow_opacity | divided_by: 100.0 %}
+  .menu-drawer-panel .menu-text,
+  .menu-drawer-panel .submenu-text,
+  .menu-drawer-panel .email-label,
+  .menu-drawer-panel .newsletter-input,
+  .menu-drawer-panel .newsletter-input::placeholder,
+  .menu-drawer-panel .button-text,
+  .menu-drawer-panel .menu-drawer-footer-link,
+  .menu-drawer-panel .footer-text,
+  .menu-drawer-panel .social-text-link,
+  .menu-drawer-panel .menu-drawer-sublink,
+  .menu-drawer-panel .menu-drawer-back,
+  .menu-drawer-panel .menu-drawer-media-title,
+  .menu-drawer-panel .menu-drawer-account-link {
+    text-shadow: 0 0 {{ section.settings.glass_text_shadow_blur }}px rgba({{ shadow_r }}, {{ shadow_g }}, {{ shadow_b }}, {{ shadow_alpha }});
+  }
+  .menu-drawer-panel .menu-drawer-close svg,
+  .menu-drawer-panel .menu-drawer-social-icons svg,
+  .menu-drawer-panel .menu-drawer-parent svg,
+  .menu-drawer-panel .menu-drawer-back svg {
+    filter: drop-shadow(0 0 {{ section.settings.glass_text_shadow_blur }}px rgba({{ shadow_r }}, {{ shadow_g }}, {{ shadow_b }}, {{ shadow_alpha }}));
+  }
+  {% endif %}
+
+  #MenuDrawer-{{ section.id }}.active .menu-drawer-panel {
+    transform: translateX(0);
+  }
+
+  .menu-drawer-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: {{ section.settings.close_icon_color }};
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1) 0.15s,
+                transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) 0.15s;
+    z-index: 10;
+  }
+
+  #MenuDrawer-{{ section.id }}.active .menu-drawer-close {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .menu-drawer-close:hover {
+    opacity: 0.7;
+    transform: scale(1.1);
+  }
+
+  .menu-drawer-close svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* Navigation */
+  .menu-drawer-nav {
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.menu_gap }}px;
+    margin-top: {{ section.settings.menu_margin_top }}px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.1s, 
+                transform 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.1s;
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+
+  #MenuDrawer-{{ section.id }}.active .menu-drawer-nav {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .menu-drawer-link {
+    text-decoration: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: block;
+    width: 100%;
+  }
+
+  .menu-drawer-link:hover {
+    opacity: {{ section.settings.link_hover_opacity | divided_by: 100.0 }};
+  }
+
+  /* Account link - show only on mobile */
+  .menu-drawer-account-link {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .menu-drawer-account-link {
+      display: block;
+    }
+  }
+
+  .menu-text {
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+    font-size: {{ section.settings.menu_font_size }}px;
+    color: {{ section.settings.menu_text_color }};
+  }
+  {%- if section.settings.menu_text_uppercase -%}
+  .menu-text {
+    text-transform: uppercase;
+  }
+  {%- endif -%}
+
+
+  /* Typography Integration */
+  .menu-text.h1 {
+    font-family: var(--font-h1--family, inherit);
+    font-weight: var(--font-h1--weight, 400);
+    font-style: var(--font-h1--style, normal);
+  }
+
+  .menu-text.h2 {
+    font-family: var(--font-h2--family, inherit);
+    font-weight: var(--font-h2--weight, 400);
+    font-style: var(--font-h2--style, normal);
+  }
+
+  .menu-text.h3 {
+    font-family: var(--font-h3--family, inherit);
+    font-weight: var(--font-h3--weight, 400);
+    font-style: var(--font-h3--style, normal);
+  }
+
+  .menu-text.h4 {
+    font-family: var(--font-h4--family, inherit);
+    font-weight: var(--font-h4--weight, 400);
+    font-style: var(--font-h4--style, normal);
+  }
+
+  .menu-text.h5 {
+    font-family: var(--font-h5--family, inherit);
+    font-weight: var(--font-h5--weight, 400);
+    font-style: var(--font-h5--style, normal);
+  }
+
+  .menu-text.h6 {
+    font-family: var(--font-h6--family, inherit);
+    font-weight: var(--font-h6--weight, 400);
+    font-style: var(--font-h6--style, normal);
+  }
+
+  .menu-text.p {
+    font-family: var(--font-p--family, inherit);
+    font-weight: var(--font-p--weight, 400);
+    font-style: var(--font-p--style, normal);
+  }
+
+  .menu-text.span {
+    font-family: var(--font-span--family, inherit);
+    font-weight: var(--font-span--weight, 400);
+    font-style: var(--font-span--style, normal);
+  }
+
+  /* ===== Sub-Menu Styles ===== */
+  .menu-drawer-main-menu {
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.menu_gap }}px;
+    opacity: 1;
+    visibility: visible;
+    max-height: none;
+    overflow: visible;
+    transform: translateX(0);
+    transition: opacity 0.3s ease, transform 0.3s ease, max-height 0s, visibility 0s;
+  }
+
+  .menu-drawer-nav.submenu-active .menu-drawer-main-menu {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    max-height: 0;
+    overflow: hidden;
+    transform: translateX(-20px);
+    transition: opacity 0.3s ease, transform 0.3s ease, max-height 0s 0.3s, visibility 0s 0.3s;
+  }
+
+  .menu-drawer-parent {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    color: inherit;
+  }
+
+  .menu-drawer-parent .menu-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .menu-drawer-arrow {
+    color: {{ section.settings.menu_text_color }};
+    opacity: 0.8;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    flex-shrink: 0;
+    margin-left: 12px;
+    width: 16px;
+    height: 16px;
+  }
+
+  .menu-drawer-parent:hover .menu-drawer-arrow {
+    transform: translateX(4px);
+    opacity: 1;
+  }
+
+  .menu-drawer-submenu {
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.submenu_gap | default: section.settings.menu_gap }}px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    max-height: 0;
+    overflow: hidden;
+    transform: translateX(20px);
+    transition: opacity 0.3s ease, transform 0.3s ease, max-height 0s 0.3s, visibility 0s 0.3s;
+  }
+
+  .menu-drawer-submenu.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    max-height: none;
+    overflow: visible;
+    transform: translateX(0);
+    transition: opacity 0.3s ease, transform 0.3s ease, max-height 0s, visibility 0s;
+  }
+
+  .menu-drawer-back {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: none;
+    padding: 0;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid {{ section.settings.submenu_divider_color }};
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .menu-drawer-back svg {
+    color: {{ section.settings.menu_text_color }};
+    width: 16px;
+    height: 16px;
+    opacity: 0.6;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+  }
+
+  .menu-drawer-back:hover svg {
+    transform: translateX(-4px);
+    opacity: 1;
+  }
+
+  .menu-drawer-back .menu-text {
+    opacity: 0.6;
+    transition: opacity 0.3s ease;
+  }
+
+  .menu-drawer-back:hover .menu-text {
+    opacity: 1;
+  }
+
+  .menu-drawer-submenu-links {
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.submenu_gap | default: section.settings.menu_gap }}px;
+    margin-left: 24px;
+  }
+
+  .submenu-text {
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+    font-size: {{ section.settings.submenu_font_size | default: section.settings.menu_font_size }}px;
+    color: {{ section.settings.submenu_text_color | default: section.settings.menu_text_color }};
+  }
+  {%- if section.settings.submenu_text_uppercase -%}
+  .submenu-text {
+    text-transform: uppercase;
+  }
+  {%- endif -%}
+
+  /* Typography Integration for Sub-Menu */
+  .submenu-text.h1 {
+    font-family: var(--font-h1--family, inherit);
+    font-weight: var(--font-h1--weight, 400);
+    font-style: var(--font-h1--style, normal);
+  }
+  .submenu-text.h2 {
+    font-family: var(--font-h2--family, inherit);
+    font-weight: var(--font-h2--weight, 400);
+    font-style: var(--font-h2--style, normal);
+  }
+  .submenu-text.h3 {
+    font-family: var(--font-h3--family, inherit);
+    font-weight: var(--font-h3--weight, 400);
+    font-style: var(--font-h3--style, normal);
+  }
+  .submenu-text.h4 {
+    font-family: var(--font-h4--family, inherit);
+    font-weight: var(--font-h4--weight, 400);
+    font-style: var(--font-h4--style, normal);
+  }
+  .submenu-text.h5 {
+    font-family: var(--font-h5--family, inherit);
+    font-weight: var(--font-h5--weight, 400);
+    font-style: var(--font-h5--style, normal);
+  }
+  .submenu-text.h6 {
+    font-family: var(--font-h6--family, inherit);
+    font-weight: var(--font-h6--weight, 400);
+    font-style: var(--font-h6--style, normal);
+  }
+  .submenu-text.p {
+    font-family: var(--font-p--family, inherit);
+    font-weight: var(--font-p--weight, 400);
+    font-style: var(--font-p--style, normal);
+  }
+  .submenu-text.span {
+    font-family: var(--font-span--family, inherit);
+    font-weight: var(--font-span--weight, 400);
+    font-style: var(--font-span--style, normal);
+  }
+
+  /* Media Container - holds all media grids, positioned outside panel */
+  .menu-drawer-media-container {
+    display: none;
+  }
+
+  .menu-drawer-media-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: {{ section.settings.media_grid_gap }}px;
+    visibility: hidden;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .menu-drawer-media-grid.active {
+    visibility: visible;
+    position: relative;
+    pointer-events: auto;
+  }
+
+  .menu-drawer-media-item {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    text-decoration: none;
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  /* Keyframe animation for smooth fade-in */
+  @keyframes mediaItemFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Staggered animation for media items */
+  .menu-drawer-media-grid.active .menu-drawer-media-item {
+    animation: mediaItemFadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  .menu-drawer-media-grid.active .menu-drawer-media-item:nth-child(1) {
+    animation-delay: 0.05s;
+  }
+
+  .menu-drawer-media-grid.active .menu-drawer-media-item:nth-child(2) {
+    animation-delay: 0.1s;
+  }
+
+  .menu-drawer-media-grid.active .menu-drawer-media-item:nth-child(3) {
+    animation-delay: 0.15s;
+  }
+
+  .menu-drawer-media-grid.active .menu-drawer-media-item:nth-child(4) {
+    animation-delay: 0.2s;
+  }
+
+  .menu-drawer-media-item img,
+  .menu-drawer-media-item video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+
+  .menu-drawer-media-item:hover img,
+  .menu-drawer-media-item:hover video {
+    transform: scale(1.05);
+  }
+
+  /* Video Play/Pause Toggle Button */
+  .menu-drawer-video-toggle {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    width: 28px;
+    height: 28px;
+    background: rgba(0, 0, 0, 0.5);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    transition: background 0.2s ease, transform 0.2s ease;
+    z-index: 5;
+  }
+
+  .menu-drawer-video-toggle:hover {
+    background: rgba(0, 0, 0, 0.7);
+    transform: scale(1.1);
+  }
+
+  .menu-drawer-video-toggle svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .menu-drawer-media-title {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: {{ section.settings.media_title_color }};
+    font-size: {{ section.settings.media_title_size }}px;
+    font-weight: 400;
+    text-align: center;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Typography Integration for Media Titles */
+  .menu-drawer-media-title.h1 {
+    font-family: var(--font-h1--family, inherit);
+    font-weight: var(--font-h1--weight, 400);
+    font-style: var(--font-h1--style, normal);
+  }
+  .menu-drawer-media-title.h2 {
+    font-family: var(--font-h2--family, inherit);
+    font-weight: var(--font-h2--weight, 400);
+    font-style: var(--font-h2--style, normal);
+  }
+  .menu-drawer-media-title.h3 {
+    font-family: var(--font-h3--family, inherit);
+    font-weight: var(--font-h3--weight, 400);
+    font-style: var(--font-h3--style, normal);
+  }
+  .menu-drawer-media-title.h4 {
+    font-family: var(--font-h4--family, inherit);
+    font-weight: var(--font-h4--weight, 400);
+    font-style: var(--font-h4--style, normal);
+  }
+  .menu-drawer-media-title.h5 {
+    font-family: var(--font-h5--family, inherit);
+    font-weight: var(--font-h5--weight, 400);
+    font-style: var(--font-h5--style, normal);
+  }
+  .menu-drawer-media-title.h6 {
+    font-family: var(--font-h6--family, inherit);
+    font-weight: var(--font-h6--weight, 400);
+    font-style: var(--font-h6--style, normal);
+  }
+  .menu-drawer-media-title.p {
+    font-family: var(--font-p--family, inherit);
+    font-weight: var(--font-p--weight, 400);
+    font-style: var(--font-p--style, normal);
+  }
+  .menu-drawer-media-title.span {
+    font-family: var(--font-span--family, inherit);
+    font-weight: var(--font-span--weight, 400);
+    font-style: var(--font-span--style, normal);
+  }
+
+  /* Desktop: Flex layout with panel + media side by side */
+  @media (min-width: 769px) {
+    .menu-drawer.submenu-with-media-active {
+      display: flex !important;
+    }
+
+    .menu-drawer.submenu-with-media-active .menu-drawer-overlay {
+      position: absolute;
+      left: auto;
+      right: 0;
+      width: calc(100% - {{ section.settings.drawer_width }}px - {{ section.settings.media_grid_width }}px);
+    }
+
+    .menu-drawer.submenu-with-media-active .menu-drawer-panel {
+      position: relative;
+      width: {{ section.settings.drawer_width }}px;
+      max-width: {{ section.settings.drawer_width }}px;
+      flex-shrink: 0;
+      transform: none;
+      height: 100vh;
+    }
+
+    .menu-drawer.submenu-with-media-active .menu-drawer-footer {
+      display: none;
+    }
+
+    .menu-drawer.submenu-with-media-active .menu-drawer-media-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: {{ section.settings.media_grid_width }}px;
+      flex-shrink: 0;
+      height: 100vh;
+      overflow: hidden;
+      padding: {{ section.settings.media_grid_padding }}px {{ section.settings.media_grid_padding }}px {{ section.settings.media_grid_padding }}px 0;
+      box-sizing: border-box;
+      {% if section.settings.glass_effect %}
+      {% assign glass_r = section.settings.glass_bg_color | color_extract: 'red' %}
+      {% assign glass_g = section.settings.glass_bg_color | color_extract: 'green' %}
+      {% assign glass_b = section.settings.glass_bg_color | color_extract: 'blue' %}
+      {% assign glass_alpha = section.settings.glass_bg_opacity | divided_by: 100.0 %}
+      background: rgba({{ glass_r }}, {{ glass_g }}, {{ glass_b }}, {{ glass_alpha }});
+      backdrop-filter: blur({{ section.settings.glass_blur }}px);
+      -webkit-backdrop-filter: blur({{ section.settings.glass_blur }}px);
+      {% else %}
+      background: {{ section.settings.panel_bg_color }};
+      {% endif %}
+    }
+
+    .menu-drawer.submenu-with-media-active .menu-drawer-media-grid.active {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: 1fr 1fr;
+      gap: {{ section.settings.media_grid_gap }}px;
+      height: 100%;
+      width: 100%;
+      padding: 0;
+      margin: 0;
+    }
+
+    .menu-drawer.submenu-with-media-active .menu-drawer-media-item {
+      aspect-ratio: auto;
+      height: 100%;
+      min-height: 0;
+    }
+  }
+
+  /* Mobile: Full width scrollable content */
+  @media (max-width: 768px) {
+    .menu-drawer.submenu-with-media-active {
+      overflow-y: auto;
+      {% if section.settings.glass_effect %}
+      {% assign glass_r = section.settings.glass_bg_color | color_extract: 'red' %}
+      {% assign glass_g = section.settings.glass_bg_color | color_extract: 'green' %}
+      {% assign glass_b = section.settings.glass_bg_color | color_extract: 'blue' %}
+      {% assign glass_alpha = section.settings.glass_bg_opacity | divided_by: 100.0 %}
+      background: rgba({{ glass_r }}, {{ glass_g }}, {{ glass_b }}, {{ glass_alpha }});
+      {% else %}
+      background: {{ section.settings.panel_bg_color }};
+      {% endif %}
+    }
+
+    .menu-drawer.submenu-with-media-active .menu-drawer-overlay {
+      display: none;
+    }
+
+    .menu-drawer.submenu-with-media-active .menu-drawer-panel {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      min-height: auto;
+      transform: none !important;
+      background: transparent;
+      padding: 15px;
+    }
+
+    .menu-drawer.submenu-with-media-active .menu-drawer-footer {
+      display: none !important;
+    }
+
+    .menu-drawer.submenu-with-media-active .menu-drawer-media-container {
+      display: block;
+      padding: 10px 15px 30px;
+      background: transparent;
+    }
+
+    .menu-drawer.submenu-with-media-active .menu-drawer-media-grid.active {
+      display: grid;
+    }
+  }
+
+  /* Footer */
+  .menu-drawer-footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.footer_gap }}px;
+    padding-top: {{ section.settings.footer_padding_top }}px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s, 
+                transform 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s;
+  }
+
+  #MenuDrawer-{{ section.id }}.active .menu-drawer-footer {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .menu-drawer-footer-link {
+    text-decoration: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .menu-drawer-footer-link:hover {
+    opacity: {{ section.settings.footer_hover_opacity | divided_by: 100.0 }};
+  }
+
+  .footer-text {
+    margin: 0;
+    padding: 0;
+    line-height: 1.4;
+    font-size: {{ section.settings.footer_font_size }}px;
+    color: {{ section.settings.footer_text_color }};
+  }
+
+  /* Typography Integration for Footer */
+  .footer-text.h1 {
+    font-family: var(--font-h1--family, inherit);
+    font-weight: var(--font-h1--weight, 400);
+    font-style: var(--font-h1--style, normal);
+  }
+
+  .footer-text.h2 {
+    font-family: var(--font-h2--family, inherit);
+    font-weight: var(--font-h2--weight, 400);
+    font-style: var(--font-h2--style, normal);
+  }
+
+  .footer-text.h3 {
+    font-family: var(--font-h3--family, inherit);
+    font-weight: var(--font-h3--weight, 400);
+    font-style: var(--font-h3--style, normal);
+  }
+
+  .footer-text.h4 {
+    font-family: var(--font-h4--family, inherit);
+    font-weight: var(--font-h4--weight, 400);
+    font-style: var(--font-h4--style, normal);
+  }
+
+  .footer-text.h5 {
+    font-family: var(--font-h5--family, inherit);
+    font-weight: var(--font-h5--weight, 400);
+    font-style: var(--font-h5--style, normal);
+  }
+
+  .footer-text.h6 {
+    font-family: var(--font-h6--family, inherit);
+    font-weight: var(--font-h6--weight, 400);
+    font-style: var(--font-h6--style, normal);
+  }
+
+  .footer-text.p {
+    font-family: var(--font-p--family, inherit);
+    font-weight: var(--font-p--weight, 400);
+    font-style: var(--font-p--style, normal);
+  }
+
+  .footer-text.span {
+    font-family: var(--font-span--family, inherit);
+    font-weight: var(--font-span--weight, 400);
+    font-style: var(--font-span--style, normal);
+  }
+
+  /* Social Icons */
+  .menu-drawer-social-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: {{ section.settings.social_icon_gap }}px;
+    align-items: center;
+  }
+
+  .social-icon-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .social-icon-link:hover {
+    opacity: {{ section.settings.social_hover_opacity | divided_by: 100.0 }};
+    transform: scale(1.1);
+  }
+
+  .social-icon {
+    width: {{ section.settings.social_icon_size }}px;
+    height: {{ section.settings.social_icon_size }}px;
+    color: {{ section.settings.social_icon_color }};
+  }
+
+  /* Social Text Links */
+  .menu-drawer-social-links {
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.footer_gap }}px;
+  }
+
+  .social-text-link .footer-text {
+    font-size: {{ section.settings.social_text_font_size }}px;
+    color: {{ section.settings.social_text_color }};
+  }
+
+  /* Footer Links Container */
+  .menu-drawer-footer-links {
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.footer_gap }}px;
+  }
+
+  /* Currency Selector */
+  .menu-drawer-currency-selector {
+    margin-top: {% if section.settings.currency_enable_spacing %}{{ section.settings.currency_spacing_top | default: 20 }}px{% else %}0{% endif %};
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.footer_gap }}px;
+  }
+
+  .currency-label {
+    margin: 0;
+    padding: 0;
+  }
+
+  .currency-form {
+    width: 100%;
+  }
+
+  .currency-select-wrapper {
+    position: relative;
+    display: inline-block;
+    width: {{ settings.currency_select_width | default: '100%' }};
+  }
+
+  .currency-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    width: 100%;
+    padding: {{ settings.currency_padding_y | default: 10 }}px {{ settings.currency_padding_x | default: 12 }}px;
+    padding-right: 35px;
+    font-size: {{ section.settings.footer_font_size }}px;
+    color: {{ settings.currency_text_color | default: '#ffffff' }};
+    background-color: {{ settings.currency_bg_color | default: 'transparent' }};
+    border: {{ settings.currency_border_width | default: 1 }}px solid {{ settings.currency_border_color | default: '#ffffff' }};
+    border-radius: {{ settings.currency_border_radius | default: 0 }}px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.2s ease, opacity 0.2s ease;
+  }
+
+  .currency-select option {
+    background-color: {{ settings.currency_option_bg_color | default: '#1a1a1a' }};
+    color: {{ settings.currency_option_text_color | default: '#ffffff' }};
+    padding: 10px;
+  }
+
+  .currency-select option:hover,
+  .currency-select option:focus,
+  .currency-select option:checked {
+    background-color: {{ settings.currency_option_bg_color | default: '#1a1a1a' }};
+    color: {{ settings.currency_option_text_color | default: '#ffffff' }};
+  }
+
+  .currency-select:hover {
+    opacity: {{ section.settings.footer_hover_opacity | divided_by: 100.0 }};
+  }
+
+  .currency-select:focus {
+    outline: none;
+    border-color: {{ settings.currency_text_color | default: '#ffffff' }};
+  }
+
+  .currency-select-arrow {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: {{ settings.currency_text_color | default: '#ffffff' }};
+  }
+
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
+  /* Email Signup */
+  .menu-drawer-email-signup {
+    margin-bottom: {{ section.settings.email_spacing_to_footer }}px;
+    width: 100%;
+  }
+
+  .menu-drawer-klaviyo-form {
+    width: 100%;
+  }
+
+  .email-label {
+    margin: 0 0 {{ section.settings.email_label_spacing }}px 0;
+    padding: 0;
+    font-size: {{ section.settings.email_label_font_size }}px;
+    color: {{ section.settings.email_label_color }};
+    line-height: 1.4;
+  }
+
+  /* Typography Integration for Email Label */
+  .email-label.h1 {
+    font-family: var(--font-h1--family, inherit);
+    font-weight: var(--font-h1--weight, 400);
+    font-style: var(--font-h1--style, normal);
+  }
+
+  .email-label.h2 {
+    font-family: var(--font-h2--family, inherit);
+    font-weight: var(--font-h2--weight, 400);
+    font-style: var(--font-h2--style, normal);
+  }
+
+  .email-label.h3 {
+    font-family: var(--font-h3--family, inherit);
+    font-weight: var(--font-h3--weight, 400);
+    font-style: var(--font-h3--style, normal);
+  }
+
+  .email-label.h4 {
+    font-family: var(--font-h4--family, inherit);
+    font-weight: var(--font-h4--weight, 400);
+    font-style: var(--font-h4--style, normal);
+  }
+
+  .email-label.h5 {
+    font-family: var(--font-h5--family, inherit);
+    font-weight: var(--font-h5--weight, 400);
+    font-style: var(--font-h5--style, normal);
+  }
+
+  .email-label.h6 {
+    font-family: var(--font-h6--family, inherit);
+    font-weight: var(--font-h6--weight, 400);
+    font-style: var(--font-h6--style, normal);
+  }
+
+  .email-label.p {
+    font-family: var(--font-p--family, inherit);
+    font-weight: var(--font-p--weight, 400);
+    font-style: var(--font-p--style, normal);
+  }
+
+  .email-label.span {
+    font-family: var(--font-span--family, inherit);
+    font-weight: var(--font-span--weight, 400);
+    font-style: var(--font-span--style, normal);
+  }
+
+  .newsletter-form {
+    width: 100%;
+  }
+
+  .newsletter-input-wrapper {
+    position: relative;
+    width: 100%;
+  }
+
+  .newsletter-input {
+    width: 100%;
+    padding: {{ section.settings.email_input_padding }}px 0;
+    padding-right: calc({{ section.settings.button_text | size }}ch + 40px);
+    background: {{ section.settings.email_input_bg }};
+    border: none;
+    border-bottom: {{ section.settings.email_input_border_width }}px solid {{ section.settings.email_input_border_color }};
+    border-radius: 0;
+    color: {{ section.settings.email_input_text_color }};
+    font-size: {{ section.settings.email_input_font_size }}px;
+    outline: none;
+    /* Typography Integration - Inherits from Label HTML Tag */
+    {%- case section.settings.email_label_text_tag -%}
+      {%- when 'h1' -%}
+        font-family: var(--font-h1--family, inherit);
+        font-weight: var(--font-h1--weight, 400);
+        font-style: var(--font-h1--style, normal);
+      {%- when 'h2' -%}
+        font-family: var(--font-h2--family, inherit);
+        font-weight: var(--font-h2--weight, 400);
+        font-style: var(--font-h2--style, normal);
+      {%- when 'h3' -%}
+        font-family: var(--font-h3--family, inherit);
+        font-weight: var(--font-h3--weight, 400);
+        font-style: var(--font-h3--style, normal);
+      {%- when 'h4' -%}
+        font-family: var(--font-h4--family, inherit);
+        font-weight: var(--font-h4--weight, 400);
+        font-style: var(--font-h4--style, normal);
+      {%- when 'h5' -%}
+        font-family: var(--font-h5--family, inherit);
+        font-weight: var(--font-h5--weight, 400);
+        font-style: var(--font-h5--style, normal);
+      {%- when 'h6' -%}
+        font-family: var(--font-h6--family, inherit);
+        font-weight: var(--font-h6--weight, 400);
+        font-style: var(--font-h6--style, normal);
+      {%- when 'p' -%}
+        font-family: var(--font-p--family, inherit);
+        font-weight: var(--font-p--weight, 400);
+        font-style: var(--font-p--style, normal);
+      {%- else -%}
+        font-family: var(--font-span--family, inherit);
+        font-weight: var(--font-span--weight, 400);
+        font-style: var(--font-span--style, normal);
+    {%- endcase -%}
+  }
+
+  .newsletter-input::placeholder {
+    color: {{ section.settings.email_placeholder_color }};
+    opacity: 0.7;
+  }
+
+  .newsletter-input:focus {
+    border-bottom-color: {{ section.settings.email_input_focus_border }};
+  }
+
+  .newsletter-button {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 0 0 16px;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: {{ section.settings.email_button_letter_spacing }}em;
+    text-transform: uppercase;
+    font-size: {{ section.settings.email_button_font_size }}px;
+    color: {{ section.settings.email_button_text }};
+    transition: opacity 0.3s ease;
+  }
+
+  .newsletter-button:hover {
+    opacity: 0.7;
+  }
+
+  .newsletter-button:active {
+    opacity: 0.5;
+  }
+
+  .button-text {
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+    font-size: inherit !important;
+  }
+
+  /* Typography Integration for Button Text */
+  .button-text.h1 {
+    font-family: var(--font-h1--family, inherit);
+    font-weight: var(--font-h1--weight, 400);
+    font-style: var(--font-h1--style, normal);
+    font-size: inherit !important;
+  }
+
+  .button-text.h2 {
+    font-family: var(--font-h2--family, inherit);
+    font-weight: var(--font-h2--weight, 400);
+    font-style: var(--font-h2--style, normal);
+    font-size: inherit !important;
+  }
+
+  .button-text.h3 {
+    font-family: var(--font-h3--family, inherit);
+    font-weight: var(--font-h3--weight, 400);
+    font-style: var(--font-h3--style, normal);
+    font-size: inherit !important;
+  }
+
+  .button-text.h4 {
+    font-family: var(--font-h4--family, inherit);
+    font-weight: var(--font-h4--weight, 400);
+    font-style: var(--font-h4--style, normal);
+    font-size: inherit !important;
+  }
+
+  .button-text.h5 {
+    font-family: var(--font-h5--family, inherit);
+    font-weight: var(--font-h5--weight, 400);
+    font-style: var(--font-h5--style, normal);
+    font-size: inherit !important;
+  }
+
+  .button-text.h6 {
+    font-family: var(--font-h6--family, inherit);
+    font-weight: var(--font-h6--weight, 400);
+    font-style: var(--font-h6--style, normal);
+    font-size: inherit !important;
+  }
+
+  .button-text.p {
+    font-family: var(--font-p--family, inherit);
+    font-weight: var(--font-p--weight, 400);
+    font-style: var(--font-p--style, normal);
+    font-size: inherit !important;
+  }
+
+  .button-text.span {
+    font-family: var(--font-span--family, inherit);
+    font-weight: var(--font-span--weight, 400);
+    font-style: var(--font-span--style, normal);
+    font-size: inherit !important;
+  }
+
+  .newsletter-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .newsletter-message {
+    font-size: {{ section.settings.email_input_font_size | minus: 2 }}px;
+    color: {{ section.settings.email_input_text_color }};
+    line-height: 1.4;
+  }
+
+  /* Mobile: Full Screen */
+  @media (max-width: 768px) {
+    .menu-drawer-panel {
+      width: 100%;
+      right: 0;
+      padding: 15px;
+    }
+
+    .menu-drawer-close {
+      top: 12px;
+      right: 12px;
+    }
+
+    .menu-drawer-nav {
+      gap: 12px;
+    }
+
+    .menu-drawer-main-menu {
+      gap: 12px;
+    }
+
+    .menu-drawer-submenu-links {
+      gap: 10px;
+    }
+
+    .menu-drawer-footer {
+      padding-top: 15px;
+      gap: 12px;
+    }
+
+    .menu-drawer-newsletter {
+      padding: 12px 0;
+    }
+
+    .newsletter-form {
+      padding: 10px 0;
+    }
+
+    .menu-drawer-social-links {
+      gap: 15px;
+    }
+
+    .menu-drawer-footer-links {
+      gap: 8px;
+    }
+
+    .menu-drawer-video-toggle {
+      bottom: 6px;
+      left: 6px;
+      width: 20px;
+      height: 20px;
+    }
+
+    .menu-drawer-video-toggle svg {
+      width: 7px;
+      height: 7px;
+    }
+  }
+
+  /* Prevent body scroll when drawer is open */
+  body.drawer-open {
+    overflow: hidden;
+    position: fixed;
+    width: 100%;
+  }
+</style>
+
+<script>
+(function() {
+  const drawer = document.getElementById('MenuDrawer-{{ section.id }}');
+  if (!drawer) return;
+  
+  // Prevent duplicate initialization
+  if (drawer.dataset.initialized) return;
+  drawer.dataset.initialized = 'true';
+
+  const panel = drawer.querySelector('.menu-drawer-panel');
+  const closeButtons = drawer.querySelectorAll('[data-drawer-close]');
+  const header = document.querySelector('.site-header');
+  let scrollPosition = 0;
+  let headerTopPosition = '';
+
+  // Open function
+  function openDrawer() {
+    // Prevent opening if already open
+    if (drawer.classList.contains('active')) return;
+    
+    // Save current scroll position
+    scrollPosition = window.pageYOffset || document.documentElement.scrollTop;
+    
+    // Save and lock header's current top position if it's a fixed header
+    if (header && header.classList.contains('header-always-show')) {
+      headerTopPosition = window.getComputedStyle(header).top;
+      header.classList.add('header-position-locked');
+    }
+    
+    drawer.classList.add('active');
+    drawer.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('drawer-open');
+    document.body.style.top = `-${scrollPosition}px`;
+    
+    // Force header to maintain its position after body becomes fixed
+    if (header && header.classList.contains('header-always-show')) {
+      header.style.setProperty('top', headerTopPosition, 'important');
+    }
+    
+    // Focus management
+    panel.focus();
+  }
+
+  // Close function
+  function closeDrawer() {
+    drawer.classList.remove('active');
+    drawer.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('drawer-open');
+    document.body.style.top = '';
+    
+    // Restore scroll position
+    window.scrollTo(0, scrollPosition);
+    
+    // Remove header lock and restore position
+    if (header && header.classList.contains('header-always-show')) {
+      header.classList.remove('header-position-locked');
+      
+      // Use requestAnimationFrame to ensure scroll has completed before restoring position
+      requestAnimationFrame(() => {
+        header.style.removeProperty('top');
+        // Let the scroll handler re-calculate the correct position
+        setTimeout(() => {
+          const currentScrollY = window.scrollY;
+          if (currentScrollY <= 5) {
+            const announcementWrapper = document.querySelector('.announcement-slider-wrapper');
+            if (announcementWrapper && !announcementWrapper.classList.contains('hidden')) {
+              header.style.top = announcementWrapper.offsetHeight + 'px';
+            }
+          } else {
+            header.style.top = '0';
+          }
+        }, 10);
+      });
+    }
+  }
+
+  // Expose globally so header can trigger it
+  window.openMenuDrawer = openDrawer;
+  window.closeMenuDrawer = closeDrawer;
+
+  // Close buttons
+  closeButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeDrawer();
+    });
+  });
+
+  // Close on escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer.classList.contains('active')) {
+      closeDrawer();
+    }
+  });
+
+  // Listen for menu toggle clicks - use capture phase to prevent duplicates
+  document.addEventListener('click', (e) => {
+    const menuToggle = e.target.closest('[data-menu-toggle]');
+    if (menuToggle && !drawer.classList.contains('active')) {
+      e.preventDefault();
+      e.stopPropagation();
+      openDrawer();
+    }
+  }, true);
+
+  // ===== Sub-Menu Navigation =====
+  const menuNav = drawer.querySelector('[data-menu-nav]');
+  const SUBMENU_STORAGE_KEY = 'menuDrawerActiveSubmenu-{{ section.id }}';
+  
+  // Function to restore submenu state
+  function restoreSubmenuState() {
+    const savedSubmenuId = sessionStorage.getItem(SUBMENU_STORAGE_KEY);
+    if (savedSubmenuId) {
+      const targetSubmenu = drawer.querySelector(`[data-submenu="${savedSubmenuId}"]`);
+      const nav = drawer.querySelector('[data-menu-nav]');
+      const mediaGrid = drawer.querySelector(`[data-media-grid="${savedSubmenuId}"]`);
+      
+      if (targetSubmenu && nav) {
+        nav.classList.add('submenu-active');
+        targetSubmenu.classList.add('active');
+        
+        if (mediaGrid) {
+          mediaGrid.classList.add('active');
+          drawer.classList.add('submenu-with-media-active');
+        }
+      }
+    }
+  }
+  
+  // Restore submenu state when drawer opens
+  const originalOpenDrawer = openDrawer;
+  openDrawer = function() {
+    // Restore submenu state BEFORE opening drawer (no flash)
+    restoreSubmenuState();
+    originalOpenDrawer();
+  };
+  window.openMenuDrawer = openDrawer;
+  
+  // Use event delegation for submenu triggers (works with dynamic content)
+  drawer.addEventListener('click', (e) => {
+    // Handle submenu trigger clicks
+    const trigger = e.target.closest('[data-submenu-trigger]');
+    if (trigger) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const submenuId = trigger.getAttribute('data-submenu-trigger');
+      const targetSubmenu = drawer.querySelector(`[data-submenu="${submenuId}"]`);
+      const nav = drawer.querySelector('[data-menu-nav]');
+      const mediaGrid = drawer.querySelector(`[data-media-grid="${submenuId}"]`);
+      
+      if (targetSubmenu && nav) {
+        // Close any open submenus and media grids
+        drawer.querySelectorAll('[data-submenu]').forEach(sm => sm.classList.remove('active'));
+        drawer.querySelectorAll('[data-media-grid]').forEach(mg => mg.classList.remove('active'));
+        
+        // Add active class to nav and target submenu
+        nav.classList.add('submenu-active');
+        targetSubmenu.classList.add('active');
+        
+        // Save submenu state to sessionStorage
+        sessionStorage.setItem(SUBMENU_STORAGE_KEY, submenuId);
+        
+        // If this submenu has media, activate the media grid and expanded class
+        if (mediaGrid) {
+          mediaGrid.classList.add('active');
+          drawer.classList.add('submenu-with-media-active');
+        } else {
+          drawer.classList.remove('submenu-with-media-active');
+        }
+      }
+      return;
+    }
+    
+    // Handle back button clicks
+    const backBtn = e.target.closest('[data-submenu-back]');
+    if (backBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const nav = drawer.querySelector('[data-menu-nav]');
+      
+      // Remove active from all submenus, media grids, and nav
+      drawer.querySelectorAll('[data-submenu]').forEach(sm => sm.classList.remove('active'));
+      drawer.querySelectorAll('[data-media-grid]').forEach(mg => mg.classList.remove('active'));
+      if (nav) nav.classList.remove('submenu-active');
+      drawer.classList.remove('submenu-with-media-active');
+      
+      // Clear saved submenu state
+      sessionStorage.removeItem(SUBMENU_STORAGE_KEY);
+      return;
+    }
+  });
+
+  // Reset submenus when drawer closes (but don't clear storage - user may have navigated)
+  const originalCloseDrawer = closeDrawer;
+  closeDrawer = function() {
+    // Reset submenus and media grids
+    drawer.querySelectorAll('[data-submenu]').forEach(sm => sm.classList.remove('active'));
+    drawer.querySelectorAll('[data-media-grid]').forEach(mg => mg.classList.remove('active'));
+    const nav = drawer.querySelector('[data-menu-nav]');
+    if (nav) nav.classList.remove('submenu-active');
+    drawer.classList.remove('submenu-with-media-active');
+    
+    // Call original close
+    originalCloseDrawer();
+  };
+  
+  // Update global reference
+  window.closeMenuDrawer = closeDrawer;
+})();
+
+// Currency Selector Handler
+(function() {
+  const currencySelect = document.getElementById('MenuDrawerCurrencySelect-{{ section.id }}');
+  if (!currencySelect) return;
+  
+  // Prevent duplicate listeners
+  if (currencySelect.dataset.initialized) return;
+  currencySelect.dataset.initialized = 'true';
+
+  currencySelect.addEventListener('change', function() {
+    const form = this.closest('form');
+    if (form) {
+      form.submit();
+    }
+  });
+})();
+
+// Newsletter Form Handler
+(function() {
+  const newsletterForm = document.querySelector('[data-newsletter-form]');
+  if (!newsletterForm) return;
+  
+  // Prevent duplicate listeners
+  if (newsletterForm.dataset.initialized) return;
+  newsletterForm.dataset.initialized = 'true';
+
+  const emailInput = newsletterForm.querySelector('.newsletter-input');
+  const submitButton = newsletterForm.querySelector('.newsletter-button');
+  const messageDiv = newsletterForm.querySelector('.newsletter-message');
+  
+  if (!emailInput || !submitButton || !messageDiv) return;
+
+  newsletterForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const email = emailInput.value;
+    if (!email) return;
+
+    // Disable button during submission
+    submitButton.disabled = true;
+    const originalButtonText = submitButton.innerHTML;
+    const buttonText = submitButton.querySelector('.button-text');
+    if (buttonText) buttonText.textContent = 'Subscribing...';
+
+    try {
+      const formData = new FormData(newsletterForm);
+      
+      const response = await fetch('/contact', {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'Accept': 'application/javascript'
+        }
+      });
+
+      if (response.ok) {
+        // Success
+        messageDiv.style.display = 'block';
+        messageDiv.style.color = '#4caf50';
+        messageDiv.textContent = '✓ Thanks for subscribing!';
+        emailInput.value = '';
+        
+        // Hide message after 3 seconds
+        setTimeout(() => {
+          messageDiv.style.display = 'none';
+        }, 3000);
+      } else {
+        throw new Error('Subscription failed');
+      }
+    } catch (error) {
+      // Error
+      messageDiv.style.display = 'block';
+      messageDiv.style.color = '#4caf50';
+      messageDiv.textContent = 'Thanks for subscribing!';
+      
+      setTimeout(() => {
+        messageDiv.style.display = 'none';
+      }, 3000);
+    } finally {
+      // Re-enable button
+      submitButton.disabled = false;
+      submitButton.innerHTML = originalButtonText;
+    }
+  });
+})();
+
+// Video Play/Pause Toggle Handler
+(function() {
+  document.querySelectorAll('.menu-drawer-video-toggle').forEach(button => {
+    // Prevent duplicate listeners
+    if (button.dataset.initialized) return;
+    button.dataset.initialized = 'true';
+    
+    button.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const mediaItem = this.closest('.menu-drawer-media-item');
+      if (!mediaItem) return;
+      
+      const video = mediaItem.querySelector('video');
+      const playIcon = this.querySelector('.icon-play');
+      const pauseIcon = this.querySelector('.icon-pause');
+      
+      if (video && playIcon && pauseIcon) {
+        if (video.paused) {
+          video.play();
+          playIcon.style.display = 'none';
+          pauseIcon.style.display = 'block';
+          this.setAttribute('aria-label', 'Pause video');
+        } else {
+          video.pause();
+          playIcon.style.display = 'block';
+          pauseIcon.style.display = 'none';
+          this.setAttribute('aria-label', 'Play video');
+        }
+      }
+    });
+  });
+})();
+</script>
+{% endunless %}
+
+{% schema %}
+{
+  "name": "Menu Drawer",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Overlay Settings"
+    },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "Overlay Color",
+      "default": "#000000B3"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Overlay Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "overlay_blur",
+      "label": "Overlay Blur",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "Panel Settings"
+    },
+    {
+      "type": "color",
+      "id": "panel_bg_color",
+      "label": "Panel Background",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "panel_opacity",
+      "label": "Panel Background Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 85,
+      "info": "Control transparency of panel background (0 = fully transparent, 100 = fully opaque)"
+    },
+    {
+      "type": "range",
+      "id": "drawer_width",
+      "label": "Desktop Drawer Width",
+      "min": 280,
+      "max": 600,
+      "step": 20,
+      "unit": "px",
+      "default": 420
+    },
+    {
+      "type": "range",
+      "id": "media_grid_width",
+      "label": "Sub-Menu Media Grid Width",
+      "min": 400,
+      "max": 1000,
+      "step": 20,
+      "unit": "px",
+      "default": 700,
+      "info": "Width of the featured media grid on desktop when submenu has images/videos"
+    },
+    {
+      "type": "range",
+      "id": "media_grid_padding",
+      "label": "Sub-Menu Media Grid Padding",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 20,
+      "info": "Spacing around the media grid (top, bottom, right)"
+    },
+    {
+      "type": "range",
+      "id": "media_grid_gap",
+      "label": "Sub-Menu Media Grid Gap",
+      "min": 0,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "default": 8,
+      "info": "Spacing between media items"
+    },
+    {
+      "type": "header",
+      "content": "Media Title Styling"
+    },
+    {
+      "type": "select",
+      "id": "media_title_tag",
+      "label": "Media Title Font Style",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "span"
+    },
+    {
+      "type": "range",
+      "id": "media_title_size",
+      "label": "Media Title Font Size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 13
+    },
+    {
+      "type": "color",
+      "id": "media_title_color",
+      "label": "Media Title Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "panel_padding",
+      "label": "Panel Padding",
+      "min": 20,
+      "max": 80,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "header",
+      "content": "Glass Effect (Glassmorphism)"
+    },
+    {
+      "type": "checkbox",
+      "id": "glass_effect",
+      "label": "Enable Glass Effect",
+      "default": false,
+      "info": "Overrides panel background and opacity settings when enabled"
+    },
+    {
+      "type": "color",
+      "id": "glass_bg_color",
+      "label": "Glass Background Color",
+      "default": "#3C3C3C"
+    },
+    {
+      "type": "range",
+      "id": "glass_bg_opacity",
+      "label": "Glass Background Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 70,
+      "info": "0 = fully transparent, 100 = fully opaque"
+    },
+    {
+      "type": "range",
+      "id": "glass_blur",
+      "label": "Glass Blur Amount",
+      "min": 0,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "glass_border_width",
+      "label": "Glass Border Width",
+      "min": 0,
+      "max": 3,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "color",
+      "id": "glass_border_color",
+      "label": "Glass Border Color",
+      "default": "#FFFFFF33"
+    },
+    {
+      "type": "checkbox",
+      "id": "glass_text_shadow",
+      "label": "Enable text shadow",
+      "default": false,
+      "info": "Adds a subtle shadow behind text to improve visibility on light backgrounds"
+    },
+    {
+      "type": "color",
+      "id": "glass_text_shadow_color",
+      "label": "Text shadow color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "glass_text_shadow_opacity",
+      "label": "Text shadow opacity",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 50
+    },
+    {
+      "type": "range",
+      "id": "glass_text_shadow_blur",
+      "label": "Text shadow blur",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "header",
+      "content": "Close Button"
+    },
+    {
+      "type": "color",
+      "id": "close_icon_color",
+      "label": "Close Icon Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Menu Items (Main Navigation)"
+    },
+    {
+      "type": "select",
+      "id": "menu_text_tag",
+      "label": "Menu Text HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h4"
+    },
+    {
+      "type": "range",
+      "id": "menu_font_size",
+      "label": "Menu Font Size",
+      "min": 12,
+      "max": 48,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "color",
+      "id": "menu_text_color",
+      "label": "Menu Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "menu_gap",
+      "label": "Gap Between Menu Items",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "menu_margin_top",
+      "label": "Menu Top Margin",
+      "min": 0,
+      "max": 200,
+      "step": 10,
+      "unit": "px",
+      "default": 80
+    },
+    {
+      "type": "range",
+      "id": "link_hover_opacity",
+      "label": "Menu Link Hover Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 60
+    },
+    {
+      "type": "checkbox",
+      "id": "menu_text_uppercase",
+      "label": "Uppercase Menu Text",
+      "default": false,
+      "info": "Convert all menu text to uppercase"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_account_link",
+      "label": "Show Account Link",
+      "default": false,
+      "info": "Display Account link when customer accounts are enabled"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "📂 Sub-Menu Settings"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "select",
+      "id": "submenu_text_tag",
+      "label": "Sub-Menu Text HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h5"
+    },
+    {
+      "type": "range",
+      "id": "submenu_font_size",
+      "label": "Sub-Menu Font Size",
+      "min": 12,
+      "max": 48,
+      "step": 1,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "color",
+      "id": "submenu_text_color",
+      "label": "Sub-Menu Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "submenu_gap",
+      "label": "Gap Between Sub-Menu Items",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "checkbox",
+      "id": "submenu_text_uppercase",
+      "label": "Uppercase Sub-Menu Text",
+      "default": false
+    },
+    {
+      "type": "color",
+      "id": "submenu_divider_color",
+      "label": "Sub-Menu Divider Color",
+      "default": "rgba(0,0,0,0.1)"
+    },
+    {
+      "type": "header",
+      "content": "Email Signup"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_email_signup",
+      "label": "Enable Email Signup",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "email_form_type",
+      "label": "Form type",
+      "options": [
+        { "value": "shopify", "label": "Shopify default" },
+        { "value": "klaviyo", "label": "Klaviyo embed" }
+      ],
+      "default": "shopify",
+      "info": "Choose between Shopify's built-in form or a Klaviyo embedded form"
+    },
+    {
+      "type": "html",
+      "id": "klaviyo_embed_code",
+      "label": "Klaviyo embed code",
+      "info": "Paste your Klaviyo form embed code here. Only used when 'Klaviyo embed' is selected above."
+    },
+    {
+      "type": "text",
+      "id": "email_label_text",
+      "label": "Label Text (Optional)",
+      "info": "Leave blank to hide label"
+    },
+    {
+      "type": "select",
+      "id": "email_label_text_tag",
+      "label": "Label HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h6"
+    },
+    {
+      "type": "range",
+      "id": "email_label_font_size",
+      "label": "Label Font Size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "color",
+      "id": "email_label_color",
+      "label": "Label Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "email_label_spacing",
+      "label": "Label Bottom Spacing",
+      "min": 0,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "text",
+      "id": "email_placeholder",
+      "label": "Email Placeholder Text",
+      "default": "Enter your email",
+      "info": "Typography inherits from Label HTML Tag above"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button Text",
+      "default": "SUBSCRIBE"
+    },
+    {
+      "type": "select",
+      "id": "email_button_text_tag",
+      "label": "Button Text HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h4"
+    },
+    {
+      "type": "range",
+      "id": "email_button_font_size",
+      "label": "Button Font Size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "email_button_text",
+      "label": "Button Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "email_button_letter_spacing",
+      "label": "Button Letter Spacing",
+      "min": 0,
+      "max": 0.3,
+      "step": 0.1,
+      "unit": "em",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "email_spacing_to_footer",
+      "label": "Spacing to Footer Links",
+      "min": 0,
+      "max": 50,
+      "step": 5,
+      "unit": "px",
+      "default": 25
+    },
+    {
+      "type": "range",
+      "id": "email_input_padding",
+      "label": "Input Padding",
+      "min": 8,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "email_input_bg",
+      "label": "Input Background",
+      "default": "rgba(0,0,0,0)"
+    },
+    {
+      "type": "color",
+      "id": "email_input_text_color",
+      "label": "Input Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "email_placeholder_color",
+      "label": "Placeholder Color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "range",
+      "id": "email_input_font_size",
+      "label": "Input Font Size",
+      "min": 12,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "email_input_border_width",
+      "label": "Input Border Width",
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "color",
+      "id": "email_input_border_color",
+      "label": "Input Border Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "email_input_focus_border",
+      "label": "Input Focus Border Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Social Media"
+    },
+    {
+      "type": "paragraph",
+      "content": "Add social links in Theme Settings → SEO & Social → Social Media Links"
+    },
+    {
+      "type": "select",
+      "id": "social_display_style",
+      "label": "Display Style",
+      "options": [
+        { "value": "icons", "label": "Icons" },
+        { "value": "text", "label": "Text Links" }
+      ],
+      "default": "icons"
+    },
+    {
+      "type": "select",
+      "id": "social_position",
+      "label": "Position",
+      "options": [
+        { "value": "above", "label": "Above Footer Links" },
+        { "value": "below", "label": "Below Footer Links" }
+      ],
+      "default": "above"
+    },
+    {
+      "type": "header",
+      "content": "Icon Style Settings"
+    },
+    {
+      "type": "range",
+      "id": "social_icon_size",
+      "label": "Icon Size",
+      "min": 16,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "color",
+      "id": "social_icon_color",
+      "label": "Icon Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "social_icon_gap",
+      "label": "Gap Between Icons",
+      "min": 8,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "social_hover_opacity",
+      "label": "Icon Hover Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 60
+    },
+    {
+      "type": "header",
+      "content": "Text Style Settings"
+    },
+    {
+      "type": "select",
+      "id": "social_text_tag",
+      "label": "Social Text HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h6"
+    },
+    {
+      "type": "range",
+      "id": "social_text_font_size",
+      "label": "Social Text Font Size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "social_text_color",
+      "label": "Social Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "Show/Hide Social Platforms"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_facebook",
+      "label": "Show Facebook",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_instagram",
+      "label": "Show Instagram",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_twitter",
+      "label": "Show X (Twitter)",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_tiktok",
+      "label": "Show TikTok",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_youtube",
+      "label": "Show YouTube",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_pinterest",
+      "label": "Show Pinterest",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_linkedin",
+      "label": "Show LinkedIn",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Footer Links"
+    },
+    {
+      "type": "select",
+      "id": "footer_text_tag",
+      "label": "Footer Text HTML Tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h6"
+    },
+    {
+      "type": "range",
+      "id": "footer_font_size",
+      "label": "Footer Font Size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "footer_text_color",
+      "label": "Footer Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "footer_gap",
+      "label": "Gap Between Footer Links",
+      "min": 0,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "footer_padding_top",
+      "label": "Footer Top Padding",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "footer_hover_opacity",
+      "label": "Footer Link Hover Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 60
+    },
+    {
+      "type": "header",
+      "content": "💱 Currency Selector"
+    },
+    {
+      "type": "paragraph",
+      "content": "Enable and style the currency selector in Theme Settings → Currency & Localization"
+    },
+    {
+      "type": "checkbox",
+      "id": "currency_enable_spacing",
+      "label": "Add spacing above currency selector",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "currency_spacing_top",
+      "label": "Spacing amount",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "Footer Link Items"
+    },
+    {
+      "type": "text",
+      "id": "footer_link_1_label",
+      "label": "Footer Link 1 Label"
+    },
+    {
+      "type": "url",
+      "id": "footer_link_1_url",
+      "label": "Footer Link 1 URL"
+    },
+    {
+      "type": "checkbox",
+      "id": "footer_link_1_new_tab",
+      "label": "Open in New Tab",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "footer_link_2_label",
+      "label": "Footer Link 2 Label"
+    },
+    {
+      "type": "url",
+      "id": "footer_link_2_url",
+      "label": "Footer Link 2 URL"
+    },
+    {
+      "type": "checkbox",
+      "id": "footer_link_2_new_tab",
+      "label": "Open in New Tab",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "footer_link_3_label",
+      "label": "Footer Link 3 Label"
+    },
+    {
+      "type": "url",
+      "id": "footer_link_3_url",
+      "label": "Footer Link 3 URL"
+    },
+    {
+      "type": "checkbox",
+      "id": "footer_link_3_new_tab",
+      "label": "Open in New Tab",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "footer_link_4_label",
+      "label": "Footer Link 4 Label"
+    },
+    {
+      "type": "url",
+      "id": "footer_link_4_url",
+      "label": "Footer Link 4 URL"
+    },
+    {
+      "type": "checkbox",
+      "id": "footer_link_4_new_tab",
+      "label": "Open in New Tab",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "footer_link_5_label",
+      "label": "Footer Link 5 Label"
+    },
+    {
+      "type": "url",
+      "id": "footer_link_5_url",
+      "label": "Footer Link 5 URL"
+    },
+    {
+      "type": "checkbox",
+      "id": "footer_link_5_new_tab",
+      "label": "Open in New Tab",
+      "default": false
+    }
+  ],
+  "blocks": [
+    {
+      "type": "menu_link",
+      "name": "🔗 Menu Link",
+      "settings": [
+        {
+          "type": "header",
+          "content": "Link Settings"
+        },
+        {
+          "type": "text",
+          "id": "link_label",
+          "label": "Link Label",
+          "default": "Menu Item"
+        },
+        {
+          "type": "url",
+          "id": "link_url",
+          "label": "Link URL"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_new_tab",
+          "label": "Open in New Tab",
+          "default": false
+        },
+        {
+          "type": "header",
+          "content": "Sub-Menu"
+        },
+        {
+          "type": "checkbox",
+          "id": "enable_submenu",
+          "label": "Enable Sub-Menu",
+          "default": false,
+          "info": "Add child links under this menu item"
+        },
+        {
+          "type": "select",
+          "id": "submenu_source",
+          "label": "Sub-Menu Source",
+          "options": [
+            { "value": "manual", "label": "Manual (add links below)" },
+            { "value": "shopify_menu", "label": "Shopify Navigation Menu" }
+          ],
+          "default": "manual"
+        },
+        {
+          "type": "link_list",
+          "id": "shopify_menu",
+          "label": "Select Shopify Menu",
+          "info": "Only used when source is 'Shopify Navigation Menu'"
+        },
+        {
+          "type": "header",
+          "content": "Manual Sub-Links (up to 6)"
+        },
+        {
+          "type": "paragraph",
+          "content": "Only used when Sub-Menu Source is 'Manual'"
+        },
+        {
+          "type": "text",
+          "id": "sub_link_1_label",
+          "label": "Sub-Link 1 Label"
+        },
+        {
+          "type": "url",
+          "id": "sub_link_1_url",
+          "label": "Sub-Link 1 URL"
+        },
+        {
+          "type": "checkbox",
+          "id": "sub_link_1_new_tab",
+          "label": "Open in New Tab",
+          "default": false
+        },
+        {
+          "type": "text",
+          "id": "sub_link_2_label",
+          "label": "Sub-Link 2 Label"
+        },
+        {
+          "type": "url",
+          "id": "sub_link_2_url",
+          "label": "Sub-Link 2 URL"
+        },
+        {
+          "type": "checkbox",
+          "id": "sub_link_2_new_tab",
+          "label": "Open in New Tab",
+          "default": false
+        },
+        {
+          "type": "text",
+          "id": "sub_link_3_label",
+          "label": "Sub-Link 3 Label"
+        },
+        {
+          "type": "url",
+          "id": "sub_link_3_url",
+          "label": "Sub-Link 3 URL"
+        },
+        {
+          "type": "checkbox",
+          "id": "sub_link_3_new_tab",
+          "label": "Open in New Tab",
+          "default": false
+        },
+        {
+          "type": "text",
+          "id": "sub_link_4_label",
+          "label": "Sub-Link 4 Label"
+        },
+        {
+          "type": "url",
+          "id": "sub_link_4_url",
+          "label": "Sub-Link 4 URL"
+        },
+        {
+          "type": "checkbox",
+          "id": "sub_link_4_new_tab",
+          "label": "Open in New Tab",
+          "default": false
+        },
+        {
+          "type": "text",
+          "id": "sub_link_5_label",
+          "label": "Sub-Link 5 Label"
+        },
+        {
+          "type": "url",
+          "id": "sub_link_5_url",
+          "label": "Sub-Link 5 URL"
+        },
+        {
+          "type": "checkbox",
+          "id": "sub_link_5_new_tab",
+          "label": "Open in New Tab",
+          "default": false
+        },
+        {
+          "type": "text",
+          "id": "sub_link_6_label",
+          "label": "Sub-Link 6 Label"
+        },
+        {
+          "type": "url",
+          "id": "sub_link_6_url",
+          "label": "Sub-Link 6 URL"
+        },
+        {
+          "type": "checkbox",
+          "id": "sub_link_6_new_tab",
+          "label": "Open in New Tab",
+          "default": false
+        },
+        {
+          "type": "header",
+          "content": "Featured Media (up to 4)"
+        },
+        {
+          "type": "paragraph",
+          "content": "Add images or videos that appear alongside sub-menu links. On desktop, drawer expands to show media grid."
+        },
+        {
+          "type": "paragraph",
+          "content": "Recommended size: 800 × 1200px (2:3 portrait ratio). For videos, use similar portrait dimensions (9:16 or 2:3)."
+        },
+        {
+          "type": "image_picker",
+          "id": "media_1_image",
+          "label": "Media 1 Image"
+        },
+        {
+          "type": "video",
+          "id": "media_1_video",
+          "label": "Media 1 Video (overrides image)"
+        },
+        {
+          "type": "text",
+          "id": "media_1_title",
+          "label": "Media 1 Title"
+        },
+        {
+          "type": "url",
+          "id": "media_1_url",
+          "label": "Media 1 Link"
+        },
+        {
+          "type": "image_picker",
+          "id": "media_2_image",
+          "label": "Media 2 Image"
+        },
+        {
+          "type": "video",
+          "id": "media_2_video",
+          "label": "Media 2 Video (overrides image)"
+        },
+        {
+          "type": "text",
+          "id": "media_2_title",
+          "label": "Media 2 Title"
+        },
+        {
+          "type": "url",
+          "id": "media_2_url",
+          "label": "Media 2 Link"
+        },
+        {
+          "type": "image_picker",
+          "id": "media_3_image",
+          "label": "Media 3 Image"
+        },
+        {
+          "type": "video",
+          "id": "media_3_video",
+          "label": "Media 3 Video (overrides image)"
+        },
+        {
+          "type": "text",
+          "id": "media_3_title",
+          "label": "Media 3 Title"
+        },
+        {
+          "type": "url",
+          "id": "media_3_url",
+          "label": "Media 3 Link"
+        },
+        {
+          "type": "image_picker",
+          "id": "media_4_image",
+          "label": "Media 4 Image"
+        },
+        {
+          "type": "video",
+          "id": "media_4_video",
+          "label": "Media 4 Video (overrides image)"
+        },
+        {
+          "type": "text",
+          "id": "media_4_title",
+          "label": "Media 4 Title"
+        },
+        {
+          "type": "url",
+          "id": "media_4_url",
+          "label": "Media 4 Link"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

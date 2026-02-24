@@ -1,0 +1,1986 @@
+{%- comment -%}
+  Dual Hero Section
+  - Two side-by-side media blocks (image or video)
+  - Customizable text positioning for each block
+  - Full control over typography and styling
+{%- endcomment -%}
+
+<section class="dual-hero-section" data-section-id="{{ section.id }}">
+  <div class="dual-hero-container">
+    
+    <!-- Left Block -->
+    <div class="dual-hero-block dual-hero-left"{% if settings.enable_image_preloader and settings.preloader_dual_hero %} data-has-preloader{% endif %}>
+      {% if settings.enable_image_preloader and settings.preloader_dual_hero %}
+      <div class="cs-image-preloader" data-image-preloader>
+        <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+      </div>
+      {% endif %}
+      
+      <div class="dual-hero-media">
+        {%- comment -%} Desktop Media {%- endcomment -%}
+        <div class="dual-hero-media-desktop">
+          {% if section.settings.left_video != blank %}
+            <video 
+              id="dual-hero-video-left-{{ section.id }}"
+              class="dual-hero-video"
+              autoplay 
+              muted 
+              loop 
+              playsinline
+              {% if section.settings.left_image != blank %}poster="{{ section.settings.left_image | image_url: width: 1200 }}"{% endif %}
+            >
+              {% for source in section.settings.left_video.sources %}
+                <source src="{{ source.url }}" type="{{ source.mime_type }}">
+              {% endfor %}
+            </video>
+          {% elsif section.settings.left_image != blank %}
+            <img 
+              src="{{ section.settings.left_image | image_url: width: 1200 }}"
+              srcset="{{ section.settings.left_image | image_url: width: 600 }} 600w,
+                      {{ section.settings.left_image | image_url: width: 900 }} 900w,
+                      {{ section.settings.left_image | image_url: width: 1200 }} 1200w,
+                      {{ section.settings.left_image | image_url: width: 1800 }} 1800w"
+              sizes="50vw"
+              alt="{{ section.settings.left_image.alt | default: section.settings.left_title }}"
+              loading="lazy"
+              class="dual-hero-image"
+              style="object-position: {{ section.settings.left_image_position_horizontal | default: 'center' }} {{ section.settings.left_image_position_vertical | default: 'center' }}"
+            >
+          {% else %}
+            <img 
+              src="{{ 'hero-default.jpg' | asset_url }}"
+              alt="Hero background"
+              loading="lazy"
+              class="dual-hero-image"
+            >
+          {% endif %}
+        </div>
+
+        {%- comment -%} Mobile Media {%- endcomment -%}
+        <div class="dual-hero-media-mobile">
+          {% if section.settings.left_mobile_video != blank %}
+            <video 
+              id="dual-hero-video-left-mobile-{{ section.id }}"
+              class="dual-hero-video"
+              autoplay 
+              muted 
+              loop 
+              playsinline
+              {% if section.settings.left_mobile_image != blank %}poster="{{ section.settings.left_mobile_image | image_url: width: 800 }}"{% endif %}
+            >
+              {% for source in section.settings.left_mobile_video.sources %}
+                <source src="{{ source.url }}" type="{{ source.mime_type }}">
+              {% endfor %}
+            </video>
+          {% elsif section.settings.left_mobile_image != blank %}
+            <img 
+              src="{{ section.settings.left_mobile_image | image_url: width: 800 }}"
+              srcset="{{ section.settings.left_mobile_image | image_url: width: 400 }} 400w,
+                      {{ section.settings.left_mobile_image | image_url: width: 600 }} 600w,
+                      {{ section.settings.left_mobile_image | image_url: width: 800 }} 800w"
+              sizes="100vw"
+              alt="{{ section.settings.left_mobile_image.alt | default: section.settings.left_title }}"
+              loading="lazy"
+              class="dual-hero-image"
+              style="object-position: {{ section.settings.left_mobile_image_position_horizontal | default: 'center' }} {{ section.settings.left_mobile_image_position_vertical | default: 'center' }}"
+            >
+          {% elsif section.settings.left_video != blank %}
+            <video 
+              class="dual-hero-video"
+              autoplay 
+              muted 
+              loop 
+              playsinline
+              {% if section.settings.left_image != blank %}poster="{{ section.settings.left_image | image_url: width: 800 }}"{% endif %}
+            >
+              {% for source in section.settings.left_video.sources %}
+                <source src="{{ source.url }}" type="{{ source.mime_type }}">
+              {% endfor %}
+            </video>
+          {% elsif section.settings.left_image != blank %}
+            <img 
+              src="{{ section.settings.left_image | image_url: width: 800 }}"
+              srcset="{{ section.settings.left_image | image_url: width: 400 }} 400w,
+                      {{ section.settings.left_image | image_url: width: 600 }} 600w,
+                      {{ section.settings.left_image | image_url: width: 800 }} 800w"
+              sizes="100vw"
+              alt="{{ section.settings.left_image.alt | default: section.settings.left_title }}"
+              loading="lazy"
+              class="dual-hero-image"
+              style="object-position: {{ section.settings.left_mobile_image_position_horizontal | default: section.settings.left_image_position_horizontal | default: 'center' }} {{ section.settings.left_mobile_image_position_vertical | default: section.settings.left_image_position_vertical | default: 'center' }}"
+            >
+          {% else %}
+            <img 
+              src="{{ 'hero-default.jpg' | asset_url }}"
+              alt="Hero background"
+              loading="lazy"
+              class="dual-hero-image"
+            >
+          {% endif %}
+        </div>
+      </div>
+      
+      {%- comment -%} Video Controls for Left Block {%- endcomment -%}
+      {% if section.settings.left_show_video_controls and section.settings.left_video != blank %}
+        <div class="dual-hero-video-controls dual-hero-video-controls--left">
+          {% if section.settings.show_play_pause_control %}
+            <button class="dual-hero-video-btn" id="dual-hero-play-pause-left-{{ section.id }}" aria-label="Play/Pause video">
+              <svg class="play-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <svg class="pause-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                <line x1="6" y1="4" x2="6" y2="20"></line>
+                <line x1="18" y1="4" x2="18" y2="20"></line>
+              </svg>
+            </button>
+          {% endif %}
+          {% if section.settings.show_mute_control %}
+            <button class="dual-hero-video-btn" id="dual-hero-mute-left-{{ section.id }}" aria-label="Mute/Unmute video">
+              <svg class="muted-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+              <svg class="unmuted-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+            </button>
+          {% endif %}
+        </div>
+      {% endif %}
+      
+      <div class="dual-hero-content dual-hero-content--{{ section.settings.left_text_position }}">
+        <div class="dual-hero-text-wrapper">
+          {% if section.settings.left_subtitle != blank %}
+            <{{ section.settings.subtitle_tag }} class="dual-hero-subtitle">
+              {{ section.settings.left_subtitle }}
+            </{{ section.settings.subtitle_tag }}>
+          {% endif %}
+          
+          {% if section.settings.left_title != blank %}
+            <{{ section.settings.title_tag }} class="dual-hero-title">
+              {{ section.settings.left_title }}
+            </{{ section.settings.title_tag }}>
+          {% endif %}
+          
+          {% if section.settings.left_description != blank %}
+            <p class="dual-hero-description">{{ section.settings.left_description }}</p>
+          {% endif %}
+          
+          {% if section.settings.left_button_text != blank %}
+            <a href="{{ section.settings.left_button_url }}" class="dual-hero-button {% if section.settings.button_style == 'underline' %}dual-hero-button--underline{% else %}dual-hero-button--solid{% endif %}"{% if section.settings.left_button_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+              <{{ section.settings.button_tag }}>{{ section.settings.left_button_text }}</{{ section.settings.button_tag }}>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+      
+      {% if section.settings.left_link_url != blank %}
+        <a href="{{ section.settings.left_link_url }}" class="dual-hero-link-overlay" aria-label="{{ section.settings.left_title }}"{% if section.settings.left_link_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}></a>
+      {% endif %}
+    </div>
+    
+    <!-- Right Block -->
+    <div class="dual-hero-block dual-hero-right"{% if settings.enable_image_preloader and settings.preloader_dual_hero %} data-has-preloader{% endif %}>
+      {% if settings.enable_image_preloader and settings.preloader_dual_hero %}
+      <div class="cs-image-preloader" data-image-preloader>
+        <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+      </div>
+      {% endif %}
+      
+      <div class="dual-hero-media">
+        {%- comment -%} Desktop Media {%- endcomment -%}
+        <div class="dual-hero-media-desktop">
+          {% if section.settings.right_video != blank %}
+            <video 
+              id="dual-hero-video-right-{{ section.id }}"
+              class="dual-hero-video"
+              autoplay 
+              muted 
+              loop 
+              playsinline
+              {% if section.settings.right_image != blank %}poster="{{ section.settings.right_image | image_url: width: 1200 }}"{% endif %}
+            >
+              {% for source in section.settings.right_video.sources %}
+                <source src="{{ source.url }}" type="{{ source.mime_type }}">
+              {% endfor %}
+            </video>
+          {% elsif section.settings.right_image != blank %}
+            <img 
+              src="{{ section.settings.right_image | image_url: width: 1200 }}"
+              srcset="{{ section.settings.right_image | image_url: width: 600 }} 600w,
+                      {{ section.settings.right_image | image_url: width: 900 }} 900w,
+                      {{ section.settings.right_image | image_url: width: 1200 }} 1200w,
+                      {{ section.settings.right_image | image_url: width: 1800 }} 1800w"
+              sizes="50vw"
+              alt="{{ section.settings.right_image.alt | default: section.settings.right_title }}"
+              loading="lazy"
+              class="dual-hero-image"
+              style="object-position: {{ section.settings.right_image_position_horizontal | default: 'center' }} {{ section.settings.right_image_position_vertical | default: 'center' }}"
+            >
+          {% else %}
+            <img 
+              src="{{ 'hero-default.jpg' | asset_url }}"
+              alt="Hero background"
+              loading="lazy"
+              class="dual-hero-image"
+            >
+          {% endif %}
+        </div>
+
+        {%- comment -%} Mobile Media {%- endcomment -%}
+        <div class="dual-hero-media-mobile">
+          {% if section.settings.right_mobile_video != blank %}
+            <video 
+              id="dual-hero-video-right-mobile-{{ section.id }}"
+              class="dual-hero-video"
+              autoplay 
+              muted 
+              loop 
+              playsinline
+              {% if section.settings.right_mobile_image != blank %}poster="{{ section.settings.right_mobile_image | image_url: width: 800 }}"{% endif %}
+            >
+              {% for source in section.settings.right_mobile_video.sources %}
+                <source src="{{ source.url }}" type="{{ source.mime_type }}">
+              {% endfor %}
+            </video>
+          {% elsif section.settings.right_mobile_image != blank %}
+            <img 
+              src="{{ section.settings.right_mobile_image | image_url: width: 800 }}"
+              srcset="{{ section.settings.right_mobile_image | image_url: width: 400 }} 400w,
+                      {{ section.settings.right_mobile_image | image_url: width: 600 }} 600w,
+                      {{ section.settings.right_mobile_image | image_url: width: 800 }} 800w"
+              sizes="100vw"
+              alt="{{ section.settings.right_mobile_image.alt | default: section.settings.right_title }}"
+              loading="lazy"
+              class="dual-hero-image"
+              style="object-position: {{ section.settings.right_mobile_image_position_horizontal | default: 'center' }} {{ section.settings.right_mobile_image_position_vertical | default: 'center' }}"
+            >
+          {% elsif section.settings.right_video != blank %}
+            <video 
+              class="dual-hero-video"
+              autoplay 
+              muted 
+              loop 
+              playsinline
+              {% if section.settings.right_image != blank %}poster="{{ section.settings.right_image | image_url: width: 800 }}"{% endif %}
+            >
+              {% for source in section.settings.right_video.sources %}
+                <source src="{{ source.url }}" type="{{ source.mime_type }}">
+              {% endfor %}
+            </video>
+          {% elsif section.settings.right_image != blank %}
+            <img 
+              src="{{ section.settings.right_image | image_url: width: 800 }}"
+              srcset="{{ section.settings.right_image | image_url: width: 400 }} 400w,
+                      {{ section.settings.right_image | image_url: width: 600 }} 600w,
+                      {{ section.settings.right_image | image_url: width: 800 }} 800w"
+              sizes="100vw"
+              alt="{{ section.settings.right_image.alt | default: section.settings.right_title }}"
+              loading="lazy"
+              class="dual-hero-image"
+              style="object-position: {{ section.settings.right_mobile_image_position_horizontal | default: section.settings.right_image_position_horizontal | default: 'center' }} {{ section.settings.right_mobile_image_position_vertical | default: section.settings.right_image_position_vertical | default: 'center' }}"
+            >
+          {% else %}
+            <img 
+              src="{{ 'hero-default.jpg' | asset_url }}"
+              alt="Hero background"
+              loading="lazy"
+              class="dual-hero-image"
+            >
+          {% endif %}
+        </div>
+      </div>
+      
+      {%- comment -%} Video Controls for Right Block {%- endcomment -%}
+      {% if section.settings.right_show_video_controls and section.settings.right_video != blank %}
+        <div class="dual-hero-video-controls dual-hero-video-controls--right">
+          {% if section.settings.show_play_pause_control %}
+            <button class="dual-hero-video-btn" id="dual-hero-play-pause-right-{{ section.id }}" aria-label="Play/Pause video">
+              <svg class="play-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <svg class="pause-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                <line x1="6" y1="4" x2="6" y2="20"></line>
+                <line x1="18" y1="4" x2="18" y2="20"></line>
+              </svg>
+            </button>
+          {% endif %}
+          {% if section.settings.show_mute_control %}
+            <button class="dual-hero-video-btn" id="dual-hero-mute-right-{{ section.id }}" aria-label="Mute/Unmute video">
+              <svg class="muted-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+              <svg class="unmuted-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+            </button>
+          {% endif %}
+        </div>
+      {% endif %}
+      
+      <div class="dual-hero-content dual-hero-content--{{ section.settings.right_text_position }}">
+        <div class="dual-hero-text-wrapper">
+          {% if section.settings.right_subtitle != blank %}
+            <{{ section.settings.subtitle_tag }} class="dual-hero-subtitle">
+              {{ section.settings.right_subtitle }}
+            </{{ section.settings.subtitle_tag }}>
+          {% endif %}
+          
+          {% if section.settings.right_title != blank %}
+            <{{ section.settings.title_tag }} class="dual-hero-title">
+              {{ section.settings.right_title }}
+            </{{ section.settings.title_tag }}>
+          {% endif %}
+          
+          {% if section.settings.right_description != blank %}
+            <p class="dual-hero-description">{{ section.settings.right_description }}</p>
+          {% endif %}
+          
+          {% if section.settings.right_button_text != blank %}
+            <a href="{{ section.settings.right_button_url }}" class="dual-hero-button {% if section.settings.button_style == 'underline' %}dual-hero-button--underline{% else %}dual-hero-button--solid{% endif %}"{% if section.settings.right_button_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+              <{{ section.settings.button_tag }}>{{ section.settings.right_button_text }}</{{ section.settings.button_tag }}>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+      
+      {% if section.settings.right_link_url != blank %}
+        <a href="{{ section.settings.right_link_url }}" class="dual-hero-link-overlay" aria-label="{{ section.settings.right_title }}"{% if section.settings.right_link_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}></a>
+      {% endif %}
+    </div>
+    
+  </div>
+</section>
+
+<style>
+  #shopify-section-{{ section.id }} {
+    /* ===== Base Styles ===== */
+  }
+  
+  #shopify-section-{{ section.id }} .dual-hero-wrapper,
+  #shopify-section-{{ section.id }} .dual-hero-section {
+    width: 100%;
+    max-width: 100%;
+    background: {{ section.settings.section_bg_color }};
+    overflow-x: hidden;
+  }
+
+  #shopify-section-{{ section.id }} .dual-hero-section {
+    padding: {{ section.settings.section_padding_top }}px 0 {{ section.settings.section_padding_bottom }}px;
+  }
+
+  /* Full-width on desktop only */
+  @media (min-width: 769px) {
+    #shopify-section-{{ section.id }} .dual-hero-wrapper,
+    #shopify-section-{{ section.id }} .dual-hero-section {
+      width: 100vw;
+      max-width: 100vw;
+      margin-left: calc(-50vw + 50%);
+      margin-right: calc(-50vw + 50%);
+    }
+  }
+
+  #shopify-section-{{ section.id }} .dual-hero-container {
+    display: flex;
+    gap: {{ section.settings.gap }}px;
+    width: 100%;
+    padding: 0 {{ section.settings.side_padding }}px;
+  }
+
+  #shopify-section-{{ section.id }} .dual-hero-block {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    height: {{ section.settings.desktop_height }}vh;
+  }
+
+  /* ===== Media Styles ===== */
+  .dual-hero-media {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Desktop/Mobile media visibility */
+  .dual-hero-media-desktop {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  .dual-hero-media-mobile {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  .dual-hero-image,
+  .dual-hero-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .dual-hero-placeholder {
+    width: 100%;
+    height: 100%;
+    background: {{ section.settings.placeholder_color }};
+  }
+
+  /* ===== Image Preloader ===== */
+  {% if settings.enable_image_preloader and settings.preloader_dual_hero %}
+  .dual-hero-block .cs-image-preloader {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: {{ settings.image_preloader_bg | default: '#f5f5f5' }};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+  
+  .dual-hero-block .cs-image-preloader.loaded {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  
+  .dual-hero-block .cs-image-preloader-text {
+    font-family: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--family);
+    font-weight: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--weight);
+    font-style: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--style);
+    font-size: {{ settings.image_preloader_size | default: 14 }}px;
+    color: {{ settings.image_preloader_color | default: '#000000' }};
+    {% if settings.image_preloader_uppercase %}
+    text-transform: uppercase;
+    {% endif %}
+    letter-spacing: {{ settings.image_preloader_spacing | default: 2 }}px;
+    animation: cs-preloader-pulse 1.5s ease-in-out infinite;
+  }
+  
+  @keyframes cs-preloader-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  {% endif %}
+
+  /* ===== Content Positioning ===== */
+  .dual-hero-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: {{ section.settings.content_padding }}px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .dual-hero-text-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.text_gap }}px;
+    pointer-events: auto;
+    max-width: {{ section.settings.text_max_width }}px;
+    text-align: inherit;
+  }
+
+  /* Position Variants */
+  .dual-hero-content--top-left {
+    justify-content: flex-start;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .dual-hero-content--top-left .dual-hero-text-wrapper {
+    align-items: flex-start;
+  }
+
+  .dual-hero-content--top-center {
+    justify-content: flex-start;
+    align-items: center;
+    text-align: center;
+  }
+
+  .dual-hero-content--top-center .dual-hero-text-wrapper {
+    align-items: center;
+  }
+
+  .dual-hero-content--top-right {
+    justify-content: flex-start;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .dual-hero-content--top-right .dual-hero-text-wrapper {
+    align-items: flex-end;
+  }
+
+  .dual-hero-content--center-left {
+    justify-content: center;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .dual-hero-content--center-left .dual-hero-text-wrapper {
+    align-items: flex-start;
+  }
+
+  .dual-hero-content--center-center {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  .dual-hero-content--center-center .dual-hero-text-wrapper {
+    align-items: center;
+  }
+
+  .dual-hero-content--center-right {
+    justify-content: center;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .dual-hero-content--center-right .dual-hero-text-wrapper {
+    align-items: flex-end;
+  }
+
+  .dual-hero-content--bottom-left {
+    justify-content: flex-end;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .dual-hero-content--bottom-left .dual-hero-text-wrapper {
+    align-items: flex-start;
+  }
+
+  .dual-hero-content--bottom-center {
+    justify-content: flex-end;
+    align-items: center;
+    text-align: center;
+  }
+
+  .dual-hero-content--bottom-center .dual-hero-text-wrapper {
+    align-items: center;
+  }
+
+  .dual-hero-content--bottom-right {
+    justify-content: flex-end;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .dual-hero-content--bottom-right .dual-hero-text-wrapper {
+    align-items: flex-end;
+  }
+
+  /* ===== Typography ===== */
+  .dual-hero-subtitle {
+    font-family: var(--font-{{ section.settings.subtitle_tag }}--family);
+    font-weight: var(--font-{{ section.settings.subtitle_tag }}--weight);
+    font-style: var(--font-{{ section.settings.subtitle_tag }}--style);
+    font-size: {{ section.settings.subtitle_size }}px;
+    color: {{ section.settings.subtitle_color }};
+    margin: 0;
+    text-transform: {{ section.settings.subtitle_transform }};
+    letter-spacing: {{ section.settings.subtitle_letter_spacing | divided_by: 100.0 }}em;
+  }
+
+  .dual-hero-title {
+    font-family: var(--font-{{ section.settings.title_tag }}--family);
+    font-weight: var(--font-{{ section.settings.title_tag }}--weight);
+    font-style: var(--font-{{ section.settings.title_tag }}--style);
+    font-size: {{ section.settings.title_size }}px;
+    color: {{ section.settings.title_color }};
+    margin: 0;
+    text-transform: {{ section.settings.title_transform }};
+    letter-spacing: {{ section.settings.title_letter_spacing | divided_by: 100.0 }}em;
+    line-height: {{ section.settings.title_line_height | divided_by: 10.0 }};
+  }
+
+  .dual-hero-description {
+    font-size: {{ section.settings.description_size }}px;
+    color: {{ section.settings.description_color }};
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  /* ===== Button Styles ===== */
+  .dual-hero-button {
+    display: inline-block;
+    text-decoration: none;
+    font-family: var(--font-{{ section.settings.button_tag }}--family);
+    font-weight: var(--font-{{ section.settings.button_tag }}--weight);
+    font-style: var(--font-{{ section.settings.button_tag }}--style);
+    font-size: {{ section.settings.button_font_size }}px;
+    text-transform: {{ section.settings.button_transform }};
+    letter-spacing: {{ section.settings.button_letter_spacing | divided_by: 100.0 }}em;
+    transition: all 0.3s ease;
+    margin-top: {{ section.settings.button_margin_top }}px;
+  }
+
+  .dual-hero-button h1,
+  .dual-hero-button h2,
+  .dual-hero-button h3,
+  .dual-hero-button h4,
+  .dual-hero-button h5,
+  .dual-hero-button h6,
+  .dual-hero-button p,
+  .dual-hero-button span {
+    margin: 0;
+    font-size: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+    font-style: inherit;
+    color: inherit;
+  }
+
+  .dual-hero-button--solid {
+    padding: {{ section.settings.button_padding_y }}px {{ section.settings.button_padding_x }}px;
+    background: {{ section.settings.button_bg_color }};
+    color: {{ section.settings.button_text_color }};
+    border: {{ section.settings.button_border_width }}px solid {{ section.settings.button_border_color }};
+  }
+
+  .dual-hero-button--solid:hover {
+    background: {{ section.settings.button_hover_bg_color }};
+    color: {{ section.settings.button_hover_text_color }};
+    border-color: {{ section.settings.button_hover_border_color }};
+  }
+
+  .dual-hero-button--underline {
+    color: {{ section.settings.button_text_color }};
+    padding: 4px 0;
+    border-bottom: {{ section.settings.underline_thickness }}px solid {{ section.settings.button_text_color }};
+  }
+
+  .dual-hero-button--underline:hover {
+    opacity: 0.7;
+  }
+
+  /* ===== Link Overlay ===== */
+  .dual-hero-link-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  /* ===== Hover Effects ===== */
+  {% if section.settings.enable_hover_zoom %}
+  .dual-hero-block:hover .dual-hero-image,
+  .dual-hero-block:hover .dual-hero-video {
+    transform: scale(1.05);
+  }
+
+  .dual-hero-image,
+  .dual-hero-video {
+    transition: transform 0.6s ease;
+  }
+  {% endif %}
+
+  {% if section.settings.enable_overlay %}
+  .dual-hero-media::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: {{ section.settings.overlay_color }};
+    opacity: {{ section.settings.overlay_opacity | divided_by: 100.0 }};
+    pointer-events: none;
+  }
+  {% endif %}
+
+  /* ===== Video Controls ===== */
+  .dual-hero-video-controls {
+    position: absolute;
+    bottom: {{ section.settings.video_controls_bottom }}px;
+    z-index: 20;
+    display: flex;
+    gap: 12px;
+  }
+
+  .dual-hero-video-controls--left {
+    right: {{ section.settings.video_controls_right }}px;
+  }
+
+  .dual-hero-video-controls--right {
+    right: {{ section.settings.video_controls_right }}px;
+  }
+
+  .dual-hero-video-btn {
+    width: {{ section.settings.video_controls_size }}px;
+    height: {{ section.settings.video_controls_size }}px;
+    border-radius: 50%;
+    background: transparent;
+    border: 2px solid {{ section.settings.video_controls_border_color }};
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    color: {{ section.settings.video_controls_icon_color }};
+    padding: 0;
+  }
+
+  .dual-hero-video-btn:hover {
+    transform: scale(1.1);
+    opacity: 0.8;
+  }
+
+  .dual-hero-video-btn:active {
+    transform: scale(0.95);
+  }
+
+  .dual-hero-video-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* ===== Mobile Styles ===== */
+  @media (max-width: 768px) {
+    #shopify-section-{{ section.id }} .dual-hero-wrapper,
+    #shopify-section-{{ section.id }} .dual-hero-section {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+      overflow-x: hidden;
+    }
+
+    #shopify-section-{{ section.id }} .dual-hero-container {
+      flex-direction: {{ section.settings.mobile_layout }};
+      gap: {{ section.settings.mobile_gap }}px;
+      padding: 0 {{ section.settings.mobile_side_padding }}px;
+      max-width: 100%;
+      overflow-x: hidden;
+      flex-wrap: nowrap;
+    }
+
+    #shopify-section-{{ section.id }} .dual-hero-block {
+      height: {{ section.settings.mobile_height }}vh;
+      min-height: 250px;
+      aspect-ratio: unset;
+      position: relative;
+      {% if section.settings.mobile_layout == 'column' %}
+      flex: none;
+      width: 100%;
+      {% else %}
+      flex: 1;
+      {% endif %}
+    }
+
+    .dual-hero-media-desktop {
+      display: none !important;
+      visibility: hidden !important;
+    }
+
+    .dual-hero-media-mobile {
+      display: block !important;
+      visibility: visible !important;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    #shopify-section-{{ section.id }} .dual-hero-title {
+      font-size: {{ section.settings.mobile_title_size }}px;
+    }
+
+    #shopify-section-{{ section.id }} .dual-hero-subtitle {
+      font-size: {{ section.settings.mobile_subtitle_size }}px;
+    }
+
+    #shopify-section-{{ section.id }} .dual-hero-description {
+      font-size: {{ section.settings.mobile_description_size }}px;
+    }
+
+    #shopify-section-{{ section.id }} .dual-hero-button {
+      font-size: {{ section.settings.mobile_button_font_size }}px;
+    }
+
+    #shopify-section-{{ section.id }} .dual-hero-content {
+      padding: {{ section.settings.mobile_content_padding }}px;
+    }
+
+    #shopify-section-{{ section.id }} .dual-hero-section {
+      padding: {{ section.settings.mobile_section_padding_top }}px 0 {{ section.settings.mobile_section_padding_bottom }}px;
+    }
+
+    /* Video Controls - Mobile */
+    #shopify-section-{{ section.id }} .dual-hero-video-controls {
+      bottom: {{ section.settings.video_controls_bottom_mobile }}px;
+      gap: 10px;
+    }
+
+    #shopify-section-{{ section.id }} .dual-hero-video-controls--left,
+    #shopify-section-{{ section.id }} .dual-hero-video-controls--right {
+      right: {{ section.settings.video_controls_right_mobile }}px;
+    }
+
+    #shopify-section-{{ section.id }} .dual-hero-video-btn {
+      width: {{ section.settings.video_controls_size_mobile }}px;
+      height: {{ section.settings.video_controls_size_mobile }}px;
+    }
+
+    #shopify-section-{{ section.id }} .dual-hero-video-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+</style>
+
+{%- comment -%} Video Controls JavaScript {%- endcomment -%}
+<script>
+(function() {
+  // Left Video Controls
+  const leftVideo = document.getElementById('dual-hero-video-left-{{ section.id }}');
+  const leftPlayPauseBtn = document.getElementById('dual-hero-play-pause-left-{{ section.id }}');
+  const leftMuteBtn = document.getElementById('dual-hero-mute-left-{{ section.id }}');
+
+  if (leftVideo && leftPlayPauseBtn) {
+    const playIcon = leftPlayPauseBtn.querySelector('.play-icon');
+    const pauseIcon = leftPlayPauseBtn.querySelector('.pause-icon');
+
+    // Set initial state (video autoplays, so show pause icon)
+    if (pauseIcon) pauseIcon.style.display = 'block';
+    if (playIcon) playIcon.style.display = 'none';
+
+    leftPlayPauseBtn.addEventListener('click', function() {
+      if (leftVideo.paused) {
+        leftVideo.play().catch(() => {});
+        if (playIcon) playIcon.style.display = 'none';
+        if (pauseIcon) pauseIcon.style.display = 'block';
+      } else {
+        leftVideo.pause();
+        if (playIcon) playIcon.style.display = 'block';
+        if (pauseIcon) pauseIcon.style.display = 'none';
+      }
+    });
+  }
+
+  if (leftVideo && leftMuteBtn) {
+    const mutedIcon = leftMuteBtn.querySelector('.muted-icon');
+    const unmutedIcon = leftMuteBtn.querySelector('.unmuted-icon');
+
+    // Set initial state (video starts muted)
+    if (mutedIcon) mutedIcon.style.display = 'block';
+    if (unmutedIcon) unmutedIcon.style.display = 'none';
+
+    leftMuteBtn.addEventListener('click', function() {
+      if (leftVideo.muted) {
+        leftVideo.muted = false;
+        if (mutedIcon) mutedIcon.style.display = 'none';
+        if (unmutedIcon) unmutedIcon.style.display = 'block';
+      } else {
+        leftVideo.muted = true;
+        if (mutedIcon) mutedIcon.style.display = 'block';
+        if (unmutedIcon) unmutedIcon.style.display = 'none';
+      }
+    });
+  }
+
+  // Right Video Controls
+  const rightVideo = document.getElementById('dual-hero-video-right-{{ section.id }}');
+  const rightPlayPauseBtn = document.getElementById('dual-hero-play-pause-right-{{ section.id }}');
+  const rightMuteBtn = document.getElementById('dual-hero-mute-right-{{ section.id }}');
+
+  if (rightVideo && rightPlayPauseBtn) {
+    const playIcon = rightPlayPauseBtn.querySelector('.play-icon');
+    const pauseIcon = rightPlayPauseBtn.querySelector('.pause-icon');
+
+    // Set initial state (video autoplays, so show pause icon)
+    if (pauseIcon) pauseIcon.style.display = 'block';
+    if (playIcon) playIcon.style.display = 'none';
+
+    rightPlayPauseBtn.addEventListener('click', function() {
+      if (rightVideo.paused) {
+        rightVideo.play().catch(() => {});
+        if (playIcon) playIcon.style.display = 'none';
+        if (pauseIcon) pauseIcon.style.display = 'block';
+      } else {
+        rightVideo.pause();
+        if (playIcon) playIcon.style.display = 'block';
+        if (pauseIcon) pauseIcon.style.display = 'none';
+      }
+    });
+  }
+
+  if (rightVideo && rightMuteBtn) {
+    const mutedIcon = rightMuteBtn.querySelector('.muted-icon');
+    const unmutedIcon = rightMuteBtn.querySelector('.unmuted-icon');
+
+    // Set initial state (video starts muted)
+    if (mutedIcon) mutedIcon.style.display = 'block';
+    if (unmutedIcon) unmutedIcon.style.display = 'none';
+
+    rightMuteBtn.addEventListener('click', function() {
+      if (rightVideo.muted) {
+        rightVideo.muted = false;
+        if (mutedIcon) mutedIcon.style.display = 'none';
+        if (unmutedIcon) unmutedIcon.style.display = 'block';
+      } else {
+        rightVideo.muted = true;
+        if (mutedIcon) mutedIcon.style.display = 'block';
+        if (unmutedIcon) unmutedIcon.style.display = 'none';
+      }
+    });
+  }
+
+  // Image Preloader Handler
+  {% if settings.enable_image_preloader and settings.preloader_dual_hero %}
+  function initDualHeroPreloaders() {
+    const blocks = section.querySelectorAll('[data-has-preloader]');
+    blocks.forEach(block => {
+      const preloader = block.querySelector('[data-image-preloader]');
+      if (!preloader) return;
+      
+      const img = block.querySelector('img');
+      const video = block.querySelector('video');
+      
+      if (img) {
+        if (img.complete && img.naturalHeight !== 0) {
+          preloader.classList.add('loaded');
+        } else {
+          img.addEventListener('load', () => preloader.classList.add('loaded'));
+          img.addEventListener('error', () => preloader.classList.add('loaded'));
+        }
+      } else if (video) {
+        if (video.readyState >= 3) {
+          preloader.classList.add('loaded');
+        } else {
+          video.addEventListener('canplay', () => preloader.classList.add('loaded'));
+          video.addEventListener('loadeddata', () => preloader.classList.add('loaded'));
+        }
+      } else {
+        // No media, hide preloader
+        preloader.classList.add('loaded');
+      }
+    });
+  }
+  initDualHeroPreloaders();
+  {% endif %}
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Dual Hero",
+  "tag": "section",
+  "class": "dual-hero-wrapper",
+  "settings": [
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "🖼️ LEFT BLOCK"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "image_picker",
+      "id": "left_image",
+      "label": "Image"
+    },
+    {
+      "type": "select",
+      "id": "left_image_position_horizontal",
+      "label": "Image Focal Point (Horizontal)",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "left_image_position_vertical",
+      "label": "Image Focal Point (Vertical)",
+      "default": "center",
+      "options": [
+        { "value": "top", "label": "Top" },
+        { "value": "center", "label": "Center" },
+        { "value": "bottom", "label": "Bottom" }
+      ]
+    },
+    {
+      "type": "video",
+      "id": "left_video",
+      "label": "Video (overrides image)"
+    },
+    {
+      "type": "checkbox",
+      "id": "left_show_video_controls",
+      "label": "Show video controls",
+      "default": false,
+      "info": "Display play/pause and mute buttons for left video"
+    },
+    {
+      "type": "header",
+      "content": "Left Block Mobile Media"
+    },
+    {
+      "type": "image_picker",
+      "id": "left_mobile_image",
+      "label": "Mobile Image",
+      "info": "Optional: Different image for mobile. Falls back to desktop if not set."
+    },
+    {
+      "type": "select",
+      "id": "left_mobile_image_position_horizontal",
+      "label": "Mobile Focal Point (Horizontal)",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "left_mobile_image_position_vertical",
+      "label": "Mobile Focal Point (Vertical)",
+      "default": "center",
+      "options": [
+        { "value": "top", "label": "Top" },
+        { "value": "center", "label": "Center" },
+        { "value": "bottom", "label": "Bottom" }
+      ]
+    },
+    {
+      "type": "video",
+      "id": "left_mobile_video",
+      "label": "Mobile Video",
+      "info": "Optional: Different video for mobile. Falls back to desktop if not set."
+    },
+    {
+      "type": "text",
+      "id": "left_subtitle",
+      "label": "Subtitle"
+    },
+    {
+      "type": "text",
+      "id": "left_title",
+      "label": "Title",
+      "default": "Collection Title"
+    },
+    {
+      "type": "textarea",
+      "id": "left_description",
+      "label": "Description"
+    },
+    {
+      "type": "text",
+      "id": "left_button_text",
+      "label": "Button text",
+      "default": "DISCOVER"
+    },
+    {
+      "type": "url",
+      "id": "left_button_url",
+      "label": "Button URL"
+    },
+    {
+      "type": "checkbox",
+      "id": "left_button_new_tab",
+      "label": "Open in new tab",
+      "default": false
+    },
+    {
+      "type": "url",
+      "id": "left_link_url",
+      "label": "Block link",
+      "info": "Makes the image/video area clickable. Works alongside button."
+    },
+    {
+      "type": "checkbox",
+      "id": "left_link_new_tab",
+      "label": "Open block link in new tab",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "left_text_position",
+      "label": "Text position",
+      "options": [
+        { "value": "top-left", "label": "Top Left" },
+        { "value": "top-center", "label": "Top Center" },
+        { "value": "top-right", "label": "Top Right" },
+        { "value": "center-left", "label": "Center Left" },
+        { "value": "center-center", "label": "Center" },
+        { "value": "center-right", "label": "Center Right" },
+        { "value": "bottom-left", "label": "Bottom Left" },
+        { "value": "bottom-center", "label": "Bottom Center" },
+        { "value": "bottom-right", "label": "Bottom Right" }
+      ],
+      "default": "bottom-center"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "🖼️ RIGHT BLOCK"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "image_picker",
+      "id": "right_image",
+      "label": "Image"
+    },
+    {
+      "type": "select",
+      "id": "right_image_position_horizontal",
+      "label": "Image Focal Point (Horizontal)",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "right_image_position_vertical",
+      "label": "Image Focal Point (Vertical)",
+      "default": "center",
+      "options": [
+        { "value": "top", "label": "Top" },
+        { "value": "center", "label": "Center" },
+        { "value": "bottom", "label": "Bottom" }
+      ]
+    },
+    {
+      "type": "video",
+      "id": "right_video",
+      "label": "Video (overrides image)"
+    },
+    {
+      "type": "checkbox",
+      "id": "right_show_video_controls",
+      "label": "Show video controls",
+      "default": false,
+      "info": "Display play/pause and mute buttons for right video"
+    },
+    {
+      "type": "header",
+      "content": "Right Block Mobile Media"
+    },
+    {
+      "type": "image_picker",
+      "id": "right_mobile_image",
+      "label": "Mobile Image",
+      "info": "Optional: Different image for mobile. Falls back to desktop if not set."
+    },
+    {
+      "type": "select",
+      "id": "right_mobile_image_position_horizontal",
+      "label": "Mobile Focal Point (Horizontal)",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "right_mobile_image_position_vertical",
+      "label": "Mobile Focal Point (Vertical)",
+      "default": "center",
+      "options": [
+        { "value": "top", "label": "Top" },
+        { "value": "center", "label": "Center" },
+        { "value": "bottom", "label": "Bottom" }
+      ]
+    },
+    {
+      "type": "video",
+      "id": "right_mobile_video",
+      "label": "Mobile Video",
+      "info": "Optional: Different video for mobile. Falls back to desktop if not set."
+    },
+    {
+      "type": "text",
+      "id": "right_subtitle",
+      "label": "Subtitle"
+    },
+    {
+      "type": "text",
+      "id": "right_title",
+      "label": "Title",
+      "default": "Featured Title"
+    },
+    {
+      "type": "textarea",
+      "id": "right_description",
+      "label": "Description"
+    },
+    {
+      "type": "text",
+      "id": "right_button_text",
+      "label": "Button text",
+      "default": "DISCOVER"
+    },
+    {
+      "type": "url",
+      "id": "right_button_url",
+      "label": "Button URL"
+    },
+    {
+      "type": "checkbox",
+      "id": "right_button_new_tab",
+      "label": "Open in new tab",
+      "default": false
+    },
+    {
+      "type": "url",
+      "id": "right_link_url",
+      "label": "Block link",
+      "info": "Makes the image/video area clickable. Works alongside button."
+    },
+    {
+      "type": "checkbox",
+      "id": "right_link_new_tab",
+      "label": "Open block link in new tab",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "right_text_position",
+      "label": "Text position",
+      "options": [
+        { "value": "top-left", "label": "Top Left" },
+        { "value": "top-center", "label": "Top Center" },
+        { "value": "top-right", "label": "Top Right" },
+        { "value": "center-left", "label": "Center Left" },
+        { "value": "center-center", "label": "Center" },
+        { "value": "center-right", "label": "Center Right" },
+        { "value": "bottom-left", "label": "Bottom Left" },
+        { "value": "bottom-center", "label": "Bottom Center" },
+        { "value": "bottom-right", "label": "Bottom Right" }
+      ],
+      "default": "bottom-center"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "📐 LAYOUT"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "range",
+      "id": "gap",
+      "label": "Gap between blocks",
+      "min": 0,
+      "max": 50,
+      "step": 2,
+      "unit": "px",
+      "default": 4
+    },
+    {
+      "type": "range",
+      "id": "side_padding",
+      "label": "Side padding",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "desktop_height",
+      "label": "Desktop height",
+      "min": 50,
+      "max": 100,
+      "step": 5,
+      "unit": "vh",
+      "default": 85,
+      "info": "Percentage of viewport height (85 = 85% of screen)"
+    },
+    {
+      "type": "range",
+      "id": "mobile_height",
+      "label": "Mobile height",
+      "min": 30,
+      "max": 100,
+      "step": 5,
+      "unit": "vh",
+      "default": 50,
+      "info": "Percentage of viewport height on mobile"
+    },
+    {
+      "type": "range",
+      "id": "content_padding",
+      "label": "Content padding",
+      "min": 10,
+      "max": 80,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "text_max_width",
+      "label": "Text max width",
+      "min": 200,
+      "max": 600,
+      "step": 20,
+      "unit": "px",
+      "default": 400
+    },
+    {
+      "type": "range",
+      "id": "text_gap",
+      "label": "Gap between text elements",
+      "min": 0,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "color",
+      "id": "section_bg_color",
+      "label": "Section background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "section_padding_top",
+      "label": "Section padding top",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "section_padding_bottom",
+      "label": "Section padding bottom",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "color",
+      "id": "placeholder_color",
+      "label": "Placeholder color",
+      "default": "#f0f0f0"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "🔤 TYPOGRAPHY"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "select",
+      "id": "title_tag",
+      "label": "Title tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "label": "Title size",
+      "min": 14,
+      "max": 60,
+      "step": 1,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "select",
+      "id": "title_transform",
+      "label": "Title transform",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" },
+        { "value": "capitalize", "label": "Capitalize" }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "range",
+      "id": "title_letter_spacing",
+      "label": "Title letter spacing",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "%",
+      "default": 0,
+      "info": "As percentage of 1em (10 = 0.1em)"
+    },
+    {
+      "type": "range",
+      "id": "title_line_height",
+      "label": "Title line height",
+      "min": 8,
+      "max": 20,
+      "step": 1,
+      "default": 12,
+      "info": "Divided by 10 (12 = 1.2)"
+    },
+    {
+      "type": "select",
+      "id": "subtitle_tag",
+      "label": "Subtitle tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h6"
+    },
+    {
+      "type": "range",
+      "id": "subtitle_size",
+      "label": "Subtitle size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "subtitle_color",
+      "label": "Subtitle color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "select",
+      "id": "subtitle_transform",
+      "label": "Subtitle transform",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" },
+        { "value": "capitalize", "label": "Capitalize" }
+      ],
+      "default": "uppercase"
+    },
+    {
+      "type": "range",
+      "id": "subtitle_letter_spacing",
+      "label": "Subtitle letter spacing",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "%",
+      "default": 10,
+      "info": "As percentage of 1em (10 = 0.1em)"
+    },
+    {
+      "type": "range",
+      "id": "description_size",
+      "label": "Description size",
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "description_color",
+      "label": "Description color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "🔘 BUTTON"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "select",
+      "id": "button_style",
+      "label": "Button style",
+      "options": [
+        { "value": "solid", "label": "Solid" },
+        { "value": "underline", "label": "Underline" }
+      ],
+      "default": "underline"
+    },
+    {
+      "type": "range",
+      "id": "button_font_size",
+      "label": "Font size",
+      "min": 10,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "select",
+      "id": "button_tag",
+      "label": "Button text HTML tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "span"
+    },
+    {
+      "type": "select",
+      "id": "button_transform",
+      "label": "Text transform",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" }
+      ],
+      "default": "uppercase"
+    },
+    {
+      "type": "range",
+      "id": "button_letter_spacing",
+      "label": "Letter spacing",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "%",
+      "default": 10,
+      "info": "As percentage of 1em (10 = 0.1em)"
+    },
+    {
+      "type": "range",
+      "id": "button_margin_top",
+      "label": "Margin top",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Background (solid)",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_border_color",
+      "label": "Border color (solid)",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "button_border_width",
+      "label": "Border width (solid)",
+      "min": 0,
+      "max": 3,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "button_padding_x",
+      "label": "Padding X (solid)",
+      "min": 10,
+      "max": 50,
+      "step": 2,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "button_padding_y",
+      "label": "Padding Y (solid)",
+      "min": 5,
+      "max": 25,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "button_hover_bg_color",
+      "label": "Hover background (solid)",
+      "default": "#333333"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_text_color",
+      "label": "Hover text color (solid)",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "button_hover_border_color",
+      "label": "Hover border color (solid)",
+      "default": "#333333"
+    },
+    {
+      "type": "range",
+      "id": "underline_thickness",
+      "label": "Underline thickness",
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "🎬 VIDEO CONTROLS"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_play_pause_control",
+      "label": "Show play/pause button",
+      "default": true,
+      "info": "Display play/pause button for videos"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_mute_control",
+      "label": "Show mute/unmute button",
+      "default": true,
+      "info": "Display mute/unmute button for videos"
+    },
+    {
+      "type": "color",
+      "id": "video_controls_icon_color",
+      "label": "Video controls icon color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "video_controls_border_color",
+      "label": "Video controls border color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_size",
+      "label": "Video controls button size",
+      "min": 32,
+      "max": 64,
+      "step": 4,
+      "default": 48,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_bottom",
+      "label": "Video controls bottom position",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "default": 30,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_right",
+      "label": "Video controls right position",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "default": 30,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Video Controls - Mobile"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_bottom_mobile",
+      "label": "Video controls bottom position (Mobile)",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "default": 20,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_right_mobile",
+      "label": "Video controls right position (Mobile)",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "default": 20,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_size_mobile",
+      "label": "Video controls button size (Mobile)",
+      "min": 28,
+      "max": 56,
+      "step": 4,
+      "default": 40,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "✨ EFFECTS"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_hover_zoom",
+      "label": "Enable hover zoom",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_overlay",
+      "label": "Enable overlay",
+      "default": false
+    },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "Overlay color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Overlay opacity",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "unit": "%",
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "📱 MOBILE"
+    },
+    {
+      "type": "header",
+      "content": "═══════════════════════════════"
+    },
+    {
+      "type": "select",
+      "id": "mobile_layout",
+      "label": "Mobile layout",
+      "options": [
+        { "value": "row", "label": "Side by side" },
+        { "value": "column", "label": "Stacked" }
+      ],
+      "default": "column"
+    },
+    {
+      "type": "range",
+      "id": "mobile_gap",
+      "label": "Mobile gap",
+      "min": 0,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "default": 4
+    },
+    {
+      "type": "range",
+      "id": "mobile_side_padding",
+      "label": "Mobile side padding",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "mobile_content_padding",
+      "label": "Mobile content padding",
+      "min": 10,
+      "max": 50,
+      "step": 5,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "mobile_title_size",
+      "label": "Mobile title size",
+      "min": 14,
+      "max": 40,
+      "step": 1,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "mobile_subtitle_size",
+      "label": "Mobile subtitle size",
+      "min": 10,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 11
+    },
+    {
+      "type": "range",
+      "id": "mobile_description_size",
+      "label": "Mobile description size",
+      "min": 12,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 13
+    },
+    {
+      "type": "range",
+      "id": "mobile_button_font_size",
+      "label": "Mobile button size",
+      "min": 10,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 11
+    },
+    {
+      "type": "range",
+      "id": "mobile_section_padding_top",
+      "label": "Mobile section padding top",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "mobile_section_padding_bottom",
+      "label": "Mobile section padding bottom",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "Dual Hero",
+      "category": "Banners"
+    }
+  ]
+}
+{% endschema %}

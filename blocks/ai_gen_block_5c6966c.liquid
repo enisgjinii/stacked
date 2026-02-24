@@ -1,0 +1,1450 @@
+{% doc %}
+  @prompt
+    Add a product carousel section to my current theme.
+    
+    The carousel should:
+    
+    Pull products from a selected collection
+    
+    Display products in a horizontal scrolling carousel
+    
+    Work on both desktop and mobile
+    
+    Match my existing theme styles and typography
+    
+    Use the theme’s existing fonts and spacing
+    
+    Be lightweight and native (no apps)
+    
+    Behavior
+    
+    Include optional auto-scroll with adjustable speed and on/off toggle
+    
+    Include left and right arrow controls positioned on the sides of the carousel
+    
+    Allow touch / swipe scrolling on mobile
+    
+    Allow arrows to be used on both desktop and mobile
+    
+    Visual details
+    
+    Slightly highlight or elevate the leftmost visible product
+    
+    Update the highlight as the carousel scrolls
+    
+    Extra feature
+    
+    Add an optional product-style card at the end labeled “Show all products”
+    
+    Clicking it should open the full collection page
+    
+    Allow customization of the image and text
+    
+    Allow an optional overlay
+    
+    Make this feature toggleable on/off
+    
+    Theme editor settings
+    
+    Collection selector
+    
+    Number of visible products (desktop and mobile)
+    
+    Optional section heading
+    
+    Auto-scroll on/off
+    
+    Auto-scroll speed
+    
+    Toggle arrows on/off
+    
+    Toggle “Show all products” card on/off
+    
+    The “Show all products” card should optionally display a label such as
+    “+ X Charms”,
+    where X is the number of products currently active in the selected collection.
+    This label should update automatically when products are added or removed.
+    This feature should be toggleable on/off in the Theme Editor., remove the border around the entire carousel, it should not be contained in such a way which makes it appear like a injected app or add on, it should look native to the theme and the website. The border is blocking the highlighted products. allow me to change the size and padding of each product card and title area, I should be able to customize the typography of all elements not just the header and show all card. The typography should come straight from the theme typography and inherit the properties and custom fonts of h1, h2, h3, h4, h5, h6, span, and paragraph. The fonts should not be system fonts or hardcoded fonts, they should align with the theme. The Heading padding should be adjustable seperate from the product cards, at the moment the highlighted product is covering the heading. The highlighting of a product should not be solely dependant on which one is at the left, on dektop, hovering over a product other than the one that is on the left should override the highlight effect and should make the one on the left return to its normal size, and the one that is being hovered over get highlighted., when the auto scroll is turned on, if the products dont take up enough space that they all get a turn being highlighted then each one of them should get a turn being highlighted even if its not on the left
+{% enddoc %}
+{% assign ai_gen_id = block.id | replace: '_', '' | downcase %}
+
+{% style %}
+  .ai-product-carousel-{{ ai_gen_id }} {
+    display: block;
+    width: 100%;
+    position: relative;
+    padding: {{ block.settings.section_padding_top }}px 0 {{ block.settings.section_padding_bottom }}px 0;
+    background-color: {{ block.settings.background_color }};
+  }
+
+  .ai-product-carousel__container-{{ ai_gen_id }} {
+    max-width: {{ block.settings.container_max_width }}px;
+    margin: 0 auto;
+    padding: 0 {{ block.settings.container_side_padding }}px;
+  }
+
+  .ai-product-carousel__heading-wrapper-{{ ai_gen_id }} {
+    padding: 0 {{ block.settings.heading_side_padding }}px {{ block.settings.heading_bottom_padding }}px {{ block.settings.heading_side_padding }}px;
+  }
+
+  .ai-product-carousel__heading-{{ ai_gen_id }} {
+    text-align: {{ block.settings.heading_alignment }};
+    margin: 0;
+    color: {{ block.settings.heading_color }};
+  }
+
+  .ai-product-carousel__wrapper-{{ ai_gen_id }} {
+    position: relative;
+    padding: 0 {{ block.settings.arrow_spacing }}px;
+  }
+
+  .ai-product-carousel__track-container-{{ ai_gen_id }} {
+  overflow-x: auto;
+  overflow-y: hidden;
+  position: relative;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+.ai-product-carousel__track-container-{{ ai_gen_id }}::-webkit-scrollbar {
+  display: none;
+}
+.ai-product-carousel__track-container-{{ ai_gen_id }} {
+  scrollbar-width: none;
+}
+
+  .ai-product-carousel__track-{{ ai_gen_id }} {
+    display: flex;
+    gap: {{ block.settings.product_gap }}px;
+    transition: transform 0.4s ease;
+    touch-action: pan-y;
+    user-select: none;
+    overflow: visible;
+  }
+
+  .ai-product-carousel__item-{{ ai_gen_id }} {
+    flex: 0 0 calc((100% - ({{ block.settings.products_per_row_mobile | minus: 1 }} * {{ block.settings.product_gap }}px)) / {{ block.settings.products_per_row_mobile }});
+    min-width: 0;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, z-index 0s;
+    position: relative;
+  }
+
+  .ai-product-carousel__item-{{ ai_gen_id }}.highlighted {
+    transform: scale({{ block.settings.highlight_scale | divided_by: 10.0 }});
+    box-shadow: 0 8px 24px rgba(0, 0, 0, {{ block.settings.highlight_shadow_opacity | divided_by: 100.0 }});
+    z-index: 2;
+  }
+
+  @media (hover: hover) {
+    .ai-product-carousel__item-{{ ai_gen_id }}:hover {
+      transform: scale({{ block.settings.highlight_scale | divided_by: 10.0 }});
+      box-shadow: 0 8px 24px rgba(0, 0, 0, {{ block.settings.highlight_shadow_opacity | divided_by: 100.0 }});
+      z-index: 3;
+    }
+  }
+
+  .ai-product-carousel__card-{{ ai_gen_id }} {
+    background: {{ block.settings.card_background }};
+    border-radius: {{ block.settings.card_border_radius }}px;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    border: {{ block.settings.card_border_width }}px solid {{ block.settings.card_border_color }};
+  }
+
+  .ai-product-carousel__image-wrapper-{{ ai_gen_id }} {
+    position: relative;
+    width: 100%;
+    padding-bottom: {{ block.settings.image_aspect_ratio }}%;
+    overflow: hidden;
+    background-color: #f5f5f5;
+  }
+
+  .ai-product-carousel__image-{{ ai_gen_id }} {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .ai-product-carousel__info-{{ ai_gen_id }} {
+    padding: {{ block.settings.card_info_padding_top }}px {{ block.settings.card_info_padding_horizontal }}px {{ block.settings.card_info_padding_bottom }}px {{ block.settings.card_info_padding_horizontal }}px;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: {{ block.settings.title_price_gap }}px;
+  }
+
+  .ai-product-carousel__title-{{ ai_gen_id }} {
+    margin: 0;
+    color: {{ block.settings.product_title_color }};
+  }
+
+  .ai-product-carousel__price-{{ ai_gen_id }} {
+    color: {{ block.settings.product_price_color }};
+  }
+
+  .ai-product-carousel__show-all-{{ ai_gen_id }} {
+    flex: 0 0 calc((100% - ({{ block.settings.products_per_row_mobile | minus: 1 }} * {{ block.settings.product_gap }}px)) / {{ block.settings.products_per_row_mobile }});
+    min-width: 0;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, z-index 0s;
+    position: relative;
+  }
+
+  @media (hover: hover) {
+    .ai-product-carousel__show-all-{{ ai_gen_id }}:hover {
+      transform: scale({{ block.settings.highlight_scale | divided_by: 10.0 }});
+      box-shadow: 0 8px 24px rgba(0, 0, 0, {{ block.settings.highlight_shadow_opacity | divided_by: 100.0 }});
+      z-index: 3;
+    }
+  }
+
+  .ai-product-carousel__show-all-card-{{ ai_gen_id }} {
+    background: {{ block.settings.show_all_background }};
+    border-radius: {{ block.settings.card_border_radius }}px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: {{ block.settings.show_all_text_color }};
+    border: {{ block.settings.card_border_width }}px solid {{ block.settings.card_border_color }};
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ai-product-carousel__show-all-image-wrapper-{{ ai_gen_id }} {
+    position: relative;
+    width: 100%;
+    padding-bottom: {{ block.settings.image_aspect_ratio }}%;
+    overflow: hidden;
+    background-color: #f5f5f5;
+  }
+
+  .ai-product-carousel__show-all-image-{{ ai_gen_id }} {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .ai-product-carousel__show-all-overlay-{{ ai_gen_id }} {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: {{ block.settings.show_all_overlay_color }};
+    opacity: {{ block.settings.show_all_overlay_opacity | divided_by: 100.0 }};
+  }
+
+  .ai-product-carousel__show-all-content-{{ ai_gen_id }} {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    z-index: 1;
+    width: 90%;
+  }
+
+  .ai-product-carousel__show-all-text-{{ ai_gen_id }} {
+    margin: 0;
+  }
+
+  .ai-product-carousel__arrow-{{ ai_gen_id }} {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: {{ block.settings.arrow_background }};
+    color: {{ block.settings.arrow_color }};
+    border: none;
+    width: {{ block.settings.arrow_size }}px;
+    height: {{ block.settings.arrow_size }}px;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s ease, transform 0.2s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+
+  .ai-product-carousel__arrow-{{ ai_gen_id }}:hover {
+    background: {{ block.settings.arrow_hover_background }};
+    transform: translateY(-50%) scale(1.1);
+  }
+
+  .ai-product-carousel__arrow-{{ ai_gen_id }}:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .ai-product-carousel__arrow-{{ ai_gen_id }}:disabled:hover {
+    transform: translateY(-50%) scale(1);
+  }
+
+  .ai-product-carousel__arrow--left-{{ ai_gen_id }} {
+    left: 0;
+  }
+
+  .ai-product-carousel__arrow--right-{{ ai_gen_id }} {
+    right: 0;
+  }
+
+  .ai-product-carousel__arrow-{{ ai_gen_id }} svg {
+    width: 50%;
+    height: 50%;
+  }
+
+  @media screen and (min-width: 750px) {
+    .ai-product-carousel__item-{{ ai_gen_id }},
+    .ai-product-carousel__show-all-{{ ai_gen_id }} {
+      flex: 0 0 calc((100% - ({{ block.settings.products_per_row_desktop | minus: 1 }} * {{ block.settings.product_gap }}px)) / {{ block.settings.products_per_row_desktop }});
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    .ai-product-carousel__wrapper-{{ ai_gen_id }} {
+      padding: 0 {{ block.settings.arrow_spacing_mobile }}px;
+    }
+
+    .ai-product-carousel__arrow--left-{{ ai_gen_id }} {
+      left: 0;
+    }
+
+    .ai-product-carousel__arrow--right-{{ ai_gen_id }} {
+      right: 0;
+    }
+  }
+{% endstyle %}
+
+<product-carousel-{{ ai_gen_id }}
+  class="ai-product-carousel-{{ ai_gen_id }}"
+  data-auto-scroll="{{ block.settings.enable_auto_scroll }}"
+  data-auto-scroll-speed="{{ block.settings.auto_scroll_speed }}"
+  data-products-per-row-desktop="{{ block.settings.products_per_row_desktop }}"
+  data-products-per-row-mobile="{{ block.settings.products_per_row_mobile }}"
+  {{ block.shopify_attributes }}
+>
+  <div class="ai-product-carousel__container-{{ ai_gen_id }}">
+    {% if block.settings.heading != blank %}
+      <div class="ai-product-carousel__heading-wrapper-{{ ai_gen_id }}">
+        {% case block.settings.heading_tag %}
+          {% when 'h1' %}
+            <h1 class="ai-product-carousel__heading-{{ ai_gen_id }}">{{ block.settings.heading }}</h1>
+          {% when 'h2' %}
+            <h2 class="ai-product-carousel__heading-{{ ai_gen_id }}">{{ block.settings.heading }}</h2>
+          {% when 'h3' %}
+            <h3 class="ai-product-carousel__heading-{{ ai_gen_id }}">{{ block.settings.heading }}</h3>
+          {% when 'h4' %}
+            <h4 class="ai-product-carousel__heading-{{ ai_gen_id }}">{{ block.settings.heading }}</h4>
+          {% when 'h5' %}
+            <h5 class="ai-product-carousel__heading-{{ ai_gen_id }}">{{ block.settings.heading }}</h5>
+          {% when 'h6' %}
+            <h6 class="ai-product-carousel__heading-{{ ai_gen_id }}">{{ block.settings.heading }}</h6>
+        {% endcase %}
+      </div>
+    {% endif %}
+
+    <div class="ai-product-carousel__wrapper-{{ ai_gen_id }}">
+      {% if block.settings.show_arrows %}
+        <button
+          class="ai-product-carousel__arrow-{{ ai_gen_id }} ai-product-carousel__arrow--left-{{ ai_gen_id }}"
+          aria-label="Previous products"
+          data-direction="prev"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+
+        <button
+          class="ai-product-carousel__arrow-{{ ai_gen_id }} ai-product-carousel__arrow--right-{{ ai_gen_id }}"
+          aria-label="Next products"
+          data-direction="next"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      {% endif %}
+
+      <div class="ai-product-carousel__track-container-{{ ai_gen_id }}">
+        <div class="ai-product-carousel__track-{{ ai_gen_id }}">
+          {% if block.settings.collection != blank %}
+            {% for product in block.settings.collection.products %}
+              <div class="ai-product-carousel__item-{{ ai_gen_id }}" data-index="{{ forloop.index0 }}">
+                <a href="{{ product.url }}" class="ai-product-carousel__card-{{ ai_gen_id }}">
+                  <div class="ai-product-carousel__image-wrapper-{{ ai_gen_id }}">
+                    {% if product.featured_image %}
+                      <img
+                        src="{{ product.featured_image | image_url: width: 600 }}"
+                        alt="{{ product.featured_image.alt | escape }}"
+                        class="ai-product-carousel__image-{{ ai_gen_id }}"
+                        loading="lazy"
+                        width="600"
+                        height="600"
+                      >
+                    {% else %}
+                      <div class="ai-product-carousel__image-placeholder-{{ ai_gen_id }}">
+                        {{ 'product-1' | placeholder_svg_tag }}
+                      </div>
+                    {% endif %}
+                  </div>
+                  <div class="ai-product-carousel__info-{{ ai_gen_id }}">
+                    {% case block.settings.product_title_tag %}
+                      {% when 'h1' %}
+                        <h1 class="ai-product-carousel__title-{{ ai_gen_id }}">{{ product.title }}</h1>
+                      {% when 'h2' %}
+                        <h2 class="ai-product-carousel__title-{{ ai_gen_id }}">{{ product.title }}</h2>
+                      {% when 'h3' %}
+                        <h3 class="ai-product-carousel__title-{{ ai_gen_id }}">{{ product.title }}</h3>
+                      {% when 'h4' %}
+                        <h4 class="ai-product-carousel__title-{{ ai_gen_id }}">{{ product.title }}</h4>
+                      {% when 'h5' %}
+                        <h5 class="ai-product-carousel__title-{{ ai_gen_id }}">{{ product.title }}</h5>
+                      {% when 'h6' %}
+                        <h6 class="ai-product-carousel__title-{{ ai_gen_id }}">{{ product.title }}</h6>
+                      {% when 'p' %}
+                        <p class="ai-product-carousel__title-{{ ai_gen_id }}">{{ product.title }}</p>
+                      {% when 'span' %}
+                        <span class="ai-product-carousel__title-{{ ai_gen_id }}">{{ product.title }}</span>
+                    {% endcase %}
+                    {% case block.settings.product_price_tag %}
+                      {% when 'h1' %}
+                        <h1 class="ai-product-carousel__price-{{ ai_gen_id }}">{{ product.price | money }}</h1>
+                      {% when 'h2' %}
+                        <h2 class="ai-product-carousel__price-{{ ai_gen_id }}">{{ product.price | money }}</h2>
+                      {% when 'h3' %}
+                        <h3 class="ai-product-carousel__price-{{ ai_gen_id }}">{{ product.price | money }}</h3>
+                      {% when 'h4' %}
+                        <h4 class="ai-product-carousel__price-{{ ai_gen_id }}">{{ product.price | money }}</h4>
+                      {% when 'h5' %}
+                        <h5 class="ai-product-carousel__price-{{ ai_gen_id }}">{{ product.price | money }}</h5>
+                      {% when 'h6' %}
+                        <h6 class="ai-product-carousel__price-{{ ai_gen_id }}">{{ product.price | money }}</h6>
+                      {% when 'p' %}
+                        <p class="ai-product-carousel__price-{{ ai_gen_id }}">{{ product.price | money }}</p>
+                      {% when 'span' %}
+                        <span class="ai-product-carousel__price-{{ ai_gen_id }}">{{ product.price | money }}</span>
+                    {% endcase %}
+                  </div>
+                </a>
+              </div>
+            {% endfor %}
+
+            {% if block.settings.show_all_card %}
+              <div class="ai-product-carousel__show-all-{{ ai_gen_id }}">
+                <a href="{{ block.settings.collection.url }}" class="ai-product-carousel__show-all-card-{{ ai_gen_id }}">
+                  <div class="ai-product-carousel__show-all-image-wrapper-{{ ai_gen_id }}">
+                    {% if block.settings.show_all_image %}
+                      <img
+                        src="{{ block.settings.show_all_image | image_url: width: 600 }}"
+                        alt="{{ block.settings.show_all_image.alt | escape }}"
+                        class="ai-product-carousel__show-all-image-{{ ai_gen_id }}"
+                        loading="lazy"
+                        width="600"
+                        height="600"
+                      >
+                    {% else %}
+                      <div class="ai-product-carousel__image-placeholder-{{ ai_gen_id }}">
+                        {{ 'collection-1' | placeholder_svg_tag }}
+                      </div>
+                    {% endif %}
+                    {% if block.settings.show_all_overlay %}
+                      <div class="ai-product-carousel__show-all-overlay-{{ ai_gen_id }}"></div>
+                    {% endif %}
+                    <div class="ai-product-carousel__show-all-content-{{ ai_gen_id }}">
+                      {% if block.settings.show_product_count %}
+                        {% case block.settings.show_all_text_tag %}
+                          {% when 'h1' %}
+                            <h1 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">+ {{ block.settings.collection.products_count }} {{ block.settings.show_all_label }}</h1>
+                          {% when 'h2' %}
+                            <h2 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">+ {{ block.settings.collection.products_count }} {{ block.settings.show_all_label }}</h2>
+                          {% when 'h3' %}
+                            <h3 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">+ {{ block.settings.collection.products_count }} {{ block.settings.show_all_label }}</h3>
+                          {% when 'h4' %}
+                            <h4 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">+ {{ block.settings.collection.products_count }} {{ block.settings.show_all_label }}</h4>
+                          {% when 'h5' %}
+                            <h5 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">+ {{ block.settings.collection.products_count }} {{ block.settings.show_all_label }}</h5>
+                          {% when 'h6' %}
+                            <h6 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">+ {{ block.settings.collection.products_count }} {{ block.settings.show_all_label }}</h6>
+                          {% when 'p' %}
+                            <p class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">+ {{ block.settings.collection.products_count }} {{ block.settings.show_all_label }}</p>
+                          {% when 'span' %}
+                            <span class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">+ {{ block.settings.collection.products_count }} {{ block.settings.show_all_label }}</span>
+                        {% endcase %}
+                      {% else %}
+                        {% case block.settings.show_all_text_tag %}
+                          {% when 'h1' %}
+                            <h1 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">{{ block.settings.show_all_text }}</h1>
+                          {% when 'h2' %}
+                            <h2 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">{{ block.settings.show_all_text }}</h2>
+                          {% when 'h3' %}
+                            <h3 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">{{ block.settings.show_all_text }}</h3>
+                          {% when 'h4' %}
+                            <h4 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">{{ block.settings.show_all_text }}</h4>
+                          {% when 'h5' %}
+                            <h5 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">{{ block.settings.show_all_text }}</h5>
+                          {% when 'h6' %}
+                            <h6 class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">{{ block.settings.show_all_text }}</h6>
+                          {% when 'p' %}
+                            <p class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">{{ block.settings.show_all_text }}</p>
+                          {% when 'span' %}
+                            <span class="ai-product-carousel__show-all-text-{{ ai_gen_id }}">{{ block.settings.show_all_text }}</span>
+                        {% endcase %}
+                      {% endif %}
+                    </div>
+                  </div>
+                </a>
+              </div>
+            {% endif %}
+          {% else %}
+            {% for i in (1..6) %}
+              <div class="ai-product-carousel__item-{{ ai_gen_id }}" data-index="{{ forloop.index0 }}">
+                <div class="ai-product-carousel__card-{{ ai_gen_id }}">
+                  <div class="ai-product-carousel__image-wrapper-{{ ai_gen_id }}">
+                    <div class="ai-product-carousel__image-placeholder-{{ ai_gen_id }}">
+                      {{ 'product-1' | placeholder_svg_tag }}
+                    </div>
+                  </div>
+                  <div class="ai-product-carousel__info-{{ ai_gen_id }}">
+                    {% case block.settings.product_title_tag %}
+                      {% when 'h1' %}
+                        <h1 class="ai-product-carousel__title-{{ ai_gen_id }}">Product {{ i }}</h1>
+                      {% when 'h2' %}
+                        <h2 class="ai-product-carousel__title-{{ ai_gen_id }}">Product {{ i }}</h2>
+                      {% when 'h3' %}
+                        <h3 class="ai-product-carousel__title-{{ ai_gen_id }}">Product {{ i }}</h3>
+                      {% when 'h4' %}
+                        <h4 class="ai-product-carousel__title-{{ ai_gen_id }}">Product {{ i }}</h4>
+                      {% when 'h5' %}
+                        <h5 class="ai-product-carousel__title-{{ ai_gen_id }}">Product {{ i }}</h5>
+                      {% when 'h6' %}
+                        <h6 class="ai-product-carousel__title-{{ ai_gen_id }}">Product {{ i }}</h6>
+                      {% when 'p' %}
+                        <p class="ai-product-carousel__title-{{ ai_gen_id }}">Product {{ i }}</p>
+                      {% when 'span' %}
+                        <span class="ai-product-carousel__title-{{ ai_gen_id }}">Product {{ i }}</span>
+                    {% endcase %}
+                    {% case block.settings.product_price_tag %}
+                      {% when 'h1' %}
+                        <h1 class="ai-product-carousel__price-{{ ai_gen_id }}">£0.00</h1>
+                      {% when 'h2' %}
+                        <h2 class="ai-product-carousel__price-{{ ai_gen_id }}">£0.00</h2>
+                      {% when 'h3' %}
+                        <h3 class="ai-product-carousel__price-{{ ai_gen_id }}">£0.00</h3>
+                      {% when 'h4' %}
+                        <h4 class="ai-product-carousel__price-{{ ai_gen_id }}">£0.00</h4>
+                      {% when 'h5' %}
+                        <h5 class="ai-product-carousel__price-{{ ai_gen_id }}">£0.00</h5>
+                      {% when 'h6' %}
+                        <h6 class="ai-product-carousel__price-{{ ai_gen_id }}">£0.00</h6>
+                      {% when 'p' %}
+                        <p class="ai-product-carousel__price-{{ ai_gen_id }}">£0.00</p>
+                      {% when 'span' %}
+                        <span class="ai-product-carousel__price-{{ ai_gen_id }}">£0.00</span>
+                    {% endcase %}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</product-carousel-{{ ai_gen_id }}>
+
+<script>
+  (function () {
+    class ProductCarousel{{ ai_gen_id }} extends HTMLElement {
+      constructor() {
+        super();
+        this.rafId = null;
+        this.pauseUntil = 0;
+        this.hoveredEl = null;
+        this.isInteracting = false;
+        this.lastTs = 0;
+
+        this.cycleTimer = null;
+        this.cycleIndex = 0;
+      }
+
+      connectedCallback() {
+        this.track = this.querySelector('.ai-product-carousel__track-{{ ai_gen_id }}');
+        this.viewport = this.querySelector('.ai-product-carousel__track-container-{{ ai_gen_id }}');
+        this.prevButton = this.querySelector('[data-direction="prev"]');
+        this.nextButton = this.querySelector('[data-direction="next"]');
+
+        if (!this.track || !this.viewport) return;
+
+        this.itemsOriginal = Array.from(
+          this.querySelectorAll('.ai-product-carousel__item-{{ ai_gen_id }}, .ai-product-carousel__show-all-{{ ai_gen_id }}')
+        );
+
+        this.autoScrollEnabled = this.dataset.autoScroll === 'true';
+
+        // Interpret auto_scroll_speed as "px per second"
+        // (You can rename the setting later, but this works immediately.)
+        this.autoScrollPps = Math.max(5, parseInt(this.dataset.autoScrollSpeed, 10) || 40);
+
+        if (this.itemsOriginal.length === 0) return;
+
+        // Make the viewport a real scroll container (native swipe on mobile)
+        this.viewport.style.overflowX = 'auto';
+        this.viewport.style.overflowY = 'hidden';
+        this.viewport.style.webkitOverflowScrolling = 'touch';
+
+        // Clone items once to create a seamless loop
+        this.originalCount = this.itemsOriginal.length;
+        this.cloneForLoop();
+
+        this.itemsAll = Array.from(
+          this.querySelectorAll('.ai-product-carousel__item-{{ ai_gen_id }}, .ai-product-carousel__show-all-{{ ai_gen_id }}')
+        );
+
+        this.bindEvents();
+        this.updateMetrics();
+        this.updateHighlight();
+
+        // Start auto scroll if enabled
+        if (this.autoScrollEnabled) this.startAutoScroll();
+
+        window.addEventListener('resize', this.onResize);
+      }
+
+      disconnectedCallback() {
+        this.stopAutoScroll();
+        this.stopCycleHighlight();
+        window.removeEventListener('resize', this.onResize);
+      }
+
+      onResize = () => {
+        this.updateMetrics();
+        this.updateHighlight();
+      };
+
+      cloneForLoop() {
+        // Prevent double cloning (if Shopify re-renders)
+        if (this.track.dataset.loopCloned === 'true') return;
+        this.track.dataset.loopCloned = 'true';
+
+        const frag = document.createDocumentFragment();
+        this.itemsOriginal.forEach((node) => frag.appendChild(node.cloneNode(true)));
+        this.track.appendChild(frag);
+      }
+
+      bindEvents() {
+        // Arrows
+        if (this.prevButton) {
+          this.prevButton.addEventListener('click', () => this.nudge(-1));
+        }
+        if (this.nextButton) {
+          this.nextButton.addEventListener('click', () => this.nudge(1));
+        }
+
+        // Pause on hover (desktop)
+        this.addEventListener('mouseenter', () => {
+          this.isInteracting = true;
+        });
+        this.addEventListener('mouseleave', () => {
+          this.isInteracting = false;
+        });
+
+        // Pause on touch/drag scroll interaction
+        const startInteract = () => (this.isInteracting = true);
+        const endInteract = () => {
+          this.isInteracting = false;
+          // short grace period after user touch scroll
+          this.pauseFor(800);
+        };
+
+        this.viewport.addEventListener('touchstart', startInteract, { passive: true });
+        this.viewport.addEventListener('touchend', endInteract, { passive: true });
+        this.viewport.addEventListener('mousedown', startInteract);
+        this.viewport.addEventListener('mouseup', endInteract);
+
+        // Hover highlight override (desktop)
+        // Use event delegation so clones are included too
+        this.track.addEventListener('mouseover', (e) => {
+          const card = e.target.closest('.ai-product-carousel__item-{{ ai_gen_id }}, .ai-product-carousel__show-all-{{ ai_gen_id }}');
+          if (!card) return;
+          this.hoveredEl = card;
+          this.updateHighlight();
+        });
+
+        this.track.addEventListener('mouseout', (e) => {
+          const leavingCard = e.target.closest('.ai-product-carousel__item-{{ ai_gen_id }}, .ai-product-carousel__show-all-{{ ai_gen_id }}');
+          if (!leavingCard) return;
+          // If we're leaving the currently hovered card, clear it
+          if (this.hoveredEl === leavingCard) {
+            this.hoveredEl = null;
+            this.updateHighlight();
+          }
+        });
+
+        // Keep highlight updated while user scrolls
+        this.viewport.addEventListener('scroll', () => {
+          this.wrapScrollIfNeeded();
+          this.updateHighlight();
+        }, { passive: true });
+      }
+
+      updateMetrics() {
+        // Basic card step = first item width + CSS gap
+        const first = this.itemsAll[0];
+        if (!first) return;
+
+        const trackStyle = getComputedStyle(this.track);
+        this.gap = parseInt(trackStyle.gap, 10) || 0;
+
+        this.cardStep = first.getBoundingClientRect().width + this.gap;
+
+        // Determine if scrolling is actually possible
+        this.canScroll = this.viewport.scrollWidth > this.viewport.clientWidth + 2;
+
+        // If it can't scroll, we should cycle highlight instead of relying on leftmost
+        if (!this.canScroll) {
+          this.startCycleHighlight();
+        } else {
+          this.stopCycleHighlight();
+        }
+      }
+
+      // Smooth continuous scroll
+      startAutoScroll() {
+        this.stopAutoScroll();
+        this.lastTs = 0;
+
+        const tick = (ts) => {
+          if (!this.lastTs) this.lastTs = ts;
+          const dt = (ts - this.lastTs) / 1000;
+          this.lastTs = ts;
+
+          const now = Date.now();
+
+          if (
+            this.autoScrollEnabled &&
+            now >= this.pauseUntil &&
+            !this.isInteracting &&
+            this.canScroll
+          ) {
+            this.viewport.scrollLeft += this.autoScrollPps * dt;
+            this.wrapScrollIfNeeded();
+          }
+
+          this.updateHighlight();
+          this.rafId = requestAnimationFrame(tick);
+        };
+
+        this.rafId = requestAnimationFrame(tick);
+      }
+
+      stopAutoScroll() {
+        if (this.rafId) cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+
+      pauseFor(ms) {
+        this.pauseUntil = Math.max(this.pauseUntil, Date.now() + ms);
+      }
+
+      // Arrow: move exactly 1 card, then pause 3s
+      nudge(dir) {
+        // dir: -1 left, +1 right
+        this.pauseFor(3000);
+
+        if (!this.cardStep) this.updateMetrics();
+        const amount = (this.cardStep || 250) * dir;
+
+        // scrollBy is smooth and native
+        this.viewport.scrollBy({ left: amount, behavior: 'smooth' });
+
+        // After moving, highlight will update via scroll event / RAF tick
+      }
+
+      wrapScrollIfNeeded() {
+        // With 2x content, loop point is half the scrollWidth
+        const half = this.viewport.scrollWidth / 2;
+        if (!half || !isFinite(half)) return;
+
+        if (this.viewport.scrollLeft >= half) {
+          this.viewport.scrollLeft -= half;
+        } else if (this.viewport.scrollLeft < 0) {
+          this.viewport.scrollLeft += half;
+        }
+      }
+
+      // Highlight logic
+      updateHighlight() {
+        // Hover override (desktop)
+        if (this.hoveredEl) {
+          this.itemsAll.forEach((el) => el.classList.remove('highlighted'));
+          this.hoveredEl.classList.add('highlighted');
+          return;
+        }
+
+        // If no scrolling possible, cycle highlight
+        if (!this.canScroll) {
+          this.itemsAll.forEach((el) => el.classList.remove('highlighted'));
+          const target = this.itemsOriginal[this.cycleIndex];
+          if (target) {
+            // Highlight both original + its clone (same modulo)
+            this.itemsAll.forEach((el, idx) => {
+              if (idx % this.originalCount === this.cycleIndex) el.classList.add('highlighted');
+            });
+          }
+          return;
+        }
+
+        // Normal: highlight the leftmost visible card in the viewport
+        const vpRect = this.viewport.getBoundingClientRect();
+
+        let bestEl = null;
+        let bestLeft = Infinity;
+
+        for (const el of this.itemsAll) {
+          const r = el.getBoundingClientRect();
+          const left = r.left - vpRect.left;
+          // choose the first element that is visible and closest to the left edge
+          if (r.right > vpRect.left + 1 && r.left < vpRect.right - 1) {
+            if (left >= -1 && left < bestLeft) {
+              bestLeft = left;
+              bestEl = el;
+            }
+          }
+        }
+
+        this.itemsAll.forEach((el) => el.classList.remove('highlighted'));
+        if (bestEl) bestEl.classList.add('highlighted');
+      }
+
+      startCycleHighlight() {
+        if (this.cycleTimer) return;
+        this.cycleIndex = 0;
+        this.cycleTimer = setInterval(() => {
+          this.cycleIndex = (this.cycleIndex + 1) % this.originalCount;
+          this.updateHighlight();
+        }, 1200);
+      }
+
+      stopCycleHighlight() {
+        if (!this.cycleTimer) return;
+        clearInterval(this.cycleTimer);
+        this.cycleTimer = null;
+      }
+    }
+
+    customElements.define('product-carousel-{{ ai_gen_id }}', ProductCarousel{{ ai_gen_id }});
+  })();
+</script>
+
+
+{% schema %}
+{
+  "name": "Product carousel",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Collection"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Collection"
+    },
+    {
+      "type": "header",
+      "content": "Heading"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading text",
+      "default": "Featured products"
+    },
+    {
+      "type": "select",
+      "id": "heading_tag",
+      "label": "Heading style",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        }
+      ],
+      "default": "h2",
+      "info": "Uses theme typography settings"
+    },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "label": "Heading alignment",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "range",
+      "id": "heading_side_padding",
+      "label": "Heading side padding",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "heading_bottom_padding",
+      "label": "Heading bottom padding",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "header",
+      "content": "Section spacing"
+    },
+    {
+      "type": "range",
+      "id": "section_padding_top",
+      "label": "Section padding top",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "section_padding_bottom",
+      "label": "Section padding bottom",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "container_max_width",
+      "label": "Container max width",
+      "min": 1000,
+      "max": 2000,
+      "step": 100,
+      "unit": "px",
+      "default": 1400
+    },
+    {
+      "type": "range",
+      "id": "container_side_padding",
+      "label": "Container side padding",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "products_per_row_desktop",
+      "label": "Products per row (desktop)",
+      "min": 2,
+      "max": 6,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "range",
+      "id": "products_per_row_mobile",
+      "label": "Products per row (mobile)",
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "type": "range",
+      "id": "product_gap",
+      "label": "Gap between products",
+      "min": 8,
+      "max": 40,
+      "step": 4,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "header",
+      "content": "Auto-scroll"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_auto_scroll",
+      "label": "Enable auto-scroll",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "auto_scroll_speed",
+      "label": "Auto-scroll speed",
+      "min": 2000,
+      "max": 8000,
+      "step": 500,
+      "unit": "ms",
+      "default": 3000
+    },
+    {
+      "type": "header",
+      "content": "Navigation arrows"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_arrows",
+      "label": "Show arrows",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "arrow_size",
+      "label": "Arrow size",
+      "min": 32,
+      "max": 64,
+      "step": 4,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "arrow_spacing",
+      "label": "Arrow spacing (desktop)",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "unit": "px",
+      "default": 60,
+      "info": "Space reserved for arrows on left and right"
+    },
+    {
+      "type": "range",
+      "id": "arrow_spacing_mobile",
+      "label": "Arrow spacing (mobile)",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 40,
+      "info": "Space reserved for arrows on left and right"
+    },
+    {
+      "type": "color",
+      "id": "arrow_background",
+      "label": "Arrow background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "arrow_hover_background",
+      "label": "Arrow hover background",
+      "default": "#f5f5f5"
+    },
+    {
+      "type": "color",
+      "id": "arrow_color",
+      "label": "Arrow color",
+      "default": "#333333"
+    },
+    {
+      "type": "header",
+      "content": "Highlight effect"
+    },
+    {
+      "type": "range",
+      "id": "highlight_scale",
+      "label": "Highlight scale",
+      "min": 10,
+      "max": 12,
+      "step": 1,
+      "default": 11,
+      "info": "Scale factor (10 = 1.0x, 11 = 1.1x, 12 = 1.2x)"
+    },
+    {
+      "type": "range",
+      "id": "highlight_shadow_opacity",
+      "label": "Highlight shadow opacity",
+      "min": 0,
+      "max": 30,
+      "step": 5,
+      "unit": "%",
+      "default": 15
+    },
+    {
+      "type": "header",
+      "content": "Product card"
+    },
+    {
+      "type": "range",
+      "id": "image_aspect_ratio",
+      "label": "Image aspect ratio",
+      "min": 50,
+      "max": 150,
+      "step": 5,
+      "unit": "%",
+      "default": 100,
+      "info": "100% = square, 75% = landscape, 133% = portrait"
+    },
+    {
+      "type": "range",
+      "id": "card_info_padding_top",
+      "label": "Card info padding top",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "card_info_padding_bottom",
+      "label": "Card info padding bottom",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "card_info_padding_horizontal",
+      "label": "Card info padding horizontal",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "title_price_gap",
+      "label": "Gap between title and price",
+      "min": 0,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "color",
+      "id": "card_background",
+      "label": "Card background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "card_border_color",
+      "label": "Card border color",
+      "default": "#e5e5e5"
+    },
+    {
+      "type": "range",
+      "id": "card_border_width",
+      "label": "Card border width",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "card_border_radius",
+      "label": "Card border radius",
+      "min": 0,
+      "max": 24,
+      "step": 2,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "header",
+      "content": "Product title"
+    },
+    {
+      "type": "select",
+      "id": "product_title_tag",
+      "label": "Title style",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ],
+      "default": "h4",
+      "info": "Uses theme typography settings"
+    },
+    {
+      "type": "color",
+      "id": "product_title_color",
+      "label": "Title color",
+      "default": "#333333"
+    },
+    {
+      "type": "header",
+      "content": "Product price"
+    },
+    {
+      "type": "select",
+      "id": "product_price_tag",
+      "label": "Price style",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ],
+      "default": "span",
+      "info": "Uses theme typography settings"
+    },
+    {
+      "type": "color",
+      "id": "product_price_color",
+      "label": "Price color",
+      "default": "#333333"
+    },
+    {
+      "type": "header",
+      "content": "Show all products card"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_all_card",
+      "label": "Enable show all card",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_product_count",
+      "label": "Show product count",
+      "default": true,
+      "info": "Display dynamic product count from collection"
+    },
+    {
+      "type": "text",
+      "id": "show_all_label",
+      "label": "Product count label",
+      "default": "Charms",
+      "info": "Used when product count is enabled (e.g., '+ 24 Charms')"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "show_all_text",
+      "label": "Show all text",
+      "default": "Show all products",
+      "info": "Used when product count is disabled"
+    },
+    {
+      "type": "select",
+      "id": "show_all_text_tag",
+      "label": "Text style",
+      "options": [
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
+      ],
+      "default": "h4",
+      "info": "Uses theme typography settings"
+    },
+    {
+      "type": "image_picker",
+      "id": "show_all_image",
+      "label": "Show all card image"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_all_overlay",
+      "label": "Enable overlay",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "show_all_overlay_color",
+      "label": "Overlay color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "show_all_overlay_opacity",
+      "label": "Overlay opacity",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "unit": "%",
+      "default": 40
+    },
+    {
+      "type": "color",
+      "id": "show_all_text_color",
+      "label": "Text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "show_all_background",
+      "label": "Card background",
+      "default": "#f5f5f5"
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Section background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "heading_color",
+      "label": "Heading color",
+      "default": "#333333"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product carousel"
+    }
+  ]
+}
+{% endschema %}

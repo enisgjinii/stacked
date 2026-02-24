@@ -1,0 +1,1389 @@
+{%- comment -%}
+  Split Content Section
+  - One side for text content (eyebrow, title, subheading, description, button)
+  - One side for media (image or video)
+  - Reversible layout
+{%- endcomment -%}
+
+{%- liquid
+  assign eyebrow_tag = section.settings.eyebrow_tag | default: 'span'
+  assign title_tag = section.settings.title_tag | default: 'h2'
+  assign subheading_tag = section.settings.subheading_tag | default: 'p'
+  assign description_tag = section.settings.description_tag | default: 'p'
+  assign button_tag = section.settings.button_tag | default: 'span'
+-%}
+
+<section class="split-content" data-section-id="{{ section.id }}">
+  <div class="split-content__container {% if section.settings.layout == 'media-left' %}split-content__container--reversed{% endif %}">
+    
+    {%- comment -%} Text Side {%- endcomment -%}
+    <div class="split-content__text">
+      <div class="split-content__text-inner split-content__text-inner--{{ section.settings.text_position }}">
+        <div class="split-content__text-wrapper">
+          {%- if section.settings.eyebrow != blank -%}
+            <{{ eyebrow_tag }} class="split-content__eyebrow {{ eyebrow_tag }}">
+              {{ section.settings.eyebrow }}
+            </{{ eyebrow_tag }}>
+          {%- endif -%}
+          
+          {%- if section.settings.title != blank -%}
+            <{{ title_tag }} class="split-content__title {{ title_tag }}">
+              {{ section.settings.title }}
+            </{{ title_tag }}>
+          {%- endif -%}
+          
+          {%- if section.settings.subheading != blank -%}
+            <{{ subheading_tag }} class="split-content__subheading {{ subheading_tag }}">
+              {{ section.settings.subheading }}
+            </{{ subheading_tag }}>
+          {%- endif -%}
+          
+          {%- if section.settings.description != blank -%}
+            <{{ description_tag }} class="split-content__description {{ description_tag }}">
+              {{ section.settings.description }}
+            </{{ description_tag }}>
+          {%- endif -%}
+          
+          {%- if section.settings.button_text != blank -%}
+            <a href="{{ section.settings.button_url }}" class="split-content__button {% if section.settings.button_style == 'underline' %}split-content__button--underline{% else %}split-content__button--solid{% endif %}"{% if section.settings.button_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+              <{{ button_tag }} class="split-content__button-text {{ button_tag }}">
+                {{ section.settings.button_text }}
+              </{{ button_tag }}>
+            </a>
+          {%- endif -%}
+        </div>
+      </div>
+    </div>
+    
+    {%- comment -%} Media Side {%- endcomment -%}
+    <div class="split-content__media"{% if settings.enable_image_preloader and settings.preloader_split_content %} data-has-preloader{% endif %}>
+      {% if settings.enable_image_preloader and settings.preloader_split_content %}
+      <div class="cs-image-preloader" data-image-preloader>
+        <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+      </div>
+      {% endif %}
+      
+      {%- comment -%} Desktop Media {%- endcomment -%}
+      <div class="split-content__media-desktop">
+        {%- if section.settings.video != blank -%}
+          <video 
+            id="split-content-video-{{ section.id }}"
+            class="split-content__video"
+            autoplay 
+            muted 
+            loop 
+            playsinline
+            {% if section.settings.image != blank %}poster="{{ section.settings.image | image_url: width: 1200 }}"{% endif %}
+          >
+            {%- for source in section.settings.video.sources -%}
+              <source src="{{ source.url }}" type="{{ source.mime_type }}">
+            {%- endfor -%}
+          </video>
+        {%- elsif section.settings.image != blank -%}
+          <img 
+            src="{{ section.settings.image | image_url: width: 1200 }}"
+            srcset="{{ section.settings.image | image_url: width: 600 }} 600w,
+                    {{ section.settings.image | image_url: width: 900 }} 900w,
+                    {{ section.settings.image | image_url: width: 1200 }} 1200w,
+                    {{ section.settings.image | image_url: width: 1800 }} 1800w"
+            sizes="50vw"
+            alt="{{ section.settings.image.alt | default: section.settings.title }}"
+            loading="lazy"
+            class="split-content__image"
+            style="object-position: {{ section.settings.image_position_horizontal | default: 'center' }} {{ section.settings.image_position_vertical | default: 'center' }}"
+          >
+        {%- else -%}
+          <img 
+            src="{{ 'hero-default.jpg' | asset_url }}"
+            alt="Hero background"
+            loading="lazy"
+            class="split-content__image"
+          >
+        {%- endif -%}
+      </div>
+
+      {%- comment -%} Mobile Media {%- endcomment -%}
+      <div class="split-content__media-mobile">
+        {%- if section.settings.mobile_video != blank -%}
+          <video 
+            id="split-content-video-mobile-{{ section.id }}"
+            class="split-content__video"
+            autoplay 
+            muted 
+            loop 
+            playsinline
+            {% if section.settings.mobile_image != blank %}poster="{{ section.settings.mobile_image | image_url: width: 800 }}"{% endif %}
+          >
+            {%- for source in section.settings.mobile_video.sources -%}
+              <source src="{{ source.url }}" type="{{ source.mime_type }}">
+            {%- endfor -%}
+          </video>
+        {%- elsif section.settings.mobile_image != blank -%}
+          <img 
+            src="{{ section.settings.mobile_image | image_url: width: 800 }}"
+            srcset="{{ section.settings.mobile_image | image_url: width: 400 }} 400w,
+                    {{ section.settings.mobile_image | image_url: width: 600 }} 600w,
+                    {{ section.settings.mobile_image | image_url: width: 800 }} 800w"
+            sizes="100vw"
+            alt="{{ section.settings.mobile_image.alt | default: section.settings.title }}"
+            loading="lazy"
+            class="split-content__image"
+            style="object-position: {{ section.settings.mobile_image_position_horizontal | default: 'center' }} {{ section.settings.mobile_image_position_vertical | default: 'center' }}"
+          >
+        {%- elsif section.settings.video != blank -%}
+          <video 
+            class="split-content__video"
+            autoplay 
+            muted 
+            loop 
+            playsinline
+            {% if section.settings.image != blank %}poster="{{ section.settings.image | image_url: width: 800 }}"{% endif %}
+          >
+            {%- for source in section.settings.video.sources -%}
+              <source src="{{ source.url }}" type="{{ source.mime_type }}">
+            {%- endfor -%}
+          </video>
+        {%- elsif section.settings.image != blank -%}
+          <img 
+            src="{{ section.settings.image | image_url: width: 800 }}"
+            srcset="{{ section.settings.image | image_url: width: 400 }} 400w,
+                    {{ section.settings.image | image_url: width: 600 }} 600w,
+                    {{ section.settings.image | image_url: width: 800 }} 800w"
+            sizes="100vw"
+            alt="{{ section.settings.image.alt | default: section.settings.title }}"
+            loading="lazy"
+            class="split-content__image"
+            style="object-position: {{ section.settings.mobile_image_position_horizontal | default: section.settings.image_position_horizontal | default: 'center' }} {{ section.settings.mobile_image_position_vertical | default: section.settings.image_position_vertical | default: 'center' }}"
+          >
+        {%- else -%}
+          <img 
+            src="{{ 'hero-default.jpg' | asset_url }}"
+            alt="Hero background"
+            loading="lazy"
+            class="split-content__image"
+          >
+        {%- endif -%}
+      </div>
+        
+      {%- if section.settings.show_video_controls and section.settings.video != blank -%}
+        <div class="split-content__video-controls">
+          {%- if section.settings.show_play_pause_control -%}
+            <button class="split-content__video-btn" data-play-pause aria-label="Play/Pause video">
+              <svg class="play-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <svg class="pause-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                <line x1="6" y1="4" x2="6" y2="20"></line>
+                <line x1="18" y1="4" x2="18" y2="20"></line>
+              </svg>
+            </button>
+          {%- endif -%}
+          {%- if section.settings.show_mute_control -%}
+            <button class="split-content__video-btn" data-mute aria-label="Mute/Unmute video">
+              <svg class="muted-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+              <svg class="unmuted-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+            </button>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+      
+      {%- if section.settings.media_link != blank and section.settings.button_text == blank -%}
+        <a href="{{ section.settings.media_link }}" class="split-content__media-link" aria-label="{{ section.settings.title }}"{% if section.settings.media_link_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}></a>
+      {%- endif -%}
+    </div>
+    
+  </div>
+</section>
+
+<style>
+  /* ===== Base Styles ===== */
+  .split-content {
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(-50vw + 50%);
+    padding: {{ section.settings.padding_top }}px {{ section.settings.padding_side }}px {{ section.settings.padding_bottom }}px;
+    background: {{ section.settings.bg_color }};
+  }
+
+  .split-content__container {
+    display: flex;
+    gap: {{ section.settings.gap }}px;
+    width: 100%;
+  }
+
+  .split-content__container--reversed {
+    flex-direction: row-reverse;
+  }
+
+  /* ===== Text Side ===== */
+  .split-content__text {
+    flex: 1;
+    display: flex;
+    background: {{ section.settings.text_bg_color }};
+    min-height: {{ section.settings.height }}vh;
+  }
+
+  .split-content__text-inner {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: {{ section.settings.text_padding }}px;
+  }
+
+  .split-content__text-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.text_gap }}px;
+    max-width: {{ section.settings.text_max_width }}px;
+  }
+
+  /* Text Position Variants */
+  .split-content__text-inner--top-left {
+    justify-content: flex-start;
+    align-items: flex-start;
+  }
+  .split-content__text-inner--top-left .split-content__text-wrapper {
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .split-content__text-inner--top-center {
+    justify-content: flex-start;
+    align-items: center;
+  }
+  .split-content__text-inner--top-center .split-content__text-wrapper {
+    text-align: center;
+    align-items: center;
+  }
+
+  .split-content__text-inner--top-right {
+    justify-content: flex-start;
+    align-items: flex-end;
+  }
+  .split-content__text-inner--top-right .split-content__text-wrapper {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .split-content__text-inner--center-left {
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .split-content__text-inner--center-left .split-content__text-wrapper {
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .split-content__text-inner--center-center {
+    justify-content: center;
+    align-items: center;
+  }
+  .split-content__text-inner--center-center .split-content__text-wrapper {
+    text-align: center;
+    align-items: center;
+  }
+
+  .split-content__text-inner--center-right {
+    justify-content: center;
+    align-items: flex-end;
+  }
+  .split-content__text-inner--center-right .split-content__text-wrapper {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .split-content__text-inner--bottom-left {
+    justify-content: flex-end;
+    align-items: flex-start;
+  }
+  .split-content__text-inner--bottom-left .split-content__text-wrapper {
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .split-content__text-inner--bottom-center {
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .split-content__text-inner--bottom-center .split-content__text-wrapper {
+    text-align: center;
+    align-items: center;
+  }
+
+  .split-content__text-inner--bottom-right {
+    justify-content: flex-end;
+    align-items: flex-end;
+  }
+  .split-content__text-inner--bottom-right .split-content__text-wrapper {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  /* ===== Typography ===== */
+  
+  /* Eyebrow */
+  .split-content .split-content__eyebrow {
+    font-size: {{ section.settings.eyebrow_size }}px;
+    color: {{ section.settings.eyebrow_color }};
+    margin: 0;
+    padding: 0;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+
+  .split-content .split-content__eyebrow.h1 { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+  .split-content .split-content__eyebrow.h2 { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+  .split-content .split-content__eyebrow.h3 { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+  .split-content .split-content__eyebrow.h4 { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+  .split-content .split-content__eyebrow.h5 { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+  .split-content .split-content__eyebrow.h6 { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+  .split-content .split-content__eyebrow.p { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+  .split-content .split-content__eyebrow.span { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+  /* Title */
+  .split-content .split-content__title {
+    font-size: {{ section.settings.title_size }}px;
+    color: {{ section.settings.title_color }};
+    margin: 0;
+    padding: 0;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+
+  .split-content .split-content__title.h1 { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+  .split-content .split-content__title.h2 { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+  .split-content .split-content__title.h3 { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+  .split-content .split-content__title.h4 { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+  .split-content .split-content__title.h5 { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+  .split-content .split-content__title.h6 { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+  .split-content .split-content__title.p { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+  .split-content .split-content__title.span { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+  /* Subheading */
+  .split-content .split-content__subheading {
+    font-size: {{ section.settings.subheading_size }}px;
+    color: {{ section.settings.subheading_color }};
+    margin: 0;
+    padding: 0;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+  }
+
+  .split-content .split-content__subheading.h1 { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+  .split-content .split-content__subheading.h2 { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+  .split-content .split-content__subheading.h3 { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+  .split-content .split-content__subheading.h4 { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+  .split-content .split-content__subheading.h5 { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+  .split-content .split-content__subheading.h6 { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+  .split-content .split-content__subheading.p { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+  .split-content .split-content__subheading.span { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+  /* Description */
+  .split-content .split-content__description {
+    font-size: {{ section.settings.description_size }}px;
+    color: {{ section.settings.description_color }};
+    margin: 0;
+    padding: 0;
+    line-height: 1.6;
+  }
+
+  .split-content .split-content__description.h1 { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+  .split-content .split-content__description.h2 { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+  .split-content .split-content__description.h3 { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+  .split-content .split-content__description.h4 { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+  .split-content .split-content__description.h5 { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+  .split-content .split-content__description.h6 { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+  .split-content .split-content__description.p { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+  .split-content .split-content__description.span { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+  /* Button */
+  .split-content__button {
+    display: inline-block;
+    text-decoration: none;
+    transition: all 0.3s ease;
+  }
+
+  .split-content__button--solid {
+    background: {{ section.settings.button_bg_color }};
+    padding: 12px 24px;
+  }
+
+  .split-content__button--solid:hover {
+    opacity: 0.8;
+  }
+
+  .split-content__button--underline {
+    background: transparent;
+    padding: 0;
+    border-bottom: 1px solid {{ section.settings.button_color }};
+    padding-bottom: 2px;
+  }
+
+  .split-content__button--underline:hover {
+    opacity: 0.7;
+  }
+
+  .split-content .split-content__button-text {
+    font-size: {{ section.settings.button_size }}px;
+    color: {{ section.settings.button_color }};
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+  }
+
+  .split-content .split-content__button-text.h1 { font-family: var(--font-h1--family); font-weight: var(--font-h1--weight); font-style: var(--font-h1--style); }
+  .split-content .split-content__button-text.h2 { font-family: var(--font-h2--family); font-weight: var(--font-h2--weight); font-style: var(--font-h2--style); }
+  .split-content .split-content__button-text.h3 { font-family: var(--font-h3--family); font-weight: var(--font-h3--weight); font-style: var(--font-h3--style); }
+  .split-content .split-content__button-text.h4 { font-family: var(--font-h4--family); font-weight: var(--font-h4--weight); font-style: var(--font-h4--style); }
+  .split-content .split-content__button-text.h5 { font-family: var(--font-h5--family); font-weight: var(--font-h5--weight); font-style: var(--font-h5--style); }
+  .split-content .split-content__button-text.h6 { font-family: var(--font-h6--family); font-weight: var(--font-h6--weight); font-style: var(--font-h6--style); }
+  .split-content .split-content__button-text.p { font-family: var(--font-paragraph--family); font-weight: var(--font-paragraph--weight); font-style: var(--font-paragraph--style); }
+  .split-content .split-content__button-text.span { font-family: var(--font-span--family); font-weight: var(--font-span--weight); font-style: var(--font-span--style); }
+
+  /* ===== Media Side ===== */
+  .split-content__media {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    min-height: {{ section.settings.height }}vh;
+  }
+
+  .split-content__image,
+  .split-content__video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .split-content__placeholder {
+    width: 100%;
+    height: 100%;
+    background: {{ section.settings.placeholder_color }};
+  }
+
+  /* Desktop/Mobile media visibility */
+  .split-content__media-desktop {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  .split-content__media-mobile {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  /* ===== Image Preloader ===== */
+  {% if settings.enable_image_preloader and settings.preloader_split_content %}
+  .split-content__media .cs-image-preloader {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: {{ settings.image_preloader_bg | default: '#f5f5f5' }};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+  
+  .split-content__media .cs-image-preloader.loaded {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  
+  .split-content__media .cs-image-preloader-text {
+    font-family: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--family);
+    font-weight: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--weight);
+    font-style: var(--font-{{ settings.image_preloader_tag | default: 'h4' }}--style);
+    font-size: {{ settings.image_preloader_size | default: 14 }}px;
+    color: {{ settings.image_preloader_color | default: '#000000' }};
+    {% if settings.image_preloader_uppercase %}
+    text-transform: uppercase;
+    {% endif %}
+    letter-spacing: {{ settings.image_preloader_spacing | default: 2 }}px;
+    animation: split-preloader-pulse 1.5s ease-in-out infinite;
+  }
+  
+  @keyframes split-preloader-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  {% endif %}
+
+  .split-content__media-link {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+  }
+
+  /* Video Controls */
+  .split-content__video-controls {
+    position: absolute;
+    bottom: {{ section.settings.video_controls_bottom | default: 30 }}px;
+    right: {{ section.settings.video_controls_right | default: 30 }}px;
+    z-index: 10;
+    display: flex;
+    gap: 12px;
+  }
+
+  .split-content__video-btn {
+    width: {{ section.settings.video_controls_size | default: 48 }}px;
+    height: {{ section.settings.video_controls_size | default: 48 }}px;
+    border-radius: 50%;
+    background: transparent;
+    border: 2px solid {{ section.settings.video_controls_border_color | default: '#ffffff' }};
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    color: {{ section.settings.video_controls_icon_color | default: '#ffffff' }};
+    padding: 0;
+  }
+
+  .split-content__video-btn:hover {
+    transform: scale(1.1);
+    opacity: 0.8;
+  }
+
+  .split-content__video-btn:active {
+    transform: scale(0.95);
+  }
+
+  .split-content__video-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Video Controls - Mobile */
+  @media screen and (max-width: 768px) {
+    .split-content__video-controls {
+      bottom: {{ section.settings.video_controls_bottom_mobile | default: 20 }}px;
+      right: {{ section.settings.video_controls_right_mobile | default: 20 }}px;
+      gap: 10px;
+    }
+
+    .split-content__video-btn {
+      width: {{ section.settings.video_controls_size_mobile | default: 40 }}px;
+      height: {{ section.settings.video_controls_size_mobile | default: 40 }}px;
+    }
+
+    .split-content__video-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  /* ===== Mobile ===== */
+  @media (max-width: 768px) {
+    .split-content__media-desktop {
+      display: none !important;
+      visibility: hidden !important;
+    }
+
+    .split-content__media-mobile {
+      display: block !important;
+      visibility: visible !important;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .split-content {
+      padding: {{ section.settings.mobile_padding_top }}px {{ section.settings.mobile_padding_side }}px {{ section.settings.mobile_padding_bottom }}px;
+    }
+
+    .split-content__container,
+    .split-content__container--reversed {
+      flex-direction: column;
+    }
+
+    {% if section.settings.mobile_layout == 'media-first' %}
+    .split-content__container {
+      flex-direction: column-reverse;
+    }
+    .split-content__container--reversed {
+      flex-direction: column-reverse;
+    }
+    {% endif %}
+
+    .split-content__text {
+      min-height: auto;
+    }
+
+    .split-content__media {
+      min-height: {{ section.settings.mobile_media_height }}vh;
+    }
+
+    .split-content__text-inner {
+      padding: {{ section.settings.mobile_text_padding }}px;
+    }
+
+    .split-content .split-content__eyebrow {
+      {% assign mobile_eyebrow = section.settings.eyebrow_size | times: 0.9 | round %}
+      font-size: {{ mobile_eyebrow }}px;
+    }
+
+    .split-content .split-content__title {
+      {% assign mobile_title = section.settings.title_size | times: 0.7 | round %}
+      font-size: {{ mobile_title }}px;
+    }
+
+    .split-content .split-content__subheading {
+      {% assign mobile_subheading = section.settings.subheading_size | times: 0.85 | round %}
+      font-size: {{ mobile_subheading }}px;
+    }
+
+    .split-content .split-content__description {
+      {% assign mobile_description = section.settings.description_size | times: 0.9 | round %}
+      font-size: {{ mobile_description }}px;
+    }
+  }
+</style>
+
+<script>
+(function() {
+  const section = document.querySelector('.split-content[data-section-id="{{ section.id }}"]');
+  if (!section) return;
+
+  const video = section.querySelector('.split-content__video');
+  const playPauseBtn = section.querySelector('[data-play-pause]');
+  const muteBtn = section.querySelector('[data-mute]');
+
+  if (video && playPauseBtn) {
+    const playIcon = playPauseBtn.querySelector('.play-icon');
+    const pauseIcon = playPauseBtn.querySelector('.pause-icon');
+
+    // Initial state - video autoplays so show pause icon
+    if (playIcon) playIcon.style.display = 'none';
+    if (pauseIcon) pauseIcon.style.display = 'block';
+
+    playPauseBtn.addEventListener('click', () => {
+      if (video.paused) {
+        video.play();
+        if (playIcon) playIcon.style.display = 'none';
+        if (pauseIcon) pauseIcon.style.display = 'block';
+      } else {
+        video.pause();
+        if (playIcon) playIcon.style.display = 'block';
+        if (pauseIcon) pauseIcon.style.display = 'none';
+      }
+    });
+  }
+
+  if (video && muteBtn) {
+    const mutedIcon = muteBtn.querySelector('.muted-icon');
+    const unmutedIcon = muteBtn.querySelector('.unmuted-icon');
+
+    // Set initial state (video starts muted)
+    if (mutedIcon) mutedIcon.style.display = 'block';
+    if (unmutedIcon) unmutedIcon.style.display = 'none';
+
+    muteBtn.addEventListener('click', () => {
+      if (video.muted) {
+        video.muted = false;
+        if (mutedIcon) mutedIcon.style.display = 'none';
+        if (unmutedIcon) unmutedIcon.style.display = 'block';
+      } else {
+        video.muted = true;
+        if (mutedIcon) mutedIcon.style.display = 'block';
+        if (unmutedIcon) unmutedIcon.style.display = 'none';
+      }
+    });
+  }
+
+  // Image Preloader Handler
+  {% if settings.enable_image_preloader and settings.preloader_split_content %}
+  const mediaBlock = section.querySelector('[data-has-preloader]');
+  if (mediaBlock) {
+    const preloader = mediaBlock.querySelector('[data-image-preloader]');
+    if (preloader) {
+      const img = mediaBlock.querySelector('img');
+      const video = mediaBlock.querySelector('video');
+      
+      if (img) {
+        if (img.complete && img.naturalHeight !== 0) {
+          preloader.classList.add('loaded');
+        } else {
+          img.addEventListener('load', () => preloader.classList.add('loaded'));
+          img.addEventListener('error', () => preloader.classList.add('loaded'));
+        }
+      } else if (video) {
+        if (video.readyState >= 3) {
+          preloader.classList.add('loaded');
+        } else {
+          video.addEventListener('canplay', () => preloader.classList.add('loaded'));
+          video.addEventListener('loadeddata', () => preloader.classList.add('loaded'));
+        }
+      } else {
+        preloader.classList.add('loaded');
+      }
+    }
+  }
+  {% endif %}
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Split Content",
+  "tag": "section",
+  "class": "split-content-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        { "value": "text-left", "label": "Text left, Media right" },
+        { "value": "media-left", "label": "Media left, Text right" }
+      ],
+      "default": "text-left"
+    },
+    {
+      "type": "select",
+      "id": "mobile_layout",
+      "label": "Mobile layout",
+      "options": [
+        { "value": "text-first", "label": "Text first" },
+        { "value": "media-first", "label": "Media first" }
+      ],
+      "default": "text-first"
+    },
+    {
+      "type": "select",
+      "id": "text_position",
+      "label": "Text position",
+      "options": [
+        { "value": "top-left", "label": "Top left" },
+        { "value": "top-center", "label": "Top center" },
+        { "value": "top-right", "label": "Top right" },
+        { "value": "center-left", "label": "Center left" },
+        { "value": "center-center", "label": "Center center" },
+        { "value": "center-right", "label": "Center right" },
+        { "value": "bottom-left", "label": "Bottom left" },
+        { "value": "bottom-center", "label": "Bottom center" },
+        { "value": "bottom-right", "label": "Bottom right" }
+      ],
+      "default": "center-left"
+    },
+    {
+      "type": "range",
+      "id": "height",
+      "label": "Height (Desktop)",
+      "min": 30,
+      "max": 100,
+      "step": 5,
+      "unit": "vh",
+      "default": 70
+    },
+    {
+      "type": "range",
+      "id": "gap",
+      "label": "Gap between sides",
+      "min": 0,
+      "max": 50,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "Eyebrow"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow text"
+    },
+    {
+      "type": "select",
+      "id": "eyebrow_tag",
+      "label": "Eyebrow tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "span"
+    },
+    {
+      "type": "range",
+      "id": "eyebrow_size",
+      "label": "Eyebrow size",
+      "min": 8,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "eyebrow_color",
+      "label": "Eyebrow color",
+      "default": "#666666"
+    },
+    {
+      "type": "header",
+      "content": "Title"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title text",
+      "default": "Your Headline"
+    },
+    {
+      "type": "select",
+      "id": "title_tag",
+      "label": "Title tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "h2"
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "label": "Title size",
+      "min": 20,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "default": 48
+    },
+    {
+      "type": "color",
+      "id": "title_color",
+      "label": "Title color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Subheading"
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading text"
+    },
+    {
+      "type": "select",
+      "id": "subheading_tag",
+      "label": "Subheading tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "p"
+    },
+    {
+      "type": "range",
+      "id": "subheading_size",
+      "label": "Subheading size",
+      "min": 12,
+      "max": 32,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "color",
+      "id": "subheading_color",
+      "label": "Subheading color",
+      "default": "#666666"
+    },
+    {
+      "type": "header",
+      "content": "Description"
+    },
+    {
+      "type": "textarea",
+      "id": "description",
+      "label": "Description text"
+    },
+    {
+      "type": "select",
+      "id": "description_tag",
+      "label": "Description tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "p"
+    },
+    {
+      "type": "range",
+      "id": "description_size",
+      "label": "Description size",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "color",
+      "id": "description_color",
+      "label": "Description color",
+      "default": "#333333"
+    },
+    {
+      "type": "header",
+      "content": "Button"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button text"
+    },
+    {
+      "type": "url",
+      "id": "button_url",
+      "label": "Button link"
+    },
+    {
+      "type": "checkbox",
+      "id": "button_new_tab",
+      "label": "Open in new tab",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "button_style",
+      "label": "Button style",
+      "options": [
+        { "value": "solid", "label": "Solid" },
+        { "value": "underline", "label": "Underline" }
+      ],
+      "default": "underline"
+    },
+    {
+      "type": "select",
+      "id": "button_tag",
+      "label": "Button tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "default": "span"
+    },
+    {
+      "type": "range",
+      "id": "button_size",
+      "label": "Button size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "button_color",
+      "label": "Button text color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Button background (solid only)",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Media"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Image"
+    },
+    {
+      "type": "select",
+      "id": "image_position_horizontal",
+      "label": "Image Focal Point (Horizontal)",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "image_position_vertical",
+      "label": "Image Focal Point (Vertical)",
+      "default": "center",
+      "options": [
+        { "value": "top", "label": "Top" },
+        { "value": "center", "label": "Center" },
+        { "value": "bottom", "label": "Bottom" }
+      ]
+    },
+    {
+      "type": "video",
+      "id": "video",
+      "label": "Video"
+    },
+    {
+      "type": "header",
+      "content": "Mobile Media"
+    },
+    {
+      "type": "image_picker",
+      "id": "mobile_image",
+      "label": "Mobile Image",
+      "info": "Optional: Different image for mobile. Falls back to desktop if not set."
+    },
+    {
+      "type": "select",
+      "id": "mobile_image_position_horizontal",
+      "label": "Mobile Focal Point (Horizontal)",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "mobile_image_position_vertical",
+      "label": "Mobile Focal Point (Vertical)",
+      "default": "center",
+      "options": [
+        { "value": "top", "label": "Top" },
+        { "value": "center", "label": "Center" },
+        { "value": "bottom", "label": "Bottom" }
+      ]
+    },
+    {
+      "type": "video",
+      "id": "mobile_video",
+      "label": "Mobile Video",
+      "info": "Optional: Different video for mobile. Falls back to desktop if not set."
+    },
+    {
+      "type": "header",
+      "content": "Video Controls"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_video_controls",
+      "label": "Show video controls",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_play_pause_control",
+      "label": "Show play/pause button",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_mute_control",
+      "label": "Show mute/unmute button",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "video_controls_icon_color",
+      "label": "Video controls icon color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "video_controls_border_color",
+      "label": "Video controls border color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_size",
+      "label": "Video controls button size",
+      "min": 32,
+      "max": 64,
+      "step": 4,
+      "default": 48,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_bottom",
+      "label": "Video controls bottom position",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "default": 30,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_right",
+      "label": "Video controls right position",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "default": 30,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Video Controls - Mobile"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_bottom_mobile",
+      "label": "Video controls bottom position (Mobile)",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "default": 20,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_right_mobile",
+      "label": "Video controls right position (Mobile)",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "default": 20,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "video_controls_size_mobile",
+      "label": "Video controls button size (Mobile)",
+      "min": 28,
+      "max": 56,
+      "step": 4,
+      "default": 40,
+      "unit": "px"
+    },
+    {
+      "type": "url",
+      "id": "media_link",
+      "label": "Image link (if no button)",
+      "info": "Makes the entire image/media clickable. Only works when button text is empty."
+    },
+    {
+      "type": "checkbox",
+      "id": "media_link_new_tab",
+      "label": "Open in new tab",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Section background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "text_bg_color",
+      "label": "Text side background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "placeholder_color",
+      "label": "Placeholder color",
+      "default": "#f5f5f5"
+    },
+    {
+      "type": "header",
+      "content": "Spacing"
+    },
+    {
+      "type": "range",
+      "id": "text_padding",
+      "label": "Text padding",
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "text_gap",
+      "label": "Text element gap",
+      "min": 5,
+      "max": 40,
+      "step": 5,
+      "unit": "px",
+      "default": 15
+    },
+    {
+      "type": "range",
+      "id": "text_max_width",
+      "label": "Text max width",
+      "min": 200,
+      "max": 600,
+      "step": 20,
+      "unit": "px",
+      "default": 400
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Section padding top",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Section padding bottom",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding_side",
+      "label": "Section side padding",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "Mobile"
+    },
+    {
+      "type": "range",
+      "id": "mobile_media_height",
+      "label": "Mobile media height",
+      "min": 30,
+      "max": 80,
+      "step": 5,
+      "unit": "vh",
+      "default": 50
+    },
+    {
+      "type": "range",
+      "id": "mobile_text_padding",
+      "label": "Mobile text padding",
+      "min": 15,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 30
+    },
+    {
+      "type": "range",
+      "id": "mobile_padding_top",
+      "label": "Mobile padding top",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "mobile_padding_bottom",
+      "label": "Mobile padding bottom",
+      "min": 0,
+      "max": 60,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "mobile_padding_side",
+      "label": "Mobile side padding",
+      "min": 0,
+      "max": 40,
+      "step": 5,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "Split Content",
+      "category": "Banners"
+    }
+  ]
+}
+{% endschema %}

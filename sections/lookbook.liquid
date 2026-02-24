@@ -1,0 +1,1395 @@
+{% comment %}
+  Lookbook Section - Grid layout with bottom drawer for product details
+{% endcomment %}
+
+{% liquid
+  assign topbar_text_tag = section.settings.topbar_text_tag | default: 'p'
+  assign drawer_title_tag = section.settings.drawer_title_tag | default: 'h2'
+  assign product_title_tag = section.settings.product_title_tag | default: 'span'
+  assign product_price_tag = section.settings.product_price_tag | default: 'span'
+  assign badge_text_tag = section.settings.badge_text_tag | default: 'span'
+  assign safe_section_id = section.id | replace: '-', '_' | replace: '.', '_'
+%}
+
+<style>
+  /* Scoped to this section instance */
+  
+  /* Full browser width */
+  {% if section.settings.full_width %}
+  #lookbook-section-{{ section.id }} {
+    width: 100vw;
+    position: relative;
+    left: 50%;
+    right: 50%;
+    margin-left: -50vw;
+    margin-right: -50vw;
+  }
+  {% endif %}
+  
+  #lookbook-section-{{ section.id }} .lookbook-topbar {
+    background-color: {{ section.settings.topbar_bg_color }};
+    padding: {{ section.settings.padding_top }}px {{ section.settings.padding_right }}px {{ section.settings.topbar_padding_bottom }}px {{ section.settings.padding_left }}px;
+    display: none;
+  }
+
+  #lookbook-section-{{ section.id }} .lookbook-topbar.is-visible {
+    display: block;
+  }
+
+  #lookbook-section-{{ section.id }} .lookbook-topbar__text {
+    font-size: {{ section.settings.topbar_text_size }}px;
+    color: {{ section.settings.topbar_text_color }};
+    margin: 0;
+    text-align: {{ section.settings.topbar_text_align }};
+  }
+
+  /* Font inheritance for top bar text */
+  #lookbook-section-{{ section.id }} .lookbook-topbar__text.h1 {
+    font-family: var(--font-h1--family);
+    font-weight: var(--font-h1--weight);
+    font-style: var(--font-h1--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-topbar__text.h2 {
+    font-family: var(--font-h2--family);
+    font-weight: var(--font-h2--weight);
+    font-style: var(--font-h2--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-topbar__text.h3 {
+    font-family: var(--font-h3--family);
+    font-weight: var(--font-h3--weight);
+    font-style: var(--font-h3--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-topbar__text.h4 {
+    font-family: var(--font-h4--family);
+    font-weight: var(--font-h4--weight);
+    font-style: var(--font-h4--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-topbar__text.h5 {
+    font-family: var(--font-h5--family);
+    font-weight: var(--font-h5--weight);
+    font-style: var(--font-h5--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-topbar__text.h6 {
+    font-family: var(--font-h6--family);
+    font-weight: var(--font-h6--weight);
+    font-style: var(--font-h6--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-topbar__text.p {
+    font-family: var(--font-paragraph--family);
+    font-weight: var(--font-paragraph--weight);
+    font-style: var(--font-paragraph--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-topbar__text.span {
+    font-family: var(--font-span--family);
+    font-weight: var(--font-span--weight);
+    font-style: var(--font-span--style);
+  }
+
+  #lookbook-section-{{ section.id }} .lookbook-container {
+    width: 100%;
+    padding: 0 {{ section.settings.padding_right }}px {{ section.settings.padding_bottom }}px {{ section.settings.padding_left }}px;
+    box-sizing: border-box;
+  }
+
+  {% unless section.settings.show_topbar %}
+  #lookbook-section-{{ section.id }} .lookbook-container {
+    padding-top: {{ section.settings.padding_top }}px;
+  }
+  {% endunless %}
+
+  #lookbook-section-{{ section.id }} .lookbook-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: {{ section.settings.grid_gap }}px;
+  }
+
+  #lookbook-section-{{ section.id }} .lookbook-item {
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  #lookbook-section-{{ section.id }} .lookbook-item__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+  }
+
+  #lookbook-section-{{ section.id }} .lookbook-item:hover .lookbook-item__image {
+    transform: scale(1.05);
+  }
+
+  /* Desktop/Mobile image visibility */
+  #lookbook-section-{{ section.id }} .lookbook-item__image--mobile {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    #lookbook-section-{{ section.id }} .lookbook-item__image--desktop {
+      display: none;
+    }
+    #lookbook-section-{{ section.id }} .lookbook-item__image--mobile {
+      display: block;
+    }
+  }
+
+  #lookbook-section-{{ section.id }} .lookbook-item__badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background-color: {{ section.settings.badge_bg_color }};
+    color: {{ section.settings.badge_text_color }};
+    padding: 6px 12px;
+    font-size: {{ section.settings.badge_text_size }}px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: {{ section.settings.badge_opacity | divided_by: 100.0 }};
+    margin: 0;
+  }
+
+  /* Font inheritance for badge text */
+  #lookbook-section-{{ section.id }} .lookbook-item__badge.h1 {
+    font-family: var(--font-h1--family);
+    font-weight: var(--font-h1--weight);
+    font-style: var(--font-h1--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-item__badge.h2 {
+    font-family: var(--font-h2--family);
+    font-weight: var(--font-h2--weight);
+    font-style: var(--font-h2--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-item__badge.h3 {
+    font-family: var(--font-h3--family);
+    font-weight: var(--font-h3--weight);
+    font-style: var(--font-h3--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-item__badge.h4 {
+    font-family: var(--font-h4--family);
+    font-weight: var(--font-h4--weight);
+    font-style: var(--font-h4--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-item__badge.h5 {
+    font-family: var(--font-h5--family);
+    font-weight: var(--font-h5--weight);
+    font-style: var(--font-h5--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-item__badge.h6 {
+    font-family: var(--font-h6--family);
+    font-weight: var(--font-h6--weight);
+    font-style: var(--font-h6--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-item__badge.p {
+    font-family: var(--font-paragraph--family);
+    font-weight: var(--font-paragraph--weight);
+    font-style: var(--font-paragraph--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-item__badge.span {
+    font-family: var(--font-span--family);
+    font-weight: var(--font-span--weight);
+    font-style: var(--font-span--style);
+  }
+  #lookbook-section-{{ section.id }} .lookbook-item__badge.div {
+    font-family: inherit;
+  }
+
+  /* Bottom Drawer - Each section has its own drawer */
+  #lookbook-drawer-{{ section.id }} {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: {{ section.settings.drawer_bg_color }};
+    transform: translateY(100%);
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+  }
+
+  #lookbook-drawer-{{ section.id }}.is-open {
+    transform: translateY(0);
+  }
+
+  /* Fullscreen drawer mode */
+  {% if section.settings.fullscreen_drawer %}
+  #lookbook-drawer-{{ section.id }} {
+    max-height: 100vh;
+    height: 100vh;
+    top: 0;
+    bottom: 0;
+  }
+  {% endif %}
+
+  #lookbook-overlay-{{ section.id }} {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+    z-index: 999;
+  }
+
+  #lookbook-overlay-{{ section.id }}.is-visible {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__content {
+    padding: {{ section.settings.drawer_padding }}px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* Fullscreen drawer content centering */
+  {% if section.settings.fullscreen_drawer %}
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__content {
+    min-height: calc(100vh - {{ section.settings.drawer_padding | times: 2 }}px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  {% endif %}
+
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: none;
+    border: none;
+    font-size: 32px;
+    cursor: pointer;
+    color: {{ section.settings.drawer_text_color }};
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__close:hover {
+    opacity: 0.7;
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    margin-bottom: 40px;
+  }
+
+  /* Image-only mode - center the image */
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__main.image-only {
+    grid-template-columns: 1fr;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Fullscreen + image-only - remove max-width constraint */
+  {% if section.settings.fullscreen_drawer %}
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__main.image-only {
+    max-width: none;
+  }
+  {% endif %}
+
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__main.image-only .lookbook-drawer__image-wrapper {
+    text-align: center;
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__image {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* Desktop/Mobile drawer images */
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__image--mobile {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    #lookbook-drawer-{{ section.id }} .lookbook-drawer__image--desktop {
+      display: none;
+    }
+    #lookbook-drawer-{{ section.id }} .lookbook-drawer__image--mobile {
+      display: block;
+    }
+    /* Show desktop if no mobile image */
+    #lookbook-drawer-{{ section.id }} .lookbook-drawer__image--desktop:only-of-type {
+      display: block;
+    }
+  }
+
+  /* Fullscreen drawer - larger images without cropping */
+  {% if section.settings.fullscreen_drawer %}
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__image-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__image {
+    max-height: 70vh;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  /* Fullscreen + image only mode - even larger image */
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__main.image-only .lookbook-drawer__image-wrapper {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__main.image-only .lookbook-drawer__image {
+    max-height: 80vh;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
+  {% endif %}
+
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__products {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__title {
+    font-size: {{ section.settings.drawer_title_size }}px;
+    color: {{ section.settings.drawer_title_color }};
+    margin-bottom: 24px;
+  }
+
+  /* Font inheritance for drawer title */
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__title.h1 {
+    font-family: var(--font-h1--family);
+    font-weight: var(--font-h1--weight);
+    font-style: var(--font-h1--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__title.h2 {
+    font-family: var(--font-h2--family);
+    font-weight: var(--font-h2--weight);
+    font-style: var(--font-h2--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__title.h3 {
+    font-family: var(--font-h3--family);
+    font-weight: var(--font-h3--weight);
+    font-style: var(--font-h3--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__title.h4 {
+    font-family: var(--font-h4--family);
+    font-weight: var(--font-h4--weight);
+    font-style: var(--font-h4--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__title.h5 {
+    font-family: var(--font-h5--family);
+    font-weight: var(--font-h5--weight);
+    font-style: var(--font-h5--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__title.h6 {
+    font-family: var(--font-h6--family);
+    font-weight: var(--font-h6--weight);
+    font-style: var(--font-h6--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__title.p {
+    font-family: var(--font-paragraph--family);
+    font-weight: var(--font-paragraph--weight);
+    font-style: var(--font-paragraph--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-drawer__title.span {
+    font-family: var(--font-span--family);
+    font-weight: var(--font-span--weight);
+    font-style: var(--font-span--style);
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card {
+    display: flex;
+    gap: 16px;
+    padding: 16px;
+    background: {{ section.settings.product_card_bg }};
+    border: 1px solid {{ section.settings.product_card_border }};
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__image {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__title {
+    font-size: {{ section.settings.product_title_size }}px;
+    color: {{ section.settings.product_title_color }};
+    margin-bottom: 8px;
+  }
+
+  /* Font inheritance for product title */
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__title.h1 {
+    font-family: var(--font-h1--family);
+    font-weight: var(--font-h1--weight);
+    font-style: var(--font-h1--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__title.h2 {
+    font-family: var(--font-h2--family);
+    font-weight: var(--font-h2--weight);
+    font-style: var(--font-h2--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__title.h3 {
+    font-family: var(--font-h3--family);
+    font-weight: var(--font-h3--weight);
+    font-style: var(--font-h3--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__title.h4 {
+    font-family: var(--font-h4--family);
+    font-weight: var(--font-h4--weight);
+    font-style: var(--font-h4--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__title.h5 {
+    font-family: var(--font-h5--family);
+    font-weight: var(--font-h5--weight);
+    font-style: var(--font-h5--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__title.h6 {
+    font-family: var(--font-h6--family);
+    font-weight: var(--font-h6--weight);
+    font-style: var(--font-h6--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__title.p {
+    font-family: var(--font-paragraph--family);
+    font-weight: var(--font-paragraph--weight);
+    font-style: var(--font-paragraph--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__title.span {
+    font-family: var(--font-span--family);
+    font-weight: var(--font-span--weight);
+    font-style: var(--font-span--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__title.div {
+    font-family: inherit;
+  }
+
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__price {
+    font-size: {{ section.settings.product_price_size }}px;
+    color: {{ section.settings.product_price_color }};
+  }
+
+  /* Font inheritance for product price */
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__price.h1 {
+    font-family: var(--font-h1--family);
+    font-weight: var(--font-h1--weight);
+    font-style: var(--font-h1--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__price.h2 {
+    font-family: var(--font-h2--family);
+    font-weight: var(--font-h2--weight);
+    font-style: var(--font-h2--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__price.h3 {
+    font-family: var(--font-h3--family);
+    font-weight: var(--font-h3--weight);
+    font-style: var(--font-h3--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__price.h4 {
+    font-family: var(--font-h4--family);
+    font-weight: var(--font-h4--weight);
+    font-style: var(--font-h4--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__price.h5 {
+    font-family: var(--font-h5--family);
+    font-weight: var(--font-h5--weight);
+    font-style: var(--font-h5--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__price.h6 {
+    font-family: var(--font-h6--family);
+    font-weight: var(--font-h6--weight);
+    font-style: var(--font-h6--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__price.p {
+    font-family: var(--font-paragraph--family);
+    font-weight: var(--font-paragraph--weight);
+    font-style: var(--font-paragraph--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__price.span {
+    font-family: var(--font-span--family);
+    font-weight: var(--font-span--weight);
+    font-style: var(--font-span--style);
+  }
+  #lookbook-drawer-{{ section.id }} .lookbook-product-card__price.div {
+    font-family: inherit;
+  }
+
+  /* Mobile Styles */
+  @media (max-width: 768px) {
+    #lookbook-section-{{ section.id }} .lookbook-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    #lookbook-section-{{ section.id }} .lookbook-topbar {
+      padding: {{ section.settings.padding_top }}px {{ section.settings.padding_right }}px {{ section.settings.topbar_padding_bottom }}px {{ section.settings.padding_left }}px;
+    }
+
+    #lookbook-section-{{ section.id }} .lookbook-topbar__text {
+      font-size: calc({{ section.settings.topbar_text_size }}px * 0.85);
+    }
+
+    #lookbook-drawer-{{ section.id }} .lookbook-drawer__main {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    #lookbook-drawer-{{ section.id }} .lookbook-drawer__content {
+      padding: {{ section.settings.drawer_padding_mobile }}px;
+    }
+
+    /* Fullscreen drawer content centering - mobile */
+    {% if section.settings.fullscreen_drawer %}
+    #lookbook-drawer-{{ section.id }} .lookbook-drawer__content {
+      min-height: calc(100vh - {{ section.settings.drawer_padding_mobile | times: 2 }}px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    {% endif %}
+
+    #lookbook-drawer-{{ section.id }} .lookbook-drawer__title {
+      font-size: calc({{ section.settings.drawer_title_size }}px * 0.85);
+      margin-bottom: 16px;
+    }
+
+    #lookbook-drawer-{{ section.id }} .lookbook-product-card__image {
+      width: 80px;
+      height: 80px;
+    }
+
+    #lookbook-drawer-{{ section.id }} .lookbook-product-card__title {
+      font-size: calc({{ section.settings.product_title_size }}px * 0.9);
+    }
+
+    #lookbook-drawer-{{ section.id }} .lookbook-product-card__price {
+      font-size: calc({{ section.settings.product_price_size }}px * 0.9);
+    }
+
+    #lookbook-section-{{ section.id }} .lookbook-item__badge {
+      font-size: calc({{ section.settings.badge_text_size }}px * 0.85);
+      padding: 4px 8px;
+    }
+  }
+</style>
+
+<div id="lookbook-section-{{ section.id }}">
+{% if section.settings.show_topbar %}
+<div class="lookbook-topbar is-visible">
+  <{{ topbar_text_tag }} class="lookbook-topbar__text {{ topbar_text_tag }}">
+    {{ section.settings.topbar_text }}
+  </{{ topbar_text_tag }}>
+</div>
+{% endif %}
+
+<div class="lookbook-container">
+  <div class="lookbook-grid">
+    {% for block in section.blocks %}
+      {% if block.type == 'lookbook_item' %}
+        <div class="lookbook-item" data-lookbook-item="{{ forloop.index }}" onclick="openLookbookDrawer_{{ safe_section_id }}({{ forloop.index }})"{% if settings.enable_image_preloader and settings.preloader_lookbook %} data-has-preloader{% endif %}>
+          {% if settings.enable_image_preloader and settings.preloader_lookbook %}
+          <div class="cs-image-preloader" data-image-preloader>
+            <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
+          </div>
+          {% endif %}
+          {% if block.settings.image %}
+            <img 
+              src="{{ block.settings.image | image_url: width: 800 }}" 
+              alt="{{ block.settings.title | escape }}"
+              class="lookbook-item__image lookbook-item__image--desktop"
+              loading="lazy"
+            >
+            {%- comment -%} Mobile image: use dedicated mobile image or fallback to desktop {%- endcomment -%}
+            <img 
+              src="{% if block.settings.image_mobile %}{{ block.settings.image_mobile | image_url: width: 800 }}{% else %}{{ block.settings.image | image_url: width: 800 }}{% endif %}" 
+              alt="{{ block.settings.title | escape }}"
+              class="lookbook-item__image lookbook-item__image--mobile"
+              loading="lazy"
+            >
+          {% else %}
+            <img 
+              src="{{ 'lookbook-default.jpg' | asset_url }}" 
+              alt="{{ block.settings.title | escape }}"
+              class="lookbook-item__image"
+              loading="lazy"
+            >
+          {% endif %}
+          
+          {% if block.settings.badge_text != blank %}
+            <{{ badge_text_tag }} class="lookbook-item__badge {{ badge_text_tag }}">{{ block.settings.badge_text }}</{{ badge_text_tag }}>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
+</div>
+
+<!-- Drawer Overlay -->
+<div id="lookbook-overlay-{{ section.id }}" onclick="closeLookbookDrawer_{{ safe_section_id }}()"></div>
+
+<!-- Drawer -->
+<div id="lookbook-drawer-{{ section.id }}">
+  <button class="lookbook-drawer__close" onclick="closeLookbookDrawer_{{ safe_section_id }}()" aria-label="Close">×</button>
+  <div class="lookbook-drawer__content" id="lookbookDrawerContent_{{ section.id }}">
+    <!-- Content will be injected here via JavaScript -->
+  </div>
+</div>
+
+<script>
+  // ===== IMAGE PRELOADER =====
+  {% if settings.enable_image_preloader and settings.preloader_lookbook %}
+  (function() {
+    const lookbookImages = document.querySelectorAll('.lookbook-item__image');
+    lookbookImages.forEach((img) => {
+      const preloader = img.closest('[data-has-preloader]')?.querySelector('[data-image-preloader]');
+      if (!preloader) return;
+      
+      if (img.complete && img.naturalHeight !== 0) {
+        preloader.classList.add('loaded');
+      } else {
+        img.addEventListener('load', () => preloader.classList.add('loaded'));
+        img.addEventListener('error', () => preloader.classList.add('loaded'));
+      }
+    });
+  })();
+  {% endif %}
+
+  // Store lookbook data and settings for section {{ section.id }}
+  (function() {
+    const sectionId = '{{ section.id }}';
+    const safeSectionId = '{{ safe_section_id }}';
+    
+    // Store in window object to avoid variable name issues
+    if (!window.lookbookData) {
+      window.lookbookData = {};
+      window.lookbookSettings = {};
+    }
+    
+    window.lookbookSettings[sectionId] = {
+      drawerTitleTag: {{ section.settings.drawer_title_tag | json }},
+      productTitleTag: {{ section.settings.product_title_tag | json }},
+      productPriceTag: {{ section.settings.product_price_tag | json }},
+      showProducts: {{ section.settings.show_products | json }}
+    };
+
+    window.lookbookData[sectionId] = [
+      {% for block in section.blocks %}
+        {% if block.type == 'lookbook_item' %}
+          {
+            title: {{ block.settings.title | json }},
+            image: {% if block.settings.image %}{{ block.settings.image | image_url: width: 1200 | json }}{% else %}{{ 'lookbook-default.jpg' | asset_url | json }}{% endif %},
+            imageMobile: {% if block.settings.image_mobile %}{{ block.settings.image_mobile | image_url: width: 1200 | json }}{% else %}null{% endif %},
+            products: [
+              {% for i in (1..6) %}
+                {% assign product_key = 'product_' | append: i %}
+                {% assign color_key = 'product_' | append: i | append: '_color' %}
+                {% assign product = block.settings[product_key] %}
+                {% assign color_filter = block.settings[color_key] %}
+                {% if product != blank %}
+                  {
+                    title: {{ product.title | json }},
+                    url: {{ product.url | json }},
+                    price: {{ product.price | money | json }},
+                    featuredImage: {{ product.featured_image | image_url: width: 200 | json }},
+                    colorFilter: {{ color_filter | json }},
+                    images: [
+                      {% for media in product.media %}
+                        {% if media.media_type == 'image' %}
+                          {
+                            src: {{ media | image_url: width: 200 | json }},
+                            alt: {{ media.alt | json }}
+                          }{% unless forloop.last %},{% endunless %}
+                        {% endif %}
+                      {% endfor %}
+                    ]
+                  }{% unless forloop.last %},{% endunless %}
+                {% endif %}
+              {% endfor %}
+            ]
+          }{% unless forloop.last %},{% endunless %}
+        {% endif %}
+      {% endfor %}
+    ];
+
+    function getProductImage(product) {
+      if (!product.colorFilter || product.colorFilter.trim() === '') {
+        return product.featuredImage;
+      }
+
+      const colorFilter = product.colorFilter.toLowerCase().trim();
+      const matchedImage = product.images.find(img => {
+        if (!img.alt) return false;
+        return img.alt.toLowerCase().includes(colorFilter);
+      });
+
+      return matchedImage ? matchedImage.src : product.featuredImage;
+    }
+
+    window['openLookbookDrawer_' + safeSectionId] = function(index) {
+      const data = window.lookbookData[sectionId][index - 1];
+      if (!data) return;
+
+      const drawer = document.getElementById('lookbook-drawer-' + sectionId);
+      const overlay = document.getElementById('lookbook-overlay-' + sectionId);
+      const content = document.getElementById('lookbookDrawerContent_' + sectionId);
+      const showProducts = window.lookbookSettings[sectionId].showProducts;
+      const titleTag = window.lookbookSettings[sectionId].drawerTitleTag || 'h2';
+
+      let html = '<div class="lookbook-drawer__main' + (showProducts ? '' : ' image-only') + '">';
+      
+      html += '<div class="lookbook-drawer__image-wrapper">';
+      html += `<img src="${data.image}" alt="${data.title}" class="lookbook-drawer__image lookbook-drawer__image--desktop">`;
+      if (data.imageMobile) {
+        html += `<img src="${data.imageMobile}" alt="${data.title}" class="lookbook-drawer__image lookbook-drawer__image--mobile">`;
+      }
+      html += '</div>';
+
+      if (showProducts) {
+        html += '<div class="lookbook-drawer__products">';
+        html += `<${titleTag} class="lookbook-drawer__title ${titleTag}">${data.title || 'Shop The Look'}</${titleTag}>`;
+        
+        const productTitleTag = window.lookbookSettings[sectionId].productTitleTag || 'span';
+        const productPriceTag = window.lookbookSettings[sectionId].productPriceTag || 'span';
+        
+        data.products.forEach(product => {
+          const productImage = getProductImage(product);
+          html += `
+            <a href="${product.url}" class="lookbook-product-card">
+              <img src="${productImage}" alt="${product.title}" class="lookbook-product-card__image">
+              <div class="lookbook-product-card__info">
+                <${productTitleTag} class="lookbook-product-card__title ${productTitleTag}">${product.title}</${productTitleTag}>
+                <${productPriceTag} class="lookbook-product-card__price ${productPriceTag}">${product.price}</${productPriceTag}>
+              </div>
+            </a>
+          `;
+        });
+        
+        html += '</div>';
+      }
+      
+      html += '</div>';
+
+      content.innerHTML = html;
+
+      requestAnimationFrame(() => {
+        drawer.classList.add('is-open');
+        overlay.classList.add('is-visible');
+        document.body.style.overflow = 'hidden';
+      });
+    };
+
+    window['closeLookbookDrawer_' + safeSectionId] = function() {
+      const drawer = document.getElementById('lookbook-drawer-' + sectionId);
+      const overlay = document.getElementById('lookbook-overlay-' + sectionId);
+
+      drawer.classList.remove('is-open');
+      overlay.classList.remove('is-visible');
+      document.body.style.overflow = '';
+    };
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        const openDrawer = document.querySelector('#lookbook-drawer-' + sectionId + '.is-open');
+        if (openDrawer) {
+          window['closeLookbookDrawer_' + safeSectionId]();
+        }
+      }
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Lookbook",
+  "settings": [
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "Top Bar"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_topbar",
+      "label": "Show Top Bar",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "topbar_text",
+      "label": "Top Bar Text",
+      "default": "Shop By Look | Women"
+    },
+    {
+      "type": "select",
+      "id": "topbar_text_tag",
+      "label": "Top Bar Text HTML Tag",
+      "default": "h1",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "topbar_text_size",
+      "min": 10,
+      "max": 48,
+      "step": 1,
+      "unit": "px",
+      "label": "Top Bar Text Size",
+      "default": 18
+    },
+    {
+      "type": "select",
+      "id": "topbar_text_align",
+      "label": "Top Bar Text Alignment",
+      "default": "left",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "color",
+      "id": "topbar_bg_color",
+      "label": "Top Bar Background Color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "topbar_text_color",
+      "label": "Top Bar Text Color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "topbar_padding_bottom",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Top Bar Padding Bottom",
+      "default": 20,
+      "info": "Space between top bar text and images. Top/Left/Right padding uses Layout Padding settings below"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "checkbox",
+      "id": "full_width",
+      "label": "Full Browser Width",
+      "default": true,
+      "info": "Stretch section to full browser width"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "Layout Padding"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "paragraph",
+      "content": "Padding Top controls space above the page (top bar or images). Left/Right padding controls both top bar and grid."
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding Top",
+      "default": 40,
+      "info": "Controls top spacing (applies to top bar if visible, or images if top bar is hidden)"
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding Bottom",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_left",
+      "min": 0,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding Left",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "padding_right",
+      "min": 0,
+      "max": 200,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding Right",
+      "default": 20
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "Grid Settings"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "range",
+      "id": "grid_gap",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "label": "Gap Between Images",
+      "default": 8
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "Badge Style"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "select",
+      "id": "badge_text_tag",
+      "label": "Badge Text HTML Tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" },
+        { "value": "div", "label": "Div" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "badge_text_size",
+      "min": 8,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "label": "Badge Text Size",
+      "default": 12
+    },
+    {
+      "type": "color",
+      "id": "badge_text_color",
+      "label": "Badge Text Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "badge_bg_color",
+      "label": "Badge Background Color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "range",
+      "id": "badge_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "label": "Badge Opacity",
+      "default": 100
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "Drawer Settings"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "color",
+      "id": "drawer_bg_color",
+      "label": "Drawer Background Color",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "drawer_text_color",
+      "label": "Drawer Text Color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "drawer_padding",
+      "min": 20,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Drawer Padding (Desktop)",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "drawer_padding_mobile",
+      "min": 12,
+      "max": 60,
+      "step": 4,
+      "unit": "px",
+      "label": "Drawer Padding (Mobile)",
+      "default": 20
+    },
+    {
+      "type": "checkbox",
+      "id": "show_products",
+      "label": "Show Products in Drawer",
+      "default": true,
+      "info": "When off, image will be centered in drawer"
+    },
+    {
+      "type": "checkbox",
+      "id": "fullscreen_drawer",
+      "label": "Fullscreen Drawer",
+      "default": false,
+      "info": "When on, drawer slides up to cover full screen"
+    },
+    {
+      "type": "header",
+      "content": "Drawer Title Text"
+    },
+    {
+      "type": "select",
+      "id": "drawer_title_tag",
+      "label": "Drawer Title HTML Tag",
+      "default": "h2",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "drawer_title_size",
+      "min": 16,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "label": "Drawer Title Font Size",
+      "default": 24
+    },
+    {
+      "type": "color",
+      "id": "drawer_title_color",
+      "label": "Drawer Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "header",
+      "content": "Product Card Settings"
+    },
+    {
+      "type": "header",
+      "content": "════════════════════════════"
+    },
+    {
+      "type": "color",
+      "id": "product_card_bg",
+      "label": "Product Card Background",
+      "default": "#F5F5F5"
+    },
+    {
+      "type": "color",
+      "id": "product_card_border",
+      "label": "Product Card Border Color",
+      "default": "#E5E5E5"
+    },
+    {
+      "type": "header",
+      "content": "Product Title Text"
+    },
+    {
+      "type": "select",
+      "id": "product_title_tag",
+      "label": "Product Title HTML Tag",
+      "default": "div",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" },
+        { "value": "div", "label": "Div" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "product_title_size",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "label": "Product Title Font Size",
+      "default": 16
+    },
+    {
+      "type": "color",
+      "id": "product_title_color",
+      "label": "Product Title Color",
+      "default": "#000000"
+    },
+    {
+      "type": "header",
+      "content": "Product Price Text"
+    },
+    {
+      "type": "select",
+      "id": "product_price_tag",
+      "label": "Product Price HTML Tag",
+      "default": "div",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" },
+        { "value": "div", "label": "Div" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "product_price_size",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "label": "Product Price Font Size",
+      "default": 14
+    },
+    {
+      "type": "color",
+      "id": "product_price_color",
+      "label": "Product Price Color",
+      "default": "#666666"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "lookbook_item",
+      "name": "Lookbook Item",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image (Desktop)"
+        },
+        {
+          "type": "image_picker",
+          "id": "image_mobile",
+          "label": "Image (Mobile)",
+          "info": "Optional - Falls back to desktop image if not set"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Shop The Look"
+        },
+        {
+          "type": "text",
+          "id": "badge_text",
+          "label": "Badge Text",
+          "default": "NEW IN",
+          "info": "Leave empty to hide badge"
+        },
+        {
+          "type": "header",
+          "content": "Products (up to 6)"
+        },
+        {
+          "type": "product",
+          "id": "product_1",
+          "label": "Product 1"
+        },
+        {
+          "type": "text",
+          "id": "product_1_color",
+          "label": "Product 1 - Color Filter",
+          "info": "Enter color name to match image alt text (e.g., 'Black', 'Red'). Leave empty for default image."
+        },
+        {
+          "type": "product",
+          "id": "product_2",
+          "label": "Product 2"
+        },
+        {
+          "type": "text",
+          "id": "product_2_color",
+          "label": "Product 2 - Color Filter",
+          "info": "Enter color name to match image alt text"
+        },
+        {
+          "type": "product",
+          "id": "product_3",
+          "label": "Product 3"
+        },
+        {
+          "type": "text",
+          "id": "product_3_color",
+          "label": "Product 3 - Color Filter",
+          "info": "Enter color name to match image alt text"
+        },
+        {
+          "type": "product",
+          "id": "product_4",
+          "label": "Product 4"
+        },
+        {
+          "type": "text",
+          "id": "product_4_color",
+          "label": "Product 4 - Color Filter",
+          "info": "Enter color name to match image alt text"
+        },
+        {
+          "type": "product",
+          "id": "product_5",
+          "label": "Product 5"
+        },
+        {
+          "type": "text",
+          "id": "product_5_color",
+          "label": "Product 5 - Color Filter",
+          "info": "Enter color name to match image alt text"
+        },
+        {
+          "type": "product",
+          "id": "product_6",
+          "label": "Product 6"
+        },
+        {
+          "type": "text",
+          "id": "product_6_color",
+          "label": "Product 6 - Color Filter",
+          "info": "Enter color name to match image alt text"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Lookbook",
+      "category": "Media",
+      "blocks": [
+        {
+          "type": "lookbook_item"
+        },
+        {
+          "type": "lookbook_item"
+        },
+        {
+          "type": "lookbook_item"
+        },
+        {
+          "type": "lookbook_item"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
