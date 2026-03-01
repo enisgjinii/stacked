@@ -143,3 +143,10 @@ h1, h2, h3, h4, h5, h6,
 .h1, .h2, .h3, .h4, .h5, .h6 {
   font-family: unset; /* let theme decide */
 }
+
+/* Charm Request page – match outer background to section */
+body:has(.globo-formbuilder),
+body:has(.globo-formbuilder) #MainContent {
+  background-color: #BED7E0;
+}
+

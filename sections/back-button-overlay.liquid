@@ -28,6 +28,11 @@
   data-section-id="{{ section.id }}"
   data-action="{{ _action }}"
   data-custom-url="{{ section.settings.custom_url | default: '' }}"
+  data-history-fallback-mode="{{ section.settings.history_fallback_mode | default: 'smart_collection' }}"
+  data-history-fallback-url="{{ section.settings.history_fallback_url | default: '' }}"
+  data-external-referrer-mode="{{ section.settings.external_referrer_mode | default: 'smart_collection' }}"
+  data-external-referrer-url="{{ section.settings.external_referrer_url | default: '' }}"
+  data-product-title="{{ product.title | default: '' | escape }}"
   data-scroll-enabled="{{ section.settings.scroll_aware }}"
   data-scroll-mode="{{ section.settings.scroll_mode }}"
   data-scroll-threshold="{{ section.settings.scroll_threshold }}"
@@ -619,16 +624,104 @@ if('MutationObserver' in window){
   });
 
   // --- Click action ---
+  function getHistoryFallbackUrl(){
+    var mode = root.getAttribute('data-history-fallback-mode') || 'smart_collection';
+    var url = root.getAttribute('data-history-fallback-url') || '';
+
+    if(mode === 'smart_collection') return getSmartCollectionUrl();
+    if(mode === 'collections_all') return '/collections/all';
+    if(mode === 'home') return '/';
+    if(mode === 'custom_url') return url || '/';
+    // default
+    return '/';
+  }
+
+  function getExternalEntryUrl(){
+    var mode = root.getAttribute('data-external-referrer-mode') || 'smart_collection';
+    var url = root.getAttribute('data-external-referrer-url') || '';
+    var productTitle = root.getAttribute('data-product-title') || '';
+
+    if(mode === 'referrer'){
+      // Send user back to whatever external page they came from (e.g. Google)
+      if(document.referrer) return document.referrer;
+      // If referrer is empty for any reason, fall back to normal fallback
+      return getHistoryFallbackUrl();
+    }
+
+    if(mode === 'search_product_title'){
+      if(productTitle){
+        return '/search?q=' + encodeURIComponent(productTitle) + '&type=product';
+      }
+      return '/search?type=product';
+    }
+
+    if(mode === 'smart_collection') return getSmartCollectionUrl();
+    if(mode === 'collections_all') return '/collections/all';
+    if(mode === 'home') return '/';
+    if(mode === 'custom_url') return url || '/';
+    // default
+    return '/';
+  }
+
+
   function safeHistoryBack(){
-    // If no history, fallback to homepage
+    // Try to go back; if it doesn't actually navigate (common after refresh/new tab),
+    // fallback to a theme-configured destination.
+    var fallbackUrl = getHistoryFallbackUrl();
+
+    // If user landed on this product from outside your site (e.g. Google),
+    // history.back() often doesn't produce a useful in-site destination.
+    // In that case, send them to the External referrer destination instead.
     try{
-      if(window.history.length > 1){
-        window.history.back();
+      var ref = document.referrer || '';
+      if(ref){
+        var refUrl = new URL(ref, window.location.href);
+        if(refUrl.host && refUrl.host !== window.location.host){
+          window.location.assign(getExternalEntryUrl());
+          return;
+        }
+      }
+    }catch(e){
+      // If referrer parsing fails, ignore and continue with normal behavior.
+    }
+
+
+    // If there's obviously no history, go straight to fallback
+    try{
+      if(!window.history || window.history.length <= 1){
+        window.location.assign(fallbackUrl);
         return;
       }
-    }catch(e){}
-    window.location.assign('/');
+    }catch(e){
+      window.location.assign(fallbackUrl);
+      return;
+    }
+
+    var startHref = window.location.href;
+    var navigated = false;
+
+    function markNavigated(){ navigated = true; }
+    window.addEventListener('popstate', markNavigated, { once: true });
+
+    try{
+      window.history.back();
+    }catch(e){
+      window.location.assign(fallbackUrl);
+      return;
+    }
+
+    // If we're still on the same URL shortly after, assume back didn't work
+    setTimeout(function(){
+      try{
+        if(!navigated && window.location.href === startHref){
+          window.location.assign(fallbackUrl);
+        }
+      }catch(e){
+        window.location.assign(fallbackUrl);
+      }
+    }, 350);
   }
+
 
   function handleClick(){
     var action = root.getAttribute('data-action');
@@ -695,12 +788,30 @@ if('MutationObserver' in window){
       "label": "Action",
       "default": "history_back",
       "options": [
-        { "value": "history_back", "label": "Go back (previous page)" },
-        { "value": "smart_collection", "label": "Back to parent collection (SMART MODE)" },
-        { "value": "collections_all", "label": "Go to /collections/all" },
-        { "value": "home", "label": "Go to homepage" },
-        { "value": "cart", "label": "Go to cart" },
-        { "value": "custom_url", "label": "Go to custom URL" }
+        {
+          "value": "history_back",
+          "label": "Go back (previous page)"
+        },
+        {
+          "value": "smart_collection",
+          "label": "Back to parent collection (SMART MODE)"
+        },
+        {
+          "value": "collections_all",
+          "label": "Go to /collections/all"
+        },
+        {
+          "value": "home",
+          "label": "Go to homepage"
+        },
+        {
+          "value": "cart",
+          "label": "Go to cart"
+        },
+        {
+          "value": "custom_url",
+          "label": "Go to custom URL"
+        }
       ]
     },
     {
@@ -709,7 +820,84 @@ if('MutationObserver' in window){
       "label": "Custom URL",
       "info": "Used only when Action is set to custom URL"
     },
-
+    {
+      "type": "header",
+      "content": "Back action fallback"
+    },
+    {
+      "type": "select",
+      "id": "history_fallback_mode",
+      "label": "Fallback destination",
+      "default": "smart_collection",
+      "options": [
+        {
+          "value": "smart_collection",
+          "label": "Back to parent collection (SMART MODE)"
+        },
+        {
+          "value": "collections_all",
+          "label": "Go to /collections/all"
+        },
+        {
+          "value": "home",
+          "label": "Go to homepage"
+        },
+        {
+          "value": "custom_url",
+          "label": "Go to fallback custom URL"
+        }
+      ],
+      "info": "Used only when Action is set to 'Go back (previous page)'. If the page was refreshed / opened in a new tab and browser back doesn't work, the button will go here instead."
+    },
+    {
+      "type": "url",
+      "id": "history_fallback_url",
+      "label": "Fallback custom URL",
+      "info": "Used only when Fallback destination is set to 'Go to fallback custom URL'."
+    },
+    {
+      "type": "header",
+      "content": "External referrer behavior"
+    },
+    {
+      "type": "select",
+      "id": "external_referrer_mode",
+      "label": "External referrer destination",
+      "default": "smart_collection",
+      "options": [
+        {
+          "value": "smart_collection",
+          "label": "Back to parent collection (SMART MODE)"
+        },
+        {
+          "value": "search_product_title",
+          "label": "Go to search results for this product title"
+        },
+        {
+          "value": "collections_all",
+          "label": "Go to /collections/all"
+        },
+        {
+          "value": "home",
+          "label": "Go to homepage"
+        },
+        {
+          "value": "referrer",
+          "label": "Go back to referrer (e.g. Google)"
+        },
+        {
+          "value": "custom_url",
+          "label": "Go to external-referrer custom URL"
+        }
+      ],
+      "info": "Used only when Action is set to 'Go back (previous page)' and the visitor opened the product from outside your site (e.g. Google)."
+    },
+    {
+      "type": "url",
+      "id": "external_referrer_url",
+      "label": "External-referrer custom URL",
+      "info": "Used only when External referrer destination is set to 'Go to external-referrer custom URL'."
+    },
     {
       "type": "header",
       "content": "Content"
@@ -748,11 +936,16 @@ if('MutationObserver' in window){
       "label": "Icon position",
       "default": "left",
       "options": [
-        { "value": "left", "label": "Left" },
-        { "value": "right", "label": "Right" }
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
       ]
     },
-
     {
       "type": "header",
       "content": "Typography"
@@ -763,14 +956,38 @@ if('MutationObserver' in window){
       "label": "Typography source",
       "default": "paragraph",
       "options": [
-        { "value": "h1", "label": "H1" },
-        { "value": "h2", "label": "H2" },
-        { "value": "h3", "label": "H3" },
-        { "value": "h4", "label": "H4" },
-        { "value": "h5", "label": "H5" },
-        { "value": "h6", "label": "H6" },
-        { "value": "paragraph", "label": "Paragraph (p)" },
-        { "value": "span", "label": "Span" }
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "paragraph",
+          "label": "Paragraph (p)"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
       ]
     },
     {
@@ -793,7 +1010,6 @@ if('MutationObserver' in window){
       "label": "Letter spacing",
       "default": 0
     },
-
     {
       "type": "header",
       "content": "Styles"
@@ -868,7 +1084,6 @@ if('MutationObserver' in window){
       "label": "Padding Y",
       "default": 10
     },
-
     {
       "type": "header",
       "content": "Shadow"
@@ -935,7 +1150,6 @@ if('MutationObserver' in window){
       "label": "Shadow spread",
       "default": -16
     },
-
     {
       "type": "header",
       "content": "Glass / blur"
@@ -976,7 +1190,6 @@ if('MutationObserver' in window){
       "label": "Border opacity",
       "default": 22
     },
-
     {
       "type": "header",
       "content": "Overlay positioning"
@@ -987,8 +1200,14 @@ if('MutationObserver' in window){
       "label": "Position type",
       "default": "fixed",
       "options": [
-        { "value": "fixed", "label": "Fixed (relative to viewport)" },
-        { "value": "absolute", "label": "Absolute (relative to page)" }
+        {
+          "value": "fixed",
+          "label": "Fixed (relative to viewport)"
+        },
+        {
+          "value": "absolute",
+          "label": "Absolute (relative to page)"
+        }
       ]
     },
     {
@@ -997,9 +1216,18 @@ if('MutationObserver' in window){
       "label": "Horizontal alignment",
       "default": "right",
       "options": [
-        { "value": "left", "label": "Left" },
-        { "value": "center", "label": "Center" },
-        { "value": "right", "label": "Right" }
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Center"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
       ]
     },
     {
@@ -1008,9 +1236,18 @@ if('MutationObserver' in window){
       "label": "Vertical alignment",
       "default": "bottom",
       "options": [
-        { "value": "top", "label": "Top" },
-        { "value": "middle", "label": "Middle" },
-        { "value": "bottom", "label": "Bottom" }
+        {
+          "value": "top",
+          "label": "Top"
+        },
+        {
+          "value": "middle",
+          "label": "Middle"
+        },
+        {
+          "value": "bottom",
+          "label": "Bottom"
+        }
       ]
     },
     {
@@ -1031,7 +1268,6 @@ if('MutationObserver' in window){
       "label": "Z-index",
       "default": 999
     },
-
     {
       "type": "header",
       "content": "Scroll-aware appearance"
@@ -1048,9 +1284,18 @@ if('MutationObserver' in window){
       "label": "Scroll behavior",
       "default": "always",
       "options": [
-        { "value": "always", "label": "Always visible" },
-        { "value": "show_after", "label": "Show after scrolling X pixels" },
-        { "value": "hide_after", "label": "Hide after scrolling X pixels" }
+        {
+          "value": "always",
+          "label": "Always visible"
+        },
+        {
+          "value": "show_after",
+          "label": "Show after scrolling X pixels"
+        },
+        {
+          "value": "hide_after",
+          "label": "Hide after scrolling X pixels"
+        }
       ]
     },
     {
@@ -1059,7 +1304,6 @@ if('MutationObserver' in window){
       "label": "Scroll threshold (px)",
       "default": 240
     },
-
     {
       "type": "header",
       "content": "Animation"
@@ -1070,11 +1314,26 @@ if('MutationObserver' in window){
       "label": "Animation type",
       "default": "fade",
       "options": [
-        { "value": "none", "label": "None" },
-        { "value": "fade", "label": "Fade" },
-        { "value": "slide-up", "label": "Slide up" },
-        { "value": "slide-down", "label": "Slide down" },
-        { "value": "scale", "label": "Scale" }
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "fade",
+          "label": "Fade"
+        },
+        {
+          "value": "slide-up",
+          "label": "Slide up"
+        },
+        {
+          "value": "slide-down",
+          "label": "Slide down"
+        },
+        {
+          "value": "scale",
+          "label": "Scale"
+        }
       ]
     },
     {
@@ -1093,14 +1352,28 @@ if('MutationObserver' in window){
       "label": "Animation easing",
       "default": "cubic-bezier(0.2, 0.7, 0.2, 1)",
       "options": [
-        { "value": "ease", "label": "ease" },
-        { "value": "ease-in", "label": "ease-in" },
-        { "value": "ease-out", "label": "ease-out" },
-        { "value": "ease-in-out", "label": "ease-in-out" },
-        { "value": "cubic-bezier(0.2, 0.7, 0.2, 1)", "label": "Premium (cubic-bezier)" }
+        {
+          "value": "ease",
+          "label": "ease"
+        },
+        {
+          "value": "ease-in",
+          "label": "ease-in"
+        },
+        {
+          "value": "ease-out",
+          "label": "ease-out"
+        },
+        {
+          "value": "ease-in-out",
+          "label": "ease-in-out"
+        },
+        {
+          "value": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+          "label": "Premium (cubic-bezier)"
+        }
       ]
     },
-
     {
       "type": "header",
       "content": "Hover animation"
@@ -1111,10 +1384,22 @@ if('MutationObserver' in window){
       "label": "Hover animation type",
       "default": "lift",
       "options": [
-        { "value": "none", "label": "None" },
-        { "value": "lift", "label": "Lift" },
-        { "value": "scale", "label": "Scale" },
-        { "value": "scale_lift", "label": "Scale + lift" }
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "lift",
+          "label": "Lift"
+        },
+        {
+          "value": "scale",
+          "label": "Scale"
+        },
+        {
+          "value": "scale_lift",
+          "label": "Scale + lift"
+        }
       ]
     },
     {
@@ -1133,14 +1418,28 @@ if('MutationObserver' in window){
       "label": "Hover animation easing",
       "default": "cubic-bezier(0.2, 0.7, 0.2, 1)",
       "options": [
-        { "value": "ease", "label": "ease" },
-        { "value": "ease-in", "label": "ease-in" },
-        { "value": "ease-out", "label": "ease-out" },
-        { "value": "ease-in-out", "label": "ease-in-out" },
-        { "value": "cubic-bezier(0.2, 0.7, 0.2, 1)", "label": "Premium (cubic-bezier)" }
+        {
+          "value": "ease",
+          "label": "ease"
+        },
+        {
+          "value": "ease-in",
+          "label": "ease-in"
+        },
+        {
+          "value": "ease-out",
+          "label": "ease-out"
+        },
+        {
+          "value": "ease-in-out",
+          "label": "ease-in-out"
+        },
+        {
+          "value": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+          "label": "Premium (cubic-bezier)"
+        }
       ]
     },
-
     {
       "type": "header",
       "content": "Device visibility"

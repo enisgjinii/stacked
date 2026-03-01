@@ -9,11 +9,69 @@
  */
 {
   "sections": {
+    "back_button_overlay_JpBwrN": {
+      "type": "back-button-overlay",
+      "name": "Back Button Overlay",
+      "settings": {
+        "action": "history_back",
+        "custom_url": "shopify://collections/all",
+        "history_fallback_mode": "custom_url",
+        "history_fallback_url": "shopify://collections/all",
+        "external_referrer_mode": "custom_url",
+        "external_referrer_url": "shopify://collections/all",
+        "button_text": "Back",
+        "show_icon": true,
+        "icon_char": "←",
+        "icon_size": 15,
+        "icon_position": "left",
+        "typography": "h3",
+        "font_size": 14,
+        "letter_spacing": 0,
+        "text_color": "#000000",
+        "background_color": "#ffffff",
+        "border_color": "#000000",
+        "border_width": 1,
+        "border_radius": 24,
+        "hover_background_color": "#f3f3f3",
+        "hover_border_color": "#000000",
+        "padding_x": 13,
+        "padding_y": 10,
+        "enable_shadow": true,
+        "shadow_color": "#000000",
+        "shadow_opacity": 18,
+        "shadow_x": 0,
+        "shadow_y": 10,
+        "shadow_blur": 28,
+        "shadow_spread": -16,
+        "enable_glass": true,
+        "glass_blur": 10,
+        "glass_bg_opacity": 14,
+        "glass_border_opacity": 22,
+        "position_type": "fixed",
+        "horizontal_align": "left",
+        "vertical_align": "top",
+        "offset_x": 8,
+        "offset_y": 8,
+        "z_index": 999,
+        "scroll_aware": true,
+        "scroll_mode": "hide_after",
+        "scroll_threshold": 240,
+        "animation_type": "fade",
+        "animation_duration": 220,
+        "animation_easing": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "hover_animation_type": "lift",
+        "hover_animation_duration": 160,
+        "hover_animation_easing": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "hide_mobile": false,
+        "hide_desktop": false
+      }
+    },
     "main": {
       "type": "product",
       "blocks": {
         "link_tab_6X7xzq": {
           "type": "link_tab",
+          "disabled": true,
           "settings": {
             "link_text": "Shipping & Returns",
             "link_url": "",
@@ -245,62 +303,15 @@
         "details_close_right": 30
       }
     },
-    "back_button_overlay_JpBwrN": {
-      "type": "back-button-overlay",
-      "name": "Back Button Overlay",
-      "settings": {
-        "action": "history_back",
-        "custom_url": "shopify://collections/all",
-        "button_text": "Back",
-        "show_icon": true,
-        "icon_char": "←",
-        "icon_size": 15,
-        "icon_position": "left",
-        "typography": "h3",
-        "font_size": 14,
-        "letter_spacing": 0,
-        "text_color": "#000000",
-        "background_color": "#ffffff",
-        "border_color": "#000000",
-        "border_width": 1,
-        "border_radius": 24,
-        "hover_background_color": "#f3f3f3",
-        "hover_border_color": "#000000",
-        "padding_x": 13,
-        "padding_y": 10,
-        "enable_shadow": true,
-        "shadow_color": "#000000",
-        "shadow_opacity": 18,
-        "shadow_x": 0,
-        "shadow_y": 10,
-        "shadow_blur": 28,
-        "shadow_spread": -16,
-        "enable_glass": true,
-        "glass_blur": 10,
-        "glass_bg_opacity": 14,
-        "glass_border_opacity": 22,
-        "position_type": "fixed",
-        "horizontal_align": "left",
-        "vertical_align": "top",
-        "offset_x": 8,
-        "offset_y": 8,
-        "z_index": 999,
-        "scroll_aware": true,
-        "scroll_mode": "hide_after",
-        "scroll_threshold": 240,
-        "animation_type": "fade",
-        "animation_duration": 220,
-        "animation_easing": "cubic-bezier(0.2, 0.7, 0.2, 1)",
-        "hover_animation_type": "lift",
-        "hover_animation_duration": 160,
-        "hover_animation_easing": "cubic-bezier(0.2, 0.7, 0.2, 1)",
-        "hide_mobile": false,
-        "hide_desktop": false
-      }
+    "mobile_cta_parking_zone_mnwWJ9": {
+      "type": "mobile-cta-parking-zone",
+      "name": "CTA Parking Zone (Mobile)",
+      "settings": {}
     }
   },
   "order": [
+    "back_button_overlay_JpBwrN",
     "main",
-    "back_button_overlay_JpBwrN"
+    "mobile_cta_parking_zone_mnwWJ9"
   ]
 }

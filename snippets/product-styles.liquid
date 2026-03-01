@@ -2753,7 +2753,55 @@
       }
       
       /* Hide floating ATC when details drawer is open */
-      body:has(.pf-mobile-details-drawer.open) .pf-floating-atc {
+      body:has(.pf-mobile-details-drawer.open) 
+
+/* ===== Mobile CTA Docking (FLIP host + zone marker) ===== */
+      .pf-cta-sticky-host { display: none; }
+@media (max-width: 768px) {
+  /* Only active when JS enables it (prevents any desktop impact and avoids breaking editor if JS disabled) */
+  html.pf-cta-docking-enabled .pf-cta-sticky-host {
+          display: block;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 999;
+    padding-bottom: env(safe-area-inset-bottom);
+    pointer-events: none;
+  }
+  html.pf-cta-docking-enabled .pf-cta-sticky-host .pf-floating-atc {
+    pointer-events: auto;
+  }
+
+  /* The CTA element itself becomes normal-flow when docking is enabled (host provides fixed positioning) */
+  html.pf-cta-docking-enabled .pf-floating-atc {
+    position: relative !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    transform: none !important;
+  }
+
+  /* Parking zone marker is invisible but reserves height set by JS */
+  .pf-cta-parking-zone {
+    width: 100%;
+    min-height: 0px;
+  }
+
+  
+  /* When docked inside the parking zone, force the CTA bar to full-bleed width (match sticky host) */
+  html.pf-cta-docking-enabled .pf-cta-parking-zone > .pf-floating-atc {
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+  }
+/* Prevent content being covered while CTA is sticky */
+  html.pf-cta-is-sticky body main,
+  html.pf-cta-is-sticky body #MainContent {
+    padding-bottom: var(--pf-cta-height, 100px) !important;
+  }
+}
+
+.pf-floating-atc {
         transform: translateY(100%);
       }
       

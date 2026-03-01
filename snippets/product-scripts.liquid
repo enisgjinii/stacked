@@ -2637,7 +2637,158 @@
     const floatingAtc = mobileLayout.querySelector('[data-floating-atc]');
     const floatingAtcBtn = mobileLayout.querySelector('[data-floating-atc-btn]');
     const floatingBuyNowBtn = mobileLayout.querySelector('[data-floating-buy-now]');
-    
+// ===== MOBILE CTA DOCKING (FLIP, Mobile Only) =====
+// This moves the *same* floating CTA bar between a fixed sticky host and an in-page "Parking Zone" section.
+(function initMobileCtaDocking() {
+  if (!floatingAtc) return;
+  const stickyHost = section.querySelector('[data-pf-cta-sticky-host]');
+  if (!stickyHost) return;
+
+  // Find the Parking Zone marker(s). The user can place this section anywhere in the template.
+// We choose the *closest* one to the product section in vertical space, preferring zones below the product.
+// Also: in the Theme Editor, sections can be added/removed dynamically, so we re-resolve if needed.
+let parkingZone = null;
+
+function resolveParkingZone() {
+  const zones = Array.from(document.querySelectorAll('[data-pf-cta-parking-zone]'));
+  if (zones.length === 0) return null;
+
+  const productWrapper = section.closest('.shopify-section') || section;
+  const productRect = productWrapper.getBoundingClientRect();
+
+  let best = null;
+  let bestScore = Infinity;
+
+  zones.forEach(z => {
+    const r = z.getBoundingClientRect();
+    // Prefer zones *below* the product: smaller positive distance from product bottom is best.
+    const belowDist = r.top - productRect.bottom;
+    let score;
+    if (belowDist >= 0) {
+      score = belowDist; // below is preferred
+    } else {
+      score = Math.abs(belowDist) + 100000; // above zones are allowed but heavily de-prioritized
+    }
+    if (score < bestScore) {
+      bestScore = score;
+      best = z;
+    }
+  });
+
+  return best;
+}
+
+parkingZone = resolveParkingZone();
+
+// If the zone isn't present yet (Theme Editor can inject sections), observe until it appears.
+if (!parkingZone) {
+  const mo = new MutationObserver(() => {
+    parkingZone = resolveParkingZone();
+    if (parkingZone) {
+      mo.disconnect();
+      startDocking();
+    }
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true });
+  // No zone -> keep existing behavior (sticky only) until a zone is added.
+  return;
+}
+
+  function startDocking() {
+  document.documentElement.classList.add('pf-cta-docking-enabled');
+
+  let isDocked = false;
+  let ctaHeight = 0;
+
+  function measure() {
+    const r = floatingAtc.getBoundingClientRect();
+    ctaHeight = Math.max(0, Math.round(r.height));
+    // Reserve space in the parking zone when docked so layout doesn't jump.
+    if (ctaHeight) parkingZone.style.minHeight = ctaHeight + 'px';
+    // Provide a CSS var for any padding compensation while sticky.
+    document.documentElement.style.setProperty('--pf-cta-height', ctaHeight + 'px');
+  }
+
+  function flipMove(targetEl) {
+    // FLIP: First
+    const first = floatingAtc.getBoundingClientRect();
+
+    // Move (same node)
+    targetEl.appendChild(floatingAtc);
+
+    // FLIP: Last
+    const last = floatingAtc.getBoundingClientRect();
+    const dx = first.left - last.left;
+    const dy = first.top - last.top;
+
+    // Animate transform (premium, reversible)
+    floatingAtc.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px)` },
+        { transform: 'translate(0, 0)' }
+      ],
+      { duration: 220, easing: 'cubic-bezier(0.2, 0.75, 0.2, 1)', fill: 'both' }
+    );
+  }
+
+  function setStickyState(sticky) {
+    // Use a class on <html> so we can adjust bottom padding without desktop impact
+    if (sticky) document.documentElement.classList.add('pf-cta-is-sticky');
+    else document.documentElement.classList.remove('pf-cta-is-sticky');
+  }
+
+  // Ensure CTA starts in sticky host (mobile only)
+  if (stickyHost !== floatingAtc.parentElement) {
+    stickyHost.appendChild(floatingAtc);
+  }
+  setStickyState(true);
+  measure();
+
+  function shouldDockNow() {
+    const zoneRect = parkingZone.getBoundingClientRect();
+    // Dock when the zone reaches the point where the sticky CTA would overlap it.
+    // No magic numbers: we use current CTA height and viewport height.
+    const threshold = window.innerHeight - (ctaHeight || 0);
+    return zoneRect.top <= threshold;
+  }
+
+  let raf = 0;
+  function onScrollOrResize() {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      if (window.innerWidth > 768) return; // never on desktop
+      measure();
+
+      const dock = shouldDockNow();
+      if (dock && !isDocked) {
+        isDocked = true;
+        setStickyState(false);
+        flipMove(parkingZone);
+      } else if (!dock && isDocked) {
+        isDocked = false;
+        setStickyState(true);
+        flipMove(stickyHost);
+      }
+    });
+  }
+
+  window.addEventListener('scroll', onScrollOrResize, { passive: true });
+  window.addEventListener('resize', onScrollOrResize);
+
+  // Dynamic height changes (variants, button states, etc.)
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => onScrollOrResize());
+    ro.observe(floatingAtc);
+  }
+
+  // Initial evaluation (handles short pages / zone already visible)
+  onScrollOrResize();
+
+}
+
+startDocking();
+})();    
     // Floating ATC opens size drawer if size not selected
     if (floatingAtcBtn) {
       floatingAtcBtn.addEventListener('click', function() {

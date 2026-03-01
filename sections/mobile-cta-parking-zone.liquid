@@ -1,0 +1,26 @@
+{% comment %}
+  Mobile CTA Parking Zone
+  Place this section on Product templates wherever you want the mobile sticky CTA to dock/park.
+  - Mobile only behavior (JS-controlled).
+  - Invisible by default (occupies no space unless JS sets min-height).
+{% endcomment %}
+
+<div class="pf-cta-parking-zone" data-pf-cta-parking-zone {{ section.shopify_attributes }}></div>
+
+{% schema %}
+{
+  "name": "CTA Parking Zone (Mobile)",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Place this section where the mobile Add to Cart / Buy it now bar should dock/park when scrolling past the product. This marker is invisible on desktop."
+    }
+  ],
+  "presets": [
+    {
+      "name": "CTA Parking Zone (Mobile)"
+    }
+  ],
+  "templates": ["product"]
+}
+{% endschema %}

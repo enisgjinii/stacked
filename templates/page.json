@@ -11,6 +11,7 @@
   "sections": {
     "contact_form_Hw7mL6": {
       "type": "contact-form",
+      "disabled": true,
       "name": "Contact Form",
       "settings": {
         "show_header": true,
@@ -30,7 +31,7 @@
         "phone_required": false,
         "phone_label": "Phone",
         "phone_placeholder": "Your phone number",
-        "show_subject": true,
+        "show_subject": false,
         "subject_required": false,
         "subject_label": "Subject",
         "subject_placeholder": "What is this regarding?",
@@ -108,9 +109,25 @@
         "padding_top_mobile": 40,
         "padding_bottom_mobile": 40
       }
+    },
+    "1772223445f7cf41b6": {
+      "type": "apps",
+      "blocks": {
+        "powerful_form_builder_app_block_XEXi4R": {
+          "type": "shopify://apps/powerful-form-builder/blocks/app-block/e4bcb1eb-35b2-42e6-bc37-bfe0e1542c9d",
+          "settings": {
+            "shortcode": "<div class=\"globo-formbuilder\" data-id=\"MTM0NzM4\"></div>"
+          }
+        }
+      },
+      "block_order": [
+        "powerful_form_builder_app_block_XEXi4R"
+      ],
+      "settings": {}
     }
   },
   "order": [
-    "contact_form_Hw7mL6"
+    "contact_form_Hw7mL6",
+    "1772223445f7cf41b6"
   ]
 }
