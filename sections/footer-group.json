@@ -11,6 +11,221 @@
   "type": "footer",
   "name": "t:general.footer",
   "sections": {
+    "ss_footer_12_bTLqDd": {
+      "type": "ss-footer-12",
+      "blocks": {
+        "scrolling_text_k4b6A9": {
+          "type": "scrolling_text",
+          "settings": {
+            "text": "TELL YOUR STORY",
+            "url": ""
+          }
+        },
+        "scrolling_image_nfygQf": {
+          "type": "scrolling_image",
+          "settings": {
+            "url": ""
+          }
+        },
+        "scrolling_image_XAgjU8": {
+          "type": "scrolling_image",
+          "settings": {
+            "url": ""
+          }
+        },
+        "contact_EJH4zL": {
+          "type": "contact",
+          "settings": {
+            "heading": "<h2>Subscribe to our emails</h2>",
+            "heading_custom": false,
+            "heading_font": "josefin_sans_n4",
+            "heading_size": 36,
+            "heading_size_mobile": 28,
+            "heading_height": 130,
+            "heading_align": "left",
+            "heading_align_mobile": "left",
+            "use_redirect": true,
+            "redirect_url": "",
+            "success": "Thank you for subscribing!",
+            "form_padding_vertical": 40,
+            "form_padding_vertical_mobile": 40,
+            "form_padding_horizontal": 80,
+            "form_padding_horizontal_mobile": 20,
+            "input_border_thickness": 1,
+            "input_placeholder": "Email",
+            "input_custom": false,
+            "input_font": "josefin_sans_n4",
+            "input_size": 18,
+            "input_size_mobile": 16,
+            "input_height": 130,
+            "input_mt": 0,
+            "input_mt_mobile": 14,
+            "submit_size": 20,
+            "submit_size_mobile": 20,
+            "heading_color": "#ffffff",
+            "input_color": "#ffffff",
+            "input_placeholder_color": "#ffffff",
+            "input_border_color": "#ffffff",
+            "input_border_focus_color": "#ffffff",
+            "submit_color": "#ffffff",
+            "submit_hover_color": "#ffffff"
+          }
+        },
+        "column_GrdMDB": {
+          "type": "column",
+          "settings": {
+            "heading": "QUICK LINKS",
+            "menu": "footer"
+          }
+        },
+        "column_UKe9zK": {
+          "type": "column",
+          "settings": {
+            "heading": "QUICK LINKS",
+            "menu": "footer"
+          }
+        },
+        "text_zjr3Jy": {
+          "type": "text",
+          "settings": {
+            "heading": "HEADING",
+            "text": "<p>Share contact information, store details, and brand content with your customers.</p>"
+          }
+        },
+        "socials_HK7x3m": {
+          "type": "socials",
+          "settings": {
+            "heading": "SOCIALS",
+            "twitter_text": "Twitter",
+            "twitter": "",
+            "facebook_text": "Facebook",
+            "facebook": "#",
+            "linkedin_text": "Linkedin",
+            "linkedin": "",
+            "instagram_text": "Instagram",
+            "instagram": "#",
+            "youtube_text": "Youtube",
+            "youtube": "",
+            "pinterest_text": "Pinterest",
+            "pinterest": "",
+            "whatsapp_text": "Whatsapp",
+            "whatsapp": "",
+            "tiktok_text": "Tiktok",
+            "tiktok": "#"
+          }
+        }
+      },
+      "block_order": [
+        "scrolling_text_k4b6A9",
+        "scrolling_image_nfygQf",
+        "scrolling_image_XAgjU8",
+        "contact_EJH4zL",
+        "column_GrdMDB",
+        "column_UKe9zK",
+        "text_zjr3Jy",
+        "socials_HK7x3m"
+      ],
+      "disabled": true,
+      "name": "SS - Footer #12",
+      "settings": {
+        "block_border_thickness": 1,
+        "scrolling_text_velocity": 40,
+        "scrolling_text_velocity_mobile": 40,
+        "scrolling_text_padding_vertical": 10,
+        "scrolling_text_padding_vertical_mobile": 10,
+        "scrolling_text_gap": 30,
+        "scrolling_text_gap_mobile": 30,
+        "scrolling_text_reverse_direction": false,
+        "scrolling_text_custom": false,
+        "scrolling_text_font": "josefin_sans_n4",
+        "scrolling_text_size": 16,
+        "scrolling_text_size_mobile": 16,
+        "scrolling_text_height": 100,
+        "scrolling_image_velocity": 40,
+        "scrolling_image_velocity_mobile": 40,
+        "scrolling_image_padding_vertical": 20,
+        "scrolling_image_padding_vertical_mobile": 20,
+        "scrolling_image_gap": 20,
+        "scrolling_image_gap_mobile": 20,
+        "scrolling_images_border_thickness": 1,
+        "scrolling_image_reverse_direction": false,
+        "scrolling_image_width": 200,
+        "scrolling_image_width_mobile": 200,
+        "scrolling_image_radius": 0,
+        "scrolling_image_border_thickness": 0,
+        "scrolling_image_ratio": "square",
+        "scrolling_image_ratio_mobile": "square",
+        "bottom_padding_vertical": 50,
+        "bottom_padding_vertical_mobile": 30,
+        "bottom_padding_horizontal": 50,
+        "bottom_padding_horizontal_mobile": 16,
+        "menu_gap": 60,
+        "menu_gap_mobile": 30,
+        "column_heading_custom": false,
+        "column_heading_font": "josefin_sans_n4",
+        "column_heading_size": 18,
+        "column_heading_size_mobile": 16,
+        "column_heading_height": 130,
+        "list_mt": 30,
+        "list_mt_mobile": 10,
+        "list_gap": 10,
+        "list_gap_mobile": 10,
+        "link_custom": false,
+        "link_font": "josefin_sans_n4",
+        "link_size": 16,
+        "link_size_mobile": 14,
+        "link_height": 130,
+        "column_text_custom": false,
+        "column_text_font": "josefin_sans_n4",
+        "column_text_size": 16,
+        "column_text_size_mobile": 14,
+        "column_text_height": 150,
+        "column_text_mt": 30,
+        "column_text_mt_mobile": 10,
+        "menu": "",
+        "bottom_link_custom": false,
+        "bottom_link_font": "josefin_sans_n4",
+        "bottom_link_size": 12,
+        "bottom_link_size_mobile": 12,
+        "bottom_link_height": 130,
+        "bottom_menu_mt": 80,
+        "bottom_menu_mt_mobile": 40,
+        "copy_text": "<p>© 2024, Your Store Name</p>",
+        "copy_custom": false,
+        "copy_font": "josefin_sans_n4",
+        "copy_size": 12,
+        "copy_size_mobile": 12,
+        "copy_height": 130,
+        "block_border_color": "#ffffff",
+        "scrolling_text_color": "#ffffff",
+        "scrolling_text_hover_color": "#dadade",
+        "scrolling_images_border_color": "#ffffff",
+        "scrolling_image_border_color": "#ffffff",
+        "column_heading_color": "#ffffff",
+        "column_text_color": "#ffffff",
+        "link_color": "#ffffff",
+        "link_hover_color": "#ffffff",
+        "bottom_link_color": "#c4c6c7",
+        "bottom_link_hover_color": "#dadade",
+        "copy_color": "#c4c6c7",
+        "background_color": "#121212",
+        "background_gradient": "",
+        "border_color": "#000000",
+        "margin_top": 0,
+        "margin_bottom": 0,
+        "margin_horizontal": 0,
+        "margin_horizontal_mobile": 0,
+        "padding_top": 0,
+        "padding_bottom": 0,
+        "padding_horizontal": 0,
+        "padding_horizontal_mobile": 0,
+        "full_width": true,
+        "content_width": 1200,
+        "border_thickness": 0,
+        "section_radius": 0,
+        "lazy": true
+      }
+    },
     "footer_L9i4wc": {
       "type": "footer",
       "blocks": {
@@ -36,10 +251,10 @@
             "heading_color": "#000000",
             "description_tag": "p",
             "description_font_size": 13,
-            "description_color": "#666666",
+            "description_color": "#000000",
             "input_tag": "span",
             "input_font_size": 14,
-            "input_color": "#000000",
+            "input_color": "#ffffff",
             "input_bg_color": "#ffffff",
             "input_border_color": "#e5e5e5",
             "button_tag": "span",
@@ -47,7 +262,7 @@
             "button_text_color": "#ffffff",
             "button_bg_color": "#000000",
             "button_hover_text_color": "#000000",
-            "button_hover_bg_color": "#ffffff",
+            "button_hover_bg_color": "#b8b8b8",
             "success_color": "#22c55e"
           }
         }
@@ -60,11 +275,11 @@
       "settings": {
         "show_brand_name": true,
         "brand_name": "STACKD",
-        "brand_name_tag": "h3",
+        "brand_name_tag": "h1",
         "brand_name_font_size": 20,
         "brand_name_color": "#000000",
         "show_trademark": true,
-        "trademark_font_size": 14,
+        "trademark_font_size": 8,
         "trademark_color": "#000000",
         "column_heading_tag": "h3",
         "column_heading_font_size": 14,
@@ -72,7 +287,7 @@
         "link_tag": "a",
         "link_font_size": 14,
         "link_color": "#000000",
-        "link_hover_color": "#666666",
+        "link_hover_color": "#000000",
         "show_copyright": true,
         "copyright_text": "STACKD",
         "copyright_tag": "h3",
@@ -93,6 +308,7 @@
     }
   },
   "order": [
+    "ss_footer_12_bTLqDd",
     "footer_L9i4wc"
   ]
 }

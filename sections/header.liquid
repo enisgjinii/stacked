@@ -11,6 +11,16 @@
   assign account_text_tag = section.settings.account_text_tag | default: 'span'
   assign cart_text_tag = section.settings.cart_text_tag | default: 'h1'
   assign announcement_text_tag = section.settings.announcement_text_tag | default: 'span'
+  assign glass_alpha = section.settings.glass_header_opacity | default: 18 | divided_by: 100.0
+  assign glass_border_alpha = glass_alpha | times: 0.6
+  assign glass_tint_enabled = section.settings.glass_tint_enable
+  assign glass_tint_alpha = section.settings.glass_tint_opacity | default: 20 | divided_by: 100.0
+  assign reactive_logo_enabled = section.settings.reactive_logo_enable
+  assign reactive_logo_visible_image = section.settings.reactive_logo_visible | default: section.settings.logo
+  assign reactive_logo_transparent_image = section.settings.reactive_logo_transparent | default: section.settings.logo
+  assign reactive_logo_visible_model = section.settings.reactive_logo_visible_3d | default: section.settings.logo_3d_model_url
+  assign reactive_logo_transparent_model = section.settings.reactive_logo_transparent_3d | default: section.settings.logo_3d_model_url
+
 %}
 
 {% unless section.settings.hide_on_scroll_down %}
@@ -163,8 +173,91 @@ body.template-product.drawer-open .announcement-slider-wrapper {
   </div>
 {% endif %}
 
+
+<style>
+  /* Glass Header (theme setting) */
+  .site-header.header-glass-enabled .header-container {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: var(--glass-radius);
+    overflow: hidden;
+
+    /* Give rounded corners room to show without changing header positioning logic */
+    margin-left: 8px;
+    margin-right: 8px;
+    width: calc(100% - 16px);
+  }
+
+  /* Ensure icons/text remain readable on glass */
+  .site-header.header-glass-enabled {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* ── Floating glass offset ──
+     When glass + scrollline are active and scrolled past the threshold,
+     push the glass card down so it floats below the screen edge.
+     Three layers must be handled:
+       1. .header-container  → shift down with margin-top
+       2. .site-header       → make transparent so the gap is see-through
+       3. .header-bg-overlay → hide so it doesn't paint the gap solid   */
+  .site-header.header-glass-enabled.header-scrollline-enabled.header-scrollline-past {
+    background: transparent !important;
+    border-bottom-color: transparent !important;
+  }
+  .site-header.header-glass-enabled.header-scrollline-past .header-bg-overlay {
+    opacity: 0 !important;
+  }
+  .site-header.header-glass-enabled.header-scrollline-past .header-container {
+    margin-top: var(--glass-top-offset, 0px);
+  }
+  /* Above the scroll line: no offset (header is fully invisible anyway) */
+  .site-header.header-glass-enabled.header-scrollline-enabled:not(.header-scrollline-past) .header-container {
+    margin-top: 0 !important;
+  }
+
+  /* Scroll Line Transparency (theme setting) */
+  .site-header.header-scrollline-enabled {
+    transition: background-color 220ms ease, border-color 220ms ease;
+  }
+
+  .site-header.header-scrollline-enabled .header-container {
+    transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, margin-top 220ms ease;
+  }
+
+  /* Above the scroll line: force fully transparent */
+  .site-header.header-scrollline-enabled:not(.header-scrollline-past) {
+    background: transparent !important;
+    border-bottom-color: transparent !important;
+  }
+
+  /* If glass is enabled, disable glass visuals above the line */
+  .site-header.header-scrollline-enabled:not(.header-scrollline-past) .header-container {
+    /* Above the line: background must be truly invisible (content stays visible) */
+    background: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+
+    /* Disable glass blur above the line */
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Hide any transparent-header overlay above the line */
+  .site-header.header-scrollline-enabled:not(.header-scrollline-past) .header-bg-overlay {
+    opacity: 0 !important;
+  }
+
+</style>
+
+
 <header
-  class="site-header{% if section.settings.always_show_header %} header-always-show{% endif %}{% if section.settings.transparent_header %} header-transparent-enabled{% endif %}"
+  class="site-header{% if section.settings.always_show_header %} header-always-show{% endif %}{% if section.settings.transparent_header %} header-transparent-enabled{% endif %}{% if section.settings.glass_header_enable %} header-glass-enabled{% endif %}{% if section.settings.scrollline_enable %} header-scrollline-enabled{% endif %}{% if section.settings.reactive_logo_enable %} header-reactive-logo-enabled{% endif %}"
+  data-scrollline-threshold="{{ section.settings.scrollline_threshold | default: 80 }}"
   style="
     --header-bg-color: {{ section.settings.header_bg_color }};
     --header-text-color: {{ section.settings.header_text_color }};
@@ -176,7 +269,15 @@ body.template-product.drawer-open .announcement-slider-wrapper {
     --nav-text-size: {{ section.settings.nav_text_size }}px;
     --nav-text-color: {{ section.settings.nav_text_color }};
     --header-scroll-bg: {{ section.settings.header_scroll_bg }};
-    
+    --glass-radius: {{ section.settings.glass_header_radius }}px;
+    {% if glass_tint_enabled %}
+    --glass-bg: {{ section.settings.glass_tint_color | default: '#bed7e0' | color_modify: 'alpha', glass_tint_alpha }};
+    {% else %}
+    --glass-bg: {{ section.settings.header_bg_color | color_modify: 'alpha', glass_alpha }};
+    {% endif %}
+    --glass-border: {{ section.settings.header_border_color | color_modify: 'alpha', glass_border_alpha }};
+    --glass-top-offset: {{ section.settings.glass_top_offset | default: 12 }}px;
+
     /* Transparent header colors (for JS to use) */
     --header-transparent-border: {{ section.settings.transparent_border_color }};
     --header-transparent-text: {{ section.settings.transparent_text_color }};
@@ -221,30 +322,85 @@ body.template-product.drawer-open .announcement-slider-wrapper {
     <div class="header-center">
       <a href="{{ routes.root_url }}" class="store-name">
         {% if section.settings.logo_type == '3d_model' and section.settings.logo_3d_model_url != blank %}
-          <model-viewer
-            class="logo-3d-model"
-            src="{{ section.settings.logo_3d_model_url }}"
-            alt="{{ shop.name }}"
-            {% if section.settings.logo_3d_auto_rotate %}auto-rotate auto-rotate-delay="0" rotation-per-second="{{ section.settings.logo_3d_rotation_speed | default: 30 }}deg"{% endif %}
-            {% if section.settings.logo_3d_allow_interaction %}camera-controls{% endif %}
-            disable-zoom
-            interaction-prompt="none"
-            style="width: {{ section.settings.logo_width | default: 150 }}px; height: {{ section.settings.logo_3d_height | default: 50 }}px;"
-          ></model-viewer>
+          {% if reactive_logo_enabled %}
+            <model-viewer
+              class="logo-3d-model logo-variant logo-visible"
+              src="{{ reactive_logo_visible_model }}"
+              alt="{{ shop.name }}"
+              {% if section.settings.logo_3d_auto_rotate %}auto-rotate auto-rotate-delay="0" rotation-per-second="{{ section.settings.logo_3d_rotation_speed | default: 30 }}deg"{% endif %}
+              {% if section.settings.logo_3d_allow_interaction %}camera-controls{% endif %}
+              disable-zoom
+              interaction-prompt="none"
+              style="width: {{ section.settings.logo_width | default: 150 }}px; height: {{ section.settings.logo_3d_height | default: 50 }}px;"
+            ></model-viewer>
+
+            <model-viewer
+              class="logo-3d-model logo-variant logo-transparent"
+              src="{{ reactive_logo_transparent_model }}"
+              alt="{{ shop.name }}"
+              {% if section.settings.logo_3d_auto_rotate %}auto-rotate auto-rotate-delay="0" rotation-per-second="{{ section.settings.logo_3d_rotation_speed | default: 30 }}deg"{% endif %}
+              {% if section.settings.logo_3d_allow_interaction %}camera-controls{% endif %}
+              disable-zoom
+              interaction-prompt="none"
+              style="width: {{ section.settings.logo_width | default: 150 }}px; height: {{ section.settings.logo_3d_height | default: 50 }}px;"
+            ></model-viewer>
+          {% else %}
+            <model-viewer
+              class="logo-3d-model"
+              src="{{ section.settings.logo_3d_model_url }}"
+              alt="{{ shop.name }}"
+              {% if section.settings.logo_3d_auto_rotate %}auto-rotate auto-rotate-delay="0" rotation-per-second="{{ section.settings.logo_3d_rotation_speed | default: 30 }}deg"{% endif %}
+              {% if section.settings.logo_3d_allow_interaction %}camera-controls{% endif %}
+              disable-zoom
+              interaction-prompt="none"
+              style="width: {{ section.settings.logo_width | default: 150 }}px; height: {{ section.settings.logo_3d_height | default: 50 }}px;"
+            ></model-viewer>
+          {% endif %}
+
         {% elsif section.settings.logo_type == 'image' and section.settings.logo != blank %}
-          {%- comment -%} Logo Image - inverts color when transparent header is active if toggle is enabled {%- endcomment -%}
           {%- assign logo_width_2x = section.settings.logo_width | times: 2 -%}
           {%- assign logo_width_3x = section.settings.logo_width | times: 3 -%}
-          <img src="{{ section.settings.logo | image_url: width: logo_width_2x }}" 
-               srcset="{{ section.settings.logo | image_url: width: section.settings.logo_width }} 1x,
-                       {{ section.settings.logo | image_url: width: logo_width_2x }} 2x,
-                       {{ section.settings.logo | image_url: width: logo_width_3x }} 3x"
-               alt="{{ shop.name }}" 
-               width="{{ section.settings.logo_width }}"
-               style="width: {{ section.settings.logo_width }}px; height: auto;"
-               loading="lazy"
-               class="logo-image{% if section.settings.invert_logo_on_transparent %} logo-invert-enabled{% endif %}{% if section.settings.invert_logo_on_scroll_bg %} logo-scroll-invert-enabled{% endif %}">
-        {% else %}
+
+          {% if reactive_logo_enabled %}
+            {%- assign visible_logo = reactive_logo_visible_image -%}
+            {%- assign transparent_logo = reactive_logo_transparent_image -%}
+
+            <img
+              src="{{ visible_logo | image_url: width: logo_width_2x }}"
+              srcset="{{ visible_logo | image_url: width: section.settings.logo_width }} 1x,
+                      {{ visible_logo | image_url: width: logo_width_2x }} 2x,
+                      {{ visible_logo | image_url: width: logo_width_3x }} 3x"
+              alt="{{ shop.name }}"
+              width="{{ section.settings.logo_width }}"
+              style="width: {{ section.settings.logo_width }}px; height: auto;"
+              loading="lazy"
+              class="logo-image logo-variant logo-visible"
+            >
+
+            <img
+              src="{{ transparent_logo | image_url: width: logo_width_2x }}"
+              srcset="{{ transparent_logo | image_url: width: section.settings.logo_width }} 1x,
+                      {{ transparent_logo | image_url: width: logo_width_2x }} 2x,
+                      {{ transparent_logo | image_url: width: logo_width_3x }} 3x"
+              alt="{{ shop.name }}"
+              width="{{ section.settings.logo_width }}"
+              style="width: {{ section.settings.logo_width }}px; height: auto;"
+              loading="lazy"
+              class="logo-image logo-variant logo-transparent"
+            >
+          {% else %}
+            {%- comment -%} Logo Image - inverts color when transparent header is active if toggle is enabled {%- endcomment -%}
+            <img src="{{ section.settings.logo | image_url: width: logo_width_2x }}" 
+                 srcset="{{ section.settings.logo | image_url: width: section.settings.logo_width }} 1x,
+                         {{ section.settings.logo | image_url: width: logo_width_2x }} 2x,
+                         {{ section.settings.logo | image_url: width: logo_width_3x }} 3x"
+                 alt="{{ shop.name }}" 
+                 width="{{ section.settings.logo_width }}"
+                 style="width: {{ section.settings.logo_width }}px; height: auto;"
+                 loading="lazy"
+                 class="logo-image{% if section.settings.invert_logo_on_transparent %} logo-invert-enabled{% endif %}{% if section.settings.invert_logo_on_scroll_bg %} logo-scroll-invert-enabled{% endif %}">
+          {% endif %}
+{% else %}
           <{{ logo_text_tag }} class="logo-text {{ logo_text_tag }}{% if section.settings.invert_logo_on_transparent %} logo-text-invert-enabled{% endif %}{% if section.settings.invert_logo_on_scroll_bg %} logo-text-scroll-invert-enabled{% endif %}">
             {% if section.settings.uppercase_logo %}
               {{ shop.name | upcase }}
@@ -394,6 +550,23 @@ body.template-product.drawer-open .announcement-slider-wrapper {
   width: auto; /* actual width comes from inline style */
   height: auto;
 }
+
+/* Reactive logo swapping (Feature 3)
+   - Visible logo is default.
+   - Transparent state:
+      a) Scroll-line mode: header-scrollline-enabled + NOT header-scrollline-past
+      b) Transparent-header mode: header-transparent + NOT header-bg-visible
+*/
+.site-header.header-reactive-logo-enabled .logo-variant { display: none; }
+.site-header.header-reactive-logo-enabled .logo-variant.logo-visible { display: block; }
+
+/* Transparent state: scroll-line mode */
+.site-header.header-reactive-logo-enabled.header-scrollline-enabled:not(.header-scrollline-past) .logo-variant.logo-visible { display: none; }
+.site-header.header-reactive-logo-enabled.header-scrollline-enabled:not(.header-scrollline-past) .logo-variant.logo-transparent { display: block; }
+
+/* Transparent state: transparent-header mode (overlay hidden) */
+.site-header.header-reactive-logo-enabled.header-transparent:not(.header-bg-visible) .logo-variant.logo-visible { display: none; }
+.site-header.header-reactive-logo-enabled.header-transparent:not(.header-bg-visible) .logo-variant.logo-transparent { display: block; }
 
 /* Announcement bar — true full-bleed on ALL pages */
 .announcement-slider-wrapper{
@@ -1641,6 +1814,10 @@ body:has(.header-always-show) #MainContent {
       var scrollToggleEnabled = header.getAttribute('data-transparent-scroll-toggle') === 'true';
       if (!scrollToggleEnabled) return;
 
+      // If Scroll Line Transparency is enabled, a dedicated handler below will manage visibility.
+      if (header.classList.contains('header-scrollline-enabled')) return;
+
+
       // Ensure overlay exists (inserted in Part 1)
       var overlay = header.querySelector('.header-bg-overlay');
       if (!overlay) return;
@@ -1690,20 +1867,283 @@ body:has(.header-always-show) #MainContent {
       }
       initHeaderOverlayState();
       window.addEventListener('pageshow', initHeaderOverlayState);
+    })()
+
+
+    // ---------- Scroll Line Transparency: transparent at top, visible after threshold ----------
+    (function() {
+      // If the robust global handler is installed, skip this legacy handler to avoid conflicts.
+      if (window.__stackdScrollLineTransparencyInit) return;
+      // Install once. Uses live DOM queries so it works in the theme editor (section re-renders)
+      if (!window.__stackdScrollLineTransparency) {
+        window.__stackdScrollLineTransparency = (function() {
+          var ticking = false;
+          var boundScrollEl = null;
+
+          function getHeaderEl() {
+            return document.querySelector('.site-header');
+          }
+
+          function getThreshold(headerEl) {
+            var raw = headerEl.getAttribute('data-scrollline-threshold');
+            var t = parseInt(raw || '80', 10);
+            if (isNaN(t) || t < 0) t = 80;
+            return t;
+          }
+
+          function getRefContentEl() {
+            return (
+              document.querySelector('#MainContent') ||
+              document.querySelector('main') ||
+              document.querySelector('[role="main"]') ||
+              document.querySelector('.main-content') ||
+              document.querySelector('.page-container') ||
+              null
+            );
+          }
+
+          function findScrollContainer(startEl) {
+            // Prefer the actual scrolling element if it moves
+            if (document.scrollingElement && document.scrollingElement.scrollHeight > document.scrollingElement.clientHeight) {
+              return document.scrollingElement;
+            }
+
+            // Walk up from a likely content wrapper and find the first scrollable ancestor
+            var el = startEl;
+            while (el && el !== document.body) {
+              try {
+                var cs = window.getComputedStyle(el);
+                var oy = cs && cs.overflowY;
+                var canScroll = (oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 2;
+                if (canScroll) return el;
+              } catch (e) {}
+              el = el.parentElement;
+            }
+
+            return null;
+          }
+
+          function bindScrollListener(scrollEl) {
+            if (boundScrollEl === scrollEl) return;
+
+            // unbind old
+            if (boundScrollEl && boundScrollEl !== window) {
+              try { boundScrollEl.removeEventListener('scroll', requestApply); } catch (e) {}
+            }
+
+            boundScrollEl = scrollEl;
+
+            if (boundScrollEl && boundScrollEl !== window) {
+              try { boundScrollEl.addEventListener('scroll', requestApply, { passive: true }); } catch (e) {}
+            }
+          }
+
+          function getScrollY() {
+            var y1 = window.scrollY || window.pageYOffset || 0;
+            var y2 = (document.scrollingElement && document.scrollingElement.scrollTop) || 0;
+            var y3 = (document.documentElement && document.documentElement.scrollTop) || 0;
+            var y4 = (document.body && document.body.scrollTop) || 0;
+
+            // Fallback: derive "scroll distance" from a main content wrapper's position.
+            // This works even if the theme uses a custom scroll container (overflow: auto).
+            var y5 = 0;
+            var ref = getRefContentEl();
+            if (ref && typeof ref.getBoundingClientRect === 'function') {
+              var top = ref.getBoundingClientRect().top;
+              // When content scrolls down, top becomes negative; convert to positive distance.
+              y5 = Math.max(0, -top);
+            }
+
+            return Math.max(y1, y2, y3, y4, y5);
+          }
+
+          function apply() {
+            var headerEl = getHeaderEl();
+            if (!headerEl) { ticking = false; return; }
+
+            // Try to bind to the real scroll container so updates fire in all layouts (Shopify editor + custom overflow containers)
+            var ref = getRefContentEl();
+            var scrollEl = findScrollContainer(ref) || window;
+            bindScrollListener(scrollEl);
+
+            var enabled = headerEl.classList.contains('header-scrollline-enabled');
+
+            // If feature is disabled, clean up only the state we own
+            if (!enabled) {
+              headerEl.classList.remove('header-scrollline-past');
+              if (headerEl.dataset && headerEl.dataset.scrolllineActive === '1') {
+                headerEl.classList.remove('header-bg-visible');
+                delete headerEl.dataset.scrolllineActive;
+              }
+              ticking = false;
+              return;
+            }
+
+            if (headerEl.dataset) headerEl.dataset.scrolllineActive = '1';
+
+            // When a drawer/overlay is open, keep the header visible (avoid toggling)
+            if (document.body.classList.contains('drawer-open')) {
+              headerEl.classList.add('header-scrollline-past');
+              headerEl.classList.add('header-bg-visible');
+              ticking = false;
+              return;
+            }
+
+            var threshold = getThreshold(headerEl);
+            var y = getScrollY();
+            var past = y >= threshold;
+
+            headerEl.classList.toggle('header-scrollline-past', past);
+
+            // Under the line: header background should be visible and stay visible.
+            // Above the line: background should be invisible (content stays visible).
+            if (past) {
+              headerEl.classList.add('header-bg-visible');
+            } else {
+              headerEl.classList.remove('header-bg-visible');
+            }
+
+            ticking = false;
+          }
+
+          function requestApply() {
+            if (ticking) return;
+            ticking = true;
+            window.requestAnimationFrame(apply);
+          }
+
+          return {
+            requestApply: requestApply
+          };
+        })();
+
+        // Bind global listeners once (covers standard scrolling)
+        window.addEventListener('scroll', window.__stackdScrollLineTransparency.requestApply, { passive: true });
+        // Capture scrolls from any scrollable container (Shopify editor preview + overflow layouts)
+        try {
+          document.addEventListener('scroll', window.__stackdScrollLineTransparency.requestApply, { passive: true, capture: true });
+        } catch (e) {
+          // Older browsers: fallback to capture boolean
+          document.addEventListener('scroll', window.__stackdScrollLineTransparency.requestApply, true);
+        }
+        window.addEventListener('resize', window.__stackdScrollLineTransparency.requestApply);
+        window.addEventListener('pageshow', window.__stackdScrollLineTransparency.requestApply);
+        window.addEventListener('load', window.__stackdScrollLineTransparency.requestApply);
+
+        // Theme editor: section re-renders don't fire DOMContentLoaded
+        document.addEventListener('shopify:section:load', window.__stackdScrollLineTransparency.requestApply);
+        document.addEventListener('shopify:section:select', window.__stackdScrollLineTransparency.requestApply);
+        document.addEventListener('shopify:section:unload', window.__stackdScrollLineTransparency.requestApply);
+      }
+
+      // Initial state (and also covers "just toggled the setting" in the editor)
+      window.__stackdScrollLineTransparency.requestApply();
     })();
 
-
-    // Search toggle functionality
-    const searchToggle = document.querySelector('.search-toggle');
-    if (searchToggle) {
-      searchToggle.addEventListener('click', function(e) {
-        e.preventDefault();
-        if (window.searchDrawer && typeof window.searchDrawer.open === 'function') {
-          window.searchDrawer.open();
-        }
-      });
-    }
   });
+
+  // Search toggle — delegated listener that survives section re-renders
+  // Uses event delegation on document so the handler works even when the
+  // header section is re-rendered in the theme editor (which replaces the
+  // .search-toggle element and does NOT re-fire DOMContentLoaded).
+  (function() {
+    if (window.__stackdSearchToggleBound) return;
+    window.__stackdSearchToggleBound = true;
+    document.addEventListener('click', function(e) {
+      var toggle = e.target.closest('.search-toggle');
+      if (!toggle) return;
+      e.preventDefault();
+      if (window.searchDrawer && typeof window.searchDrawer.open === 'function') {
+        window.searchDrawer.open();
+      }
+    });
+  })();
+
+
+  /* --- Scroll Line Transparency: robust global handler (works in theme editor + scroll containers) --- */
+  (function() {
+    if (window.__stackdScrollLineTransparencyInit) return;
+    window.__stackdScrollLineTransparencyInit = true;
+
+    function getHeaderEl() {
+      return document.querySelector('.site-header');
+    }
+
+    function getThreshold(headerEl) {
+      var t = 80;
+      if (headerEl && headerEl.getAttribute) {
+        var raw = headerEl.getAttribute('data-scrollline-threshold');
+        var n = parseInt(raw, 10);
+        if (!isNaN(n)) t = n;
+      }
+      return t;
+    }
+
+    // Compute scroll distance in a way that works even when the window doesn't scroll (Shopify editor, overflow containers).
+    function getScrollY() {
+      var y1 = window.scrollY || 0;
+      var y2 = (document.documentElement && document.documentElement.scrollTop) ? document.documentElement.scrollTop : 0;
+      var y3 = (document.body && document.body.scrollTop) ? document.body.scrollTop : 0;
+
+      var y4 = 0;
+      var scroller = document.scrollingElement;
+      if (scroller && scroller.scrollTop) y4 = scroller.scrollTop;
+
+      // Fallback: measure content offset (works when scrolling happens in an overflow container)
+      var y5 = 0;
+      var ref = document.querySelector('#MainContent') || document.querySelector('main') || document.querySelector('[role="main"]');
+      if (ref && ref.getBoundingClientRect) {
+        var top = ref.getBoundingClientRect().top;
+        // When content scrolls up, top becomes negative; convert to positive distance.
+        y5 = Math.max(0, -top);
+      }
+
+      return Math.max(y1, y2, y3, y4, y5);
+    }
+
+    var ticking = false;
+
+    function apply() {
+      var headerEl = getHeaderEl();
+      if (!headerEl) { ticking = false; return; }
+
+      // Only manage state when the feature is enabled
+      if (!headerEl.classList.contains('header-scrollline-enabled')) {
+        headerEl.classList.remove('header-scrollline-past');
+        ticking = false;
+        return;
+      }
+
+      var threshold = getThreshold(headerEl);
+      var y = getScrollY();
+      var past = y >= threshold;
+
+      // Toggle only the class that controls "glass visible vs invisible background"
+      if (past) headerEl.classList.add('header-scrollline-past');
+      else headerEl.classList.remove('header-scrollline-past');
+
+      ticking = false;
+    }
+
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(apply);
+    }
+
+    // Capture scrolls from ANY scroll container (scroll doesn't bubble).
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('pageshow', onScroll);
+
+    // Theme editor re-renders
+    document.addEventListener('shopify:section:load', onScroll);
+    document.addEventListener('shopify:section:select', onScroll);
+
+    // Initial state
+    onScroll();
+  })();
+
 {% endjavascript %}
 
 {% schema %}
@@ -1817,14 +2257,38 @@ body:has(.header-always-show) #MainContent {
       "label": "Announcement Text HTML Tag",
       "default": "span",
       "options": [
-        { "value": "h1", "label": "H1" },
-        { "value": "h2", "label": "H2" },
-        { "value": "h3", "label": "H3" },
-        { "value": "h4", "label": "H4" },
-        { "value": "h5", "label": "H5" },
-        { "value": "h6", "label": "H6" },
-        { "value": "p", "label": "Paragraph" },
-        { "value": "span", "label": "Span" }
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
       ],
       "info": "HTML tag for announcement text (inherits font from Typography settings)"
     },
@@ -1982,105 +2446,194 @@ body:has(.header-always-show) #MainContent {
       "label": "Hover Opacity",
       "default": 70
     },
-  {
-    "type": "header",
-    "content": "Transparency Settings"
-  },
-  {
-    "type": "checkbox",
-    "id": "transparent_header",
-    "label": "Enable Transparent Header",
-    "default": false,
-    "info": "Makes header transparent on page load"
-  },
-  {
-    "type": "header",
-    "content": "Show Transparent Header On"
-  },
-  {
-    "type": "checkbox",
-    "id": "transparent_on_home",
-    "label": "Home page",
-    "default": true
-  },
-  {
-    "type": "checkbox",
-    "id": "transparent_on_collection",
-    "label": "All Collection pages",
-    "default": false
-  },
-  {
-    "type": "checkbox",
-    "id": "transparent_on_product",
-    "label": "All Product pages",
-    "default": false
-  },
-  {
-    "type": "checkbox",
-    "id": "transparent_on_page",
-    "label": "All Custom pages",
-    "default": false
-  },
-  {
-    "type": "textarea",
-    "id": "transparent_specific_pages",
-    "label": "Specific Page URLs (one per line)",
-    "placeholder": "/pages/about\n/collections/summer\n/products/shirt",
-    "info": "Enter specific page URLs (e.g., /pages/about, /collections/winter, /products/shoes) - one per line"
-  },
-  {
-    "type": "color",
-    "id": "transparent_border_color",
-    "label": "Border color when transparent",
-    "default": "rgba(0,0,0,0)",
-    "info": "Border color for transparent state"
-  },
-  {
-    "type": "header",
-    "content": "Transparent Header Colors"
-  },
-  {
-    "type": "color",
-    "id": "transparent_text_color",
-    "label": "Text & Icons Color (Transparent)",
-    "default": "#ffffff",
-    "info": "Color for text logo, menu/search/account/bag icons when header is transparent"
-  },
-  {
-    "type": "color",
-    "id": "transparent_nav_color",
-    "label": "Navigation Text Color (Transparent)",
-    "default": "#ffffff",
-    "info": "Color for navigation menu text when header is transparent"
-  },
-  {
-    "type": "color",
-    "id": "transparent_cart_count_color",
-    "label": "Cart Count Color (Transparent)",
-    "default": "#ffffff",
-    "info": "Color for cart count number when header is transparent"
-  },
-  {
-    "type": "checkbox",
-    "id": "transparent_scroll_toggle",
-    "label": "Enable transparent header: show background when scrolling up",
-    "default": false,
-    "info": "When enabled, transparent headers will slide a background into view when user scrolls up (hidden at top)."
-  },
-  {
-    "type": "color",
-    "id": "header_scroll_bg",
-    "label": "Transparent header scroll background",
-    "default": "#ffffff",
-    "info": "Background color used when the transparent header shows its background while scrolling up."
-  },
-  {
-    "type": "color",
-    "id": "scroll_visible_text_color",
-    "label": "Scroll visible text/icon color",
-    "default": "#000000",
-    "info": "Color for text, icons, navigation, and cart count when scrolling up and background is visible."
-  },
+    {
+      "type": "header",
+      "content": "Transparency Settings"
+    },
+    {
+      "type": "header",
+      "content": "Glass Header"
+    },
+    {
+      "type": "checkbox",
+      "id": "glass_header_enable",
+      "label": "Enable Glass Header",
+      "default": false,
+      "info": "Applies a frosted-glass effect to the header background and rounds the header corners."
+    },
+    {
+      "type": "range",
+      "id": "glass_header_opacity",
+      "label": "Glass Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "default": 18,
+      "info": "0% = fully transparent, 100% = solid background color."
+    },
+    {
+      "type": "range",
+      "id": "glass_header_radius",
+      "label": "Corner Roundness",
+      "min": 0,
+      "max": 48,
+      "step": 1,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "type": "range",
+      "id": "glass_top_offset",
+      "label": "Glass Top Offset",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "default": 12,
+      "info": "Pushes the glass surface down from the top edge, creating a floating-card look. Requires glass header + scroll line transparency to be enabled."
+    },
+    {
+      "type": "checkbox",
+      "id": "glass_tint_enable",
+      "label": "Enable Colored Glass Tint",
+      "default": false,
+      "info": "Replaces the default glass color with a custom tint color. Keeps the frosted-glass blur and transparency."
+    },
+    {
+      "type": "color",
+      "id": "glass_tint_color",
+      "label": "Tint Color",
+      "default": "#bed7e0",
+      "info": "The color used for the tinted glass background."
+    },
+    {
+      "type": "range",
+      "id": "glass_tint_opacity",
+      "label": "Tint Strength",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "default": 20,
+      "info": "How strong the color tint is. Lower = more see-through, higher = more opaque. ~20% matches a typical frosted tint."
+    },
+    {
+      "type": "checkbox",
+      "id": "transparent_header",
+      "label": "Enable Transparent Header",
+      "default": false,
+      "info": "Makes header transparent on page load"
+    },
+    {
+      "type": "header",
+      "content": "Transparent Until Scroll Line"
+    },
+    {
+      "type": "checkbox",
+      "id": "scrollline_enable",
+      "label": "Enable Scroll Line Transparency",
+      "default": false,
+      "info": "When enabled, the header is transparent above the scroll line, and becomes visible once you scroll past the line."
+    },
+    {
+      "type": "range",
+      "id": "scrollline_threshold",
+      "label": "Scroll Line Position (px)",
+      "min": 0,
+      "max": 600,
+      "step": 10,
+      "default": 80,
+      "info": "Distance from the top of the page. Above this line the header is transparent; below it the header stays visible."
+    },
+    {
+      "type": "header",
+      "content": "Show Transparent Header On"
+    },
+    {
+      "type": "checkbox",
+      "id": "transparent_on_home",
+      "label": "Home page",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "transparent_on_collection",
+      "label": "All Collection pages",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "transparent_on_product",
+      "label": "All Product pages",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "transparent_on_page",
+      "label": "All Custom pages",
+      "default": false
+    },
+    {
+      "type": "textarea",
+      "id": "transparent_specific_pages",
+      "label": "Specific Page URLs (one per line)",
+      "placeholder": "/pages/about\n/collections/summer\n/products/shirt",
+      "info": "Enter specific page URLs (e.g., /pages/about, /collections/winter, /products/shoes) - one per line"
+    },
+    {
+      "type": "color",
+      "id": "transparent_border_color",
+      "label": "Border color when transparent",
+      "default": "rgba(0,0,0,0)",
+      "info": "Border color for transparent state"
+    },
+    {
+      "type": "header",
+      "content": "Transparent Header Colors"
+    },
+    {
+      "type": "color",
+      "id": "transparent_text_color",
+      "label": "Text & Icons Color (Transparent)",
+      "default": "#ffffff",
+      "info": "Color for text logo, menu/search/account/bag icons when header is transparent"
+    },
+    {
+      "type": "color",
+      "id": "transparent_nav_color",
+      "label": "Navigation Text Color (Transparent)",
+      "default": "#ffffff",
+      "info": "Color for navigation menu text when header is transparent"
+    },
+    {
+      "type": "color",
+      "id": "transparent_cart_count_color",
+      "label": "Cart Count Color (Transparent)",
+      "default": "#ffffff",
+      "info": "Color for cart count number when header is transparent"
+    },
+    {
+      "type": "checkbox",
+      "id": "transparent_scroll_toggle",
+      "label": "Enable transparent header: show background when scrolling up",
+      "default": false,
+      "info": "When enabled, transparent headers will slide a background into view when user scrolls up (hidden at top)."
+    },
+    {
+      "type": "color",
+      "id": "header_scroll_bg",
+      "label": "Transparent header scroll background",
+      "default": "#ffffff",
+      "info": "Background color used when the transparent header shows its background while scrolling up."
+    },
+    {
+      "type": "color",
+      "id": "scroll_visible_text_color",
+      "label": "Scroll visible text/icon color",
+      "default": "#000000",
+      "info": "Color for text, icons, navigation, and cart count when scrolling up and background is visible."
+    },
     {
       "type": "header",
       "content": "Logo & Brand"
@@ -2091,9 +2644,18 @@ body:has(.header-always-show) #MainContent {
       "label": "Logo Type",
       "default": "text",
       "options": [
-        { "value": "text", "label": "Text (Store Name)" },
-        { "value": "image", "label": "Image" },
-        { "value": "3d_model", "label": "3D Model" }
+        {
+          "value": "text",
+          "label": "Text (Store Name)"
+        },
+        {
+          "value": "image",
+          "label": "Image"
+        },
+        {
+          "value": "3d_model",
+          "label": "3D Model"
+        }
       ]
     },
     {
@@ -2103,11 +2665,46 @@ body:has(.header-always-show) #MainContent {
       "info": "Only used when Logo Type is 'Image'"
     },
     {
+      "type": "header",
+      "content": "Reactive Logo"
+    },
+    {
+      "type": "checkbox",
+      "id": "reactive_logo_enable",
+      "label": "Enable Reactive Logo Swap",
+      "default": false,
+      "info": "Lets you use one logo when the header is transparent and a different logo when the header is visible."
+    },
+    {
+      "type": "image_picker",
+      "id": "reactive_logo_transparent",
+      "label": "Logo (Transparent State)",
+      "info": "Shown when the header is transparent. If blank, falls back to your main Logo Image."
+    },
+    {
+      "type": "image_picker",
+      "id": "reactive_logo_visible",
+      "label": "Logo (Visible State)",
+      "info": "Shown when the header has a visible background. If blank, falls back to your main Logo Image."
+    },
+    {
+      "type": "text",
+      "id": "reactive_logo_transparent_3d",
+      "label": "3D Logo URL (Transparent State)",
+      "info": "Only used when Logo Type is '3D Model'. If blank, falls back to your main 3D Model URL."
+    },
+    {
+      "type": "text",
+      "id": "reactive_logo_visible_3d",
+      "label": "3D Logo URL (Visible State)",
+      "info": "Only used when Logo Type is '3D Model'. If blank, falls back to your main 3D Model URL."
+    },
+    {
       "type": "checkbox",
       "id": "invert_logo_on_transparent",
       "label": "Invert Logo on Transparent Header",
       "default": false,
-      "info": "Inverts logo colors (black ↔ white) when header is transparent. Works for both image and text logos."
+      "info": "Inverts logo colors (black \u2194 white) when header is transparent. Works for both image and text logos."
     },
     {
       "type": "checkbox",
@@ -2155,7 +2752,7 @@ body:has(.header-always-show) #MainContent {
       "min": 10,
       "max": 180,
       "step": 10,
-      "unit": "°/s",
+      "unit": "\u00b0/s",
       "label": "Rotation Speed",
       "default": 30,
       "info": "Degrees per second (higher = faster)"
@@ -2202,14 +2799,38 @@ body:has(.header-always-show) #MainContent {
       "label": "Logo Text HTML Tag",
       "default": "span",
       "options": [
-        { "value": "h1", "label": "H1" },
-        { "value": "h2", "label": "H2" },
-        { "value": "h3", "label": "H3" },
-        { "value": "h4", "label": "H4" },
-        { "value": "h5", "label": "H5" },
-        { "value": "h6", "label": "H6" },
-        { "value": "p", "label": "Paragraph" },
-        { "value": "span", "label": "Span" }
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
       ],
       "info": "HTML tag for text logo (inherits font from Typography settings)"
     },
@@ -2258,14 +2879,38 @@ body:has(.header-always-show) #MainContent {
       "label": "Menu HTML Tag",
       "default": "span",
       "options": [
-        { "value": "h1", "label": "H1" },
-        { "value": "h2", "label": "H2" },
-        { "value": "h3", "label": "H3" },
-        { "value": "h4", "label": "H4" },
-        { "value": "h5", "label": "H5" },
-        { "value": "h6", "label": "H6" },
-        { "value": "p", "label": "Paragraph" },
-        { "value": "span", "label": "Span" }
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
       ],
       "info": "HTML tag for menu text (inherits font from Typography settings)"
     },
@@ -2282,14 +2927,38 @@ body:has(.header-always-show) #MainContent {
       "label": "Search HTML Tag",
       "default": "span",
       "options": [
-        { "value": "h1", "label": "H1" },
-        { "value": "h2", "label": "H2" },
-        { "value": "h3", "label": "H3" },
-        { "value": "h4", "label": "H4" },
-        { "value": "h5", "label": "H5" },
-        { "value": "h6", "label": "H6" },
-        { "value": "p", "label": "Paragraph" },
-        { "value": "span", "label": "Span" }
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
       ],
       "info": "HTML tag for search text (inherits font from Typography settings)"
     },
@@ -2306,14 +2975,38 @@ body:has(.header-always-show) #MainContent {
       "label": "Account HTML Tag",
       "default": "span",
       "options": [
-        { "value": "h1", "label": "H1" },
-        { "value": "h2", "label": "H2" },
-        { "value": "h3", "label": "H3" },
-        { "value": "h4", "label": "H4" },
-        { "value": "h5", "label": "H5" },
-        { "value": "h6", "label": "H6" },
-        { "value": "p", "label": "Paragraph" },
-        { "value": "span", "label": "Span" }
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
       ],
       "info": "HTML tag for account text (inherits font from Typography settings)"
     },
@@ -2330,14 +3023,38 @@ body:has(.header-always-show) #MainContent {
       "label": "Cart HTML Tag",
       "default": "span",
       "options": [
-        { "value": "h1", "label": "H1" },
-        { "value": "h2", "label": "H2" },
-        { "value": "h3", "label": "H3" },
-        { "value": "h4", "label": "H4" },
-        { "value": "h5", "label": "H5" },
-        { "value": "h6", "label": "H6" },
-        { "value": "p", "label": "Paragraph" },
-        { "value": "span", "label": "Span" }
+        {
+          "value": "h1",
+          "label": "H1"
+        },
+        {
+          "value": "h2",
+          "label": "H2"
+        },
+        {
+          "value": "h3",
+          "label": "H3"
+        },
+        {
+          "value": "h4",
+          "label": "H4"
+        },
+        {
+          "value": "h5",
+          "label": "H5"
+        },
+        {
+          "value": "h6",
+          "label": "H6"
+        },
+        {
+          "value": "p",
+          "label": "Paragraph"
+        },
+        {
+          "value": "span",
+          "label": "Span"
+        }
       ],
       "info": "HTML tag for cart text (inherits font from Typography settings)"
     },
