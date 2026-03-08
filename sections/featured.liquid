@@ -1,0 +1,2958 @@
+{% comment %}
+  ---------------------------------------------------------
+  Copyright © 2025 Section Store. All rights reserved.
+  Unauthorized copying, modification, distribution, or use
+  of this code or any portion of it, is strictly prohibited.
+  Violators will be prosecuted to the fullest extent of the law.
+  For inquiries or permissions, contact daniel@section.store
+  ---------------------------------------------------------
+{% endcomment %}
+
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/swiper@12/swiper-bundle.min.css"
+>
+
+{%- liquid
+  assign padding_horizontal = section.settings.padding_horizontal
+  assign padding_horizontal_mobile = section.settings.padding_horizontal_mobile
+  assign padding_top = section.settings.padding_top
+  assign padding_bottom = section.settings.padding_bottom
+  assign border_color = section.settings.border_color
+  assign border_thickness = section.settings.border_thickness
+  assign margin_top = section.settings.margin_top
+  assign margin_bottom = section.settings.margin_bottom
+  assign margin_horizontal_mobile = section.settings.margin_horizontal_mobile
+  assign margin_horizontal = section.settings.margin_horizontal
+  assign width = section.settings.width
+  assign content_width = section.settings.content_width
+  assign lazy = section.settings.lazy
+  assign section_radius = section.settings.section_radius
+
+  assign content_align = section.settings.content_align
+  assign content_align_mobile = section.settings.content_align_mobile
+  assign content_max_width = section.settings.content_max_width
+
+  assign slider_gap = section.settings.slider_gap
+  assign slider_gap_mobile = section.settings.slider_gap_mobile
+  assign slider_view = section.settings.slider_view
+  assign slider_view_mobile = section.settings.slider_view_mobile
+
+  assign badge_position = section.settings.badge_position | default: 'price'
+  assign badge_offset_x = section.settings.badge_offset_x | default: 8
+  assign badge_offset_y = section.settings.badge_offset_y | default: 8
+  assign slider_mt = section.settings.slider_mt
+  assign slider_mt_mobile = section.settings.slider_mt_mobile
+
+  assign header_mb = section.settings.header_mb | default: 0
+  assign header_mb_mobile = section.settings.header_mb_mobile | default: 0
+
+  assign image_hover_type = section.settings.image_hover_type
+
+  comment
+    slide_content_padding_* replaced by info_padding_* (Task 9)
+  endcomment
+  assign slide_content_align = section.settings.slide_content_align
+  assign slide_content_align_mobile = section.settings.slide_content_align_mobile
+
+  assign slide_content_horizontal_align = ''
+  if slide_content_align == 'center'
+    assign slide_content_horizontal_align = 'center'
+  elsif slide_content_align == 'right'
+    assign slide_content_horizontal_align = 'end'
+  else
+    assign slide_content_horizontal_align = 'start'
+  endif
+
+  assign slide_content_horizontal_align_mobile = ''
+  if slide_content_align_mobile == 'center'
+    assign slide_content_horizontal_align_mobile = 'center'
+  elsif slide_content_align_mobile == 'right'
+    assign slide_content_horizontal_align_mobile = 'end'
+  else
+    assign slide_content_horizontal_align_mobile = 'start'
+  endif
+
+  assign title_size = section.settings.title_size
+  assign title_size_mobile = section.settings.title_size_mobile
+  assign title_height = section.settings.title_height
+  assign title_color = section.settings.title_color
+
+  assign vendor_size = section.settings.vendor_size
+  assign vendor_size_mobile = section.settings.vendor_size_mobile
+  assign vendor_height = section.settings.vendor_height
+  assign vendor_color = section.settings.vendor_color
+  assign vendor_mt = section.settings.vendor_mt
+  assign vendor_mt_mobile = section.settings.vendor_mt_mobile
+  assign show_vendor = section.settings.show_vendor
+
+  assign show_price = section.settings.show_price
+  assign price_size_mobile = section.settings.price_size_mobile
+  assign price_size = section.settings.price_size
+  assign price_color = section.settings.price_color
+  assign price_original_color = section.settings.price_original_color
+  assign price_height = section.settings.price_height
+  assign price_compare = section.settings.price_compare
+  assign price_mt = section.settings.price_mt
+  assign price_mt_mobile = section.settings.price_mt_mobile
+
+
+  assign button = section.settings.button
+  assign use_button = section.settings.use_button
+  assign button_size = section.settings.button_size
+  assign button_size_mobile = section.settings.button_size_mobile
+  assign button_color = section.settings.button_color
+  assign button_hover_color = section.settings.button_hover_color
+  assign button_height = section.settings.button_height
+  assign button_padding_vertical = section.settings.button_padding_vertical
+  assign button_padding_vertical_mobile = section.settings.button_padding_vertical_mobile
+  assign button_padding_horizontal = section.settings.button_padding_horizontal
+  assign button_padding_horizontal_mobile = section.settings.button_padding_horizontal_mobile
+  assign button_radius = section.settings.button_radius
+  assign button_border_thickness = section.settings.button_border_thickness
+  assign button_border_color = section.settings.button_border_color
+  assign button_border_hover_color = section.settings.button_border_hover_color
+  assign button_bg_color = section.settings.button_bg_color
+  assign button_bg_hover_color = section.settings.button_bg_hover_color
+  assign button_style = section.settings.button_style
+  assign button_open_in_new_tab = section.settings.button_open_in_new_tab
+  assign button_mt = section.settings.button_mt
+  assign button_mt_mobile = section.settings.button_mt_mobile
+
+  assign button_width = section.settings.button_width | default: 'fit'
+  assign button_width_mobile = section.settings.button_width_mobile | default: 'full'
+
+  assign see_all_shadow_enable = section.settings.see_all_shadow_enable
+  assign see_all_shadow_color = section.settings.see_all_shadow_color | default: '#000000'
+  assign see_all_shadow_opacity = section.settings.see_all_shadow_opacity | default: 15
+  assign see_all_shadow_x = section.settings.see_all_shadow_x | default: 0
+  assign see_all_shadow_y = section.settings.see_all_shadow_y | default: 4
+  assign see_all_shadow_blur = section.settings.see_all_shadow_blur | default: 12
+  assign see_all_shadow_spread = section.settings.see_all_shadow_spread | default: 0
+  assign see_all_shadow_hover_enable = section.settings.see_all_shadow_hover_enable
+  assign see_all_shadow_hover_color = section.settings.see_all_shadow_hover_color | default: '#000000'
+  assign see_all_shadow_hover_opacity = section.settings.see_all_shadow_hover_opacity | default: 20
+  assign see_all_shadow_hover_x = section.settings.see_all_shadow_hover_x | default: 0
+  assign see_all_shadow_hover_y = section.settings.see_all_shadow_hover_y | default: 6
+  assign see_all_shadow_hover_blur = section.settings.see_all_shadow_hover_blur | default: 18
+  assign see_all_shadow_hover_spread = section.settings.see_all_shadow_hover_spread | default: 0
+
+  assign shop_all_text_tag = section.settings.shop_all_text_tag | default: 'span'
+  assign shop_all_tag_var = shop_all_text_tag
+  if shop_all_text_tag == 'p'
+    assign shop_all_tag_var = 'paragraph'
+  endif
+
+  assign arrow_size = section.settings.arrow_size
+  assign arrow_size_mobile = section.settings.arrow_size_mobile
+  assign arrow_icon_size = section.settings.arrow_icon_size
+  assign arrow_icon_size_mobile = section.settings.arrow_icon_size_mobile
+  assign arrow_color = section.settings.arrow_color
+  assign arrow_hover_color = section.settings.arrow_hover_color
+  assign arrow_bg_color = section.settings.arrow_bg_color
+  assign arrow_bg_hover_color = section.settings.arrow_bg_hover_color
+  assign arrow_radius = section.settings.arrow_radius
+  assign arrow_border_thickness = section.settings.arrow_border_thickness
+  assign arrow_border_color = section.settings.arrow_border_color
+  assign arrow_border_hover_color = section.settings.arrow_border_hover_color
+  assign arrow_show_desktop = section.settings.arrow_show_desktop
+  assign arrow_show_mobile = section.settings.arrow_show_mobile
+  assign arrow_hover_effect = section.settings.arrow_hover_effect
+  assign collection = section.settings.collection
+  assign products_show = section.settings.products_show
+  assign products = section.settings.products
+  assign custom_url = section.settings.custom_url
+  assign shape_color = section.settings.shape_color
+  assign background_style = section.settings.background_style
+  assign background_color_val = section.settings.background_color
+  assign background_gradient = section.settings.background_gradient
+
+  assign color_mode = section.settings.color_mode
+
+  if color_mode == 'basic'
+    assign color_primary = section.settings.color_primary
+    assign color_secondary = section.settings.color_secondary
+    assign color_accent = section.settings.color_accent
+
+    assign border_color = color_accent
+
+    assign title_color = color_primary
+    assign vendor_color = color_primary
+    assign price_color = color_primary
+    assign price_original_color = color_primary
+
+    assign button_color = color_primary
+    assign button_hover_color = color_secondary
+    assign button_bg_color = color_secondary
+    assign button_bg_hover_color = color_accent
+    assign button_border_color = color_accent
+    assign button_border_hover_color = color_accent
+
+    assign arrow_color = color_accent
+    assign arrow_hover_color = color_secondary
+    assign arrow_bg_color = color_secondary
+    assign arrow_bg_hover_color = color_accent
+    assign arrow_border_color = color_accent
+    assign arrow_border_hover_color = color_accent
+  else
+    assign border_color = section.settings.border_color
+
+    assign title_color = section.settings.title_color
+    assign vendor_color = section.settings.vendor_color
+    assign price_color = section.settings.price_color
+    assign price_original_color = section.settings.price_original_color
+
+    assign button_color = section.settings.button_color
+    assign button_hover_color = section.settings.button_hover_color
+    assign button_bg_color = section.settings.button_bg_color
+    assign button_bg_hover_color = section.settings.button_bg_hover_color
+    assign button_border_color = section.settings.button_border_color
+    assign button_border_hover_color = section.settings.button_border_hover_color
+
+    assign arrow_color = section.settings.arrow_color
+    assign arrow_hover_color = section.settings.arrow_hover_color
+    assign arrow_bg_color = section.settings.arrow_bg_color
+    assign arrow_bg_hover_color = section.settings.arrow_bg_hover_color
+    assign arrow_border_color = section.settings.arrow_border_color
+    assign arrow_border_hover_color = section.settings.arrow_border_hover_color
+  endif
+
+  comment
+    Shop All hover colors — independent of color mode
+  endcomment
+  assign button_hover_color = section.settings.see_all_hover_text_color | default: '#FFFFFF'
+  assign button_bg_hover_color = section.settings.see_all_hover_bg_color | default: '#121212'
+  assign button_border_hover_color = section.settings.see_all_hover_border_color | default: '#121212'
+
+  assign image_index = section.settings.image_index | default: 1
+  assign image_height = section.settings.image_height | default: 0
+  assign image_height_mobile = section.settings.image_height_mobile | default: 0
+  assign card_radius = section.settings.card_radius | default: 18
+
+  assign card_bg_color = section.settings.card_bg_color | default: '#F7F7F7'
+  assign image_area_bg_color = section.settings.image_area_bg_color | default: '#F7F7F7'
+  assign show_shape = section.settings.show_shape
+  assign show_card_plus = section.settings.show_card_plus
+  assign card_plus_color = section.settings.card_plus_color | default: '#1a73e8'
+  assign plus_offset_x = section.settings.plus_offset_x | default: 0
+  assign plus_offset_y = section.settings.plus_offset_y | default: 0
+  assign plus_size = section.settings.plus_size | default: 38
+  assign plus_icon_color = section.settings.plus_icon_color | default: '#ffffff'
+  assign box_image_area = section.settings.box_image_area
+  assign image_box_padding = section.settings.image_box_padding | default: 8
+  assign image_box_bg = section.settings.image_box_bg | default: '#F7F7F7'
+  assign image_box_radius = section.settings.image_box_radius | default: 12
+
+  assign image_zoom = section.settings.image_zoom | default: 10 | divided_by: 10.0
+  assign card_shadow_y = section.settings.card_shadow_y | default: 0
+  assign card_shadow_blur = section.settings.card_shadow_blur | default: 0
+  assign card_shadow_opacity = section.settings.card_shadow_opacity | default: 0
+  assign image_area_radius = section.settings.image_area_radius | default: 0
+  assign plus_radius = section.settings.plus_radius | default: 50
+  assign plus_success_bg = section.settings.plus_success_bg | default: '#22c55e'
+  assign plus_success_icon = section.settings.plus_success_icon | default: '#ffffff'
+  assign hover_image_index = section.settings.hover_image_index | default: 2
+  assign card_padding_top = section.settings.card_padding_top | default: 0
+  assign card_padding_right = section.settings.card_padding_right | default: 0
+  assign card_padding_bottom = section.settings.card_padding_bottom | default: 0
+  assign card_padding_left = section.settings.card_padding_left | default: 0
+  assign image_to_info_gap = section.settings.image_to_info_gap | default: 0
+  assign info_padding_top = section.settings.info_padding_top | default: 12
+  assign info_padding_right = section.settings.info_padding_right | default: 14
+  assign info_padding_bottom = section.settings.info_padding_bottom | default: 14
+  assign info_padding_left = section.settings.info_padding_left | default: 14
+
+  assign title_text_tag = section.settings.title_text_tag | default: 'span'
+  assign vendor_text_tag = section.settings.vendor_text_tag | default: 'span'
+  assign price_text_tag = section.settings.price_text_tag | default: 'span'
+
+  assign title_tag_var = title_text_tag
+  if title_text_tag == 'p'
+    assign title_tag_var = 'paragraph'
+  endif
+  assign vendor_tag_var = vendor_text_tag
+  if vendor_text_tag == 'p'
+    assign vendor_tag_var = 'paragraph'
+  endif
+  assign price_tag_var = price_text_tag
+  if price_text_tag == 'p'
+    assign price_tag_var = 'paragraph'
+  endif
+
+  assign title_align = section.settings.title_align | default: 'auto'
+  assign title_align_mobile = section.settings.title_align_mobile | default: 'auto'
+
+  assign vendor_align = section.settings.vendor_align | default: 'auto'
+  assign vendor_align_mobile = section.settings.vendor_align_mobile | default: 'auto'
+
+  assign price_align = section.settings.price_align | default: 'auto'
+  assign price_align_mobile = section.settings.price_align_mobile | default: 'auto'
+
+  assign button_align = section.settings.button_align | default: 'auto'
+  assign button_align_mobile = section.settings.button_align_mobile | default: 'auto'
+  assign button_hover_effect = section.settings.button_hover_effect | default: 'color'
+
+  assign show_divider = section.settings.show_divider
+  assign divider_color = section.settings.divider_color | default: '#121212'
+  assign divider_align = section.settings.divider_align | default: 'center'
+  assign divider_align_mobile = section.settings.divider_align_mobile | default: 'center'
+  assign divider_size = section.settings.divider_size | default: 16
+  assign divider_size_mobile = section.settings.divider_size_mobile | default: 14
+  assign divider_mt = section.settings.divider_mt | default: 16
+  assign divider_mb = section.settings.divider_mb | default: 16
+
+  comment
+    ── Tab system variables ──
+  endcomment
+  assign tabs_enable = section.settings.tabs_enable
+  assign tabs_show_desktop = section.settings.tabs_show_desktop
+  assign tabs_show_mobile = section.settings.tabs_show_mobile
+  assign tabs_default = section.settings.tabs_default | default: 1
+  assign tabs_deep_link = section.settings.tabs_deep_link
+  assign tabs_align = section.settings.tabs_align | default: 'center'
+  assign tabs_full_width = section.settings.tabs_full_width
+  assign tabs_gap = section.settings.tabs_gap | default: 8
+  assign tabs_gap_mobile = section.settings.tabs_gap_mobile | default: 8
+  assign tabs_content_gap = section.settings.tabs_content_gap | default: 0
+  assign tabs_content_gap_mobile = section.settings.tabs_content_gap_mobile | default: 0
+  assign tabs_mt = section.settings.tabs_mt | default: 24
+  assign tabs_mt_mobile = section.settings.tabs_mt_mobile | default: 20
+  assign tab_active_style = section.settings.tab_active_style | default: 'underline'
+  assign tab_text_tag = section.settings.tab_text_tag | default: 'span'
+  assign tab_tag_var = tab_text_tag
+  if tab_text_tag == 'p'
+    assign tab_tag_var = 'paragraph'
+  endif
+  assign tab_text_size = section.settings.tab_text_size | default: 16
+  assign tab_text_size_mobile = section.settings.tab_text_size_mobile | default: 14
+  assign tab_text_transform = section.settings.tab_text_transform | default: 'none'
+  assign tab_letter_spacing = section.settings.tab_letter_spacing | default: 0
+  assign tab_text_color = section.settings.tab_text_color | default: '#6B7280'
+  assign tab_active_text_color = section.settings.tab_active_text_color | default: '#121212'
+  assign tab_hover_text_color = section.settings.tab_hover_text_color | default: '#374151'
+  assign tab_bg_color = section.settings.tab_bg_color | default: '#FFFFFF'
+  assign tab_active_bg_color = section.settings.tab_active_bg_color | default: '#121212'
+  assign tab_hover_bg_color = section.settings.tab_hover_bg_color | default: '#F3F4F6'
+  assign tab_border_color = section.settings.tab_border_color | default: '#E5E7EB'
+  assign tab_active_border_color = section.settings.tab_active_border_color | default: '#121212'
+  assign tab_hover_border_color = section.settings.tab_hover_border_color | default: '#9CA3AF'
+  assign tab_border_width = section.settings.tab_border_width | default: 1
+  assign tab_radius = section.settings.tab_radius | default: 100
+  assign tab_underline_thickness = section.settings.tab_underline_thickness | default: 2
+  assign tab_underline_offset = section.settings.tab_underline_offset | default: 4
+  assign tab_pad_x = section.settings.tab_pad_x | default: 20
+  assign tab_pad_x_mobile = section.settings.tab_pad_x_mobile | default: 16
+  assign tab_pad_y = section.settings.tab_pad_y | default: 10
+  assign tab_pad_y_mobile = section.settings.tab_pad_y_mobile | default: 8
+  assign tab_transition_duration = section.settings.tab_transition_duration | default: 250
+
+  comment
+    ── Tab validation ──
+    Count valid tabs and determine rendering mode.
+  endcomment
+  assign _valid_tab_count = 0
+  assign _tab_mode = 'fallback'
+  assign _default_tab_index = 0
+
+  if tabs_enable
+    for block in section.blocks
+      if block.type == 'tab' and block.settings.tab_enabled
+        assign _tab_has_products = false
+
+        if block.settings.tab_source == 'collection'
+          if block.settings.tab_collection != blank
+            assign _col_handle = block.settings.tab_collection
+            if collections[_col_handle].products.size > 0
+              assign _tab_has_products = true
+            endif
+          endif
+
+        elsif block.settings.tab_source == 'tag'
+          if block.settings.tab_collection != blank and block.settings.tab_tag != blank
+            assign _col_handle = block.settings.tab_collection
+            for product in collections[_col_handle].products
+              if product.tags contains block.settings.tab_tag
+                assign _tab_has_products = true
+                break
+              endif
+            endfor
+          endif
+
+        elsif block.settings.tab_source == 'manual'
+          if block.settings.tab_products != blank and block.settings.tab_products.size > 0
+            assign _tab_has_products = true
+          endif
+        endif
+
+        if _tab_has_products
+          assign _valid_tab_count = _valid_tab_count | plus: 1
+        endif
+      endif
+    endfor
+
+    if _valid_tab_count >= 2
+      assign _tab_mode = 'tabs'
+    elsif _valid_tab_count == 1
+      assign _tab_mode = 'single_tab'
+    else
+      assign _tab_mode = 'fallback'
+    endif
+
+    comment
+      Clamp _default_tab_index (0-indexed) to valid range
+    endcomment
+    assign _default_tab_index = tabs_default | minus: 1
+    if _default_tab_index < 0
+      assign _default_tab_index = 0
+    endif
+    assign _max_tab_index = _valid_tab_count | minus: 1
+    if _default_tab_index > _max_tab_index
+      assign _default_tab_index = _max_tab_index
+    endif
+    if _default_tab_index < 0
+      assign _default_tab_index = 0
+    endif
+  endif
+-%}
+
+{%- style -%}
+  .section-{{ section.id }} {
+    border-top: solid {{ border_color }} {{ border_thickness }}px;
+    border-bottom: solid {{ border_color }} {{ border_thickness }}px;
+    margin-top: {{ margin_top | times: 0.75 | round: 0 }}px;
+    margin-bottom: {{ margin_bottom | times: 0.75 | round: 0 }}px;
+    margin-left: {{ margin_horizontal_mobile }}rem;
+    margin-right: {{ margin_horizontal_mobile }}rem;
+    border-radius: {{ section_radius | times: 0.6 | round: 0 }}px;
+    overflow: hidden;
+    position: relative;
+    {% if background_style == 'gradient' and background_gradient != blank %}
+    background: {{ background_gradient }};
+    {% elsif background_color_val != blank %}
+    background-color: {{ background_color_val }};
+    {% endif %}
+  }
+
+  .section-{{ section.id }}-settings,
+  .shape-wrapper-{{ section.id }} {
+    margin: 0 auto;
+    padding-top: {{ padding_top | times: 0.75 | round: 0 }}px;
+    padding-bottom: {{ padding_bottom | times: 0.75 | round: 0 }}px;
+    padding-left: {{ padding_horizontal_mobile }}rem;
+    padding-right: {{ padding_horizontal_mobile }}rem;
+    overflow: hidden;
+  }
+
+  .featured-collection-shape-{{ section.id }} {
+    display: block !important;
+    position: absolute;
+    width: 1900px;
+    height: 1900px;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%) translateY(-1600px) rotate(45deg);
+    transform-origin: center center;
+    z-index: 0;
+    border-radius: 100px;
+    background-color: {{ shape_color }};
+    transition: background-color .3s ease;
+  }
+
+  @media(max-width: 1624px) {
+    .featured-collection-shape-{{ section.id }} {
+      width: 1800px;
+      height: 1800px;
+    }
+  }
+
+  @media(max-width: 1224px) {
+    .featured-collection-shape-{{ section.id }} {
+      width: 1700px;
+      height: 1700px;
+    }
+  }
+
+  .featured-slider-{{ section.id }} {
+    display: none !important;
+    overflow: visible !important;
+  }
+
+  .collection-top-{{ section.id }} {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    overflow-x: scroll;
+    scrollbar-width: none;
+    margin-left: -{{ padding_horizontal_mobile }}rem;
+    margin-right: -{{ padding_horizontal_mobile }}rem;
+    padding-left: {{ padding_horizontal_mobile }}rem;
+    padding-right: {{ padding_horizontal_mobile }}rem;
+  }
+
+  .featured-slider-{{ section.id }}.active {
+    display: flex !important;
+    flex-direction: column;
+  }
+
+  .featured-slider-wrapper-{{ section.id }} {
+    display: grid;
+    margin-top: {{ slider_mt_mobile }}px !important;
+  }
+
+  .featured-header-{{ section.id }} {
+    margin-bottom: {{ header_mb_mobile }}px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .featured-header-content-{{ section.id }} {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .featured-slider-{{ section.id }} {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .featured-slider-{{ section.id }} .swiper-wrapper {
+    will-change: transform;
+  }
+
+  .fc-card-{{ section.id }}.swiper-slide {
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+
+  {% comment %} ===== NEW PRODUCT CARD (fc-) ===== {% endcomment %}
+  .fc-card-{{ section.id }} {
+    height: auto !important;
+    box-sizing: border-box !important;
+    z-index: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    padding: {{ card_padding_top }}px {{ card_padding_right }}px {{ card_padding_bottom }}px {{ card_padding_left }}px;
+  }
+
+  {% comment %} Active slide stacking fix: elevate the active (centered) slide above its
+     neighbors so the + button (z-index: 4, trapped inside the slide's stacking context)
+     can never be covered by an adjacent slide's card body during swipe overlap. {% endcomment %}
+  .fc-card-{{ section.id }}.swiper-slide-active,
+  .fc-card-{{ section.id }}.swiper-slide-duplicate-active {
+    z-index: 3;
+  }
+
+  .fc-card-inner-{{ section.id }} {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    border-radius: {{ card_radius }}px;
+    overflow: hidden;
+    background-color: {{ card_bg_color }};
+    box-shadow: 0 {{ card_shadow_y }}px {{ card_shadow_blur }}px rgba(0,0,0,{{ card_shadow_opacity | times: 0.01 }});
+    transition: box-shadow 0.25s ease;
+    container-type: inline-size;
+  }
+
+  .fc-image-area-{{ section.id }} {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 1/1;
+    border-radius: {{ image_area_radius }}px;
+    background-color: {{ image_area_bg_color }};
+    flex-shrink: 0;
+    text-decoration: none;
+  }
+
+  .fc-image-{{ section.id }} {
+    width: 100%;
+    height: 100%;
+  }
+
+  .fc-image-{{ section.id }} img,
+  .fc-image-{{ section.id }} svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transform: scale({{ image_zoom }});
+    transform-origin: center;
+    transition: transform 350ms ease;
+  }
+
+  .fc-image-{{ section.id }} svg {
+    background-color: #AFAFAF;
+  }
+
+  {% if image_hover_type == 'zoom' %}
+  .fc-image-area-{{ section.id }}:hover .fc-image-{{ section.id }} img {
+    transform: scale({{ image_zoom | times: 1.15 }});
+  }
+  {% endif %}
+
+  .fc-image-hover-{{ section.id }} {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 350ms ease;
+    z-index: 1;
+  }
+
+  .fc-image-hover-{{ section.id }} img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  {% if image_hover_type == 'swap' %}
+  .fc-image-area-{{ section.id }}:hover .fc-image-hover-{{ section.id }} {
+    opacity: 1;
+  }
+  {% endif %}
+
+  {% if badge_position == 'price' %}
+  .fc-badges-{{ section.id }} {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 1cqi;
+    align-items: center;
+    justify-content: flex-end;
+    pointer-events: none;
+    margin-left: auto;
+  }
+  {% else %}
+  .fc-badges-{{ section.id }} {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 1cqi;
+    z-index: 3;
+    pointer-events: none;
+    {% if badge_position == 'image-tl' %}
+    top: {{ badge_offset_y }}px;
+    left: {{ badge_offset_x }}px;
+    align-items: flex-start;
+    {% elsif badge_position == 'image-tr' %}
+    top: {{ badge_offset_y }}px;
+    right: {{ badge_offset_x }}px;
+    align-items: flex-end;
+    {% elsif badge_position == 'image-bl' %}
+    bottom: {{ badge_offset_y }}px;
+    left: {{ badge_offset_x }}px;
+    align-items: flex-start;
+    {% elsif badge_position == 'image-br' %}
+    bottom: {{ badge_offset_y }}px;
+    right: {{ badge_offset_x }}px;
+    align-items: flex-end;
+    {% endif %}
+  }
+  {% endif %}
+
+  .fc-badge-{{ section.id }} {
+    display: inline-block;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    line-height: 1;
+    white-space: nowrap;
+    margin: 0;
+  }
+
+  .fc-plus-{{ section.id }} {
+    position: absolute;
+    top: calc({{ card_padding_top }}px + {{ plus_offset_y }}px);
+    right: calc({{ card_padding_right }}px + {{ plus_offset_x }}px);
+    width: {{ plus_size }}px;
+    height: {{ plus_size }}px;
+    border-radius: {{ plus_radius }}%;
+    background-color: {{ card_plus_color }};
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+    padding: 0;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .fc-plus-{{ section.id }}:hover {
+    filter: brightness(0.85);
+    transform: scale(1.08);
+  }
+
+  .fc-plus-svg-{{ section.id }} {
+    width: {{ plus_size | times: 0.45 | round: 0 }}px;
+    height: {{ plus_size | times: 0.45 | round: 0 }}px;
+    display: block;
+  }
+
+  .fc-plus-h-{{ section.id }},
+  .fc-plus-v-{{ section.id }} {
+    stroke: {{ plus_icon_color }};
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    transform-origin: center;
+  }
+
+  .fc-check-{{ section.id }} {
+    stroke: {{ plus_success_icon }};
+    opacity: 0;
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    transition: opacity 0.25s ease, stroke-dashoffset 0.35s ease 0.1s;
+  }
+
+  .fc-plus-{{ section.id }}.fc-plus-success {
+    background-color: {{ plus_success_bg }};
+  }
+
+  .fc-plus-{{ section.id }}.fc-plus-success .fc-plus-h-{{ section.id }} {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  .fc-plus-{{ section.id }}.fc-plus-success .fc-plus-v-{{ section.id }} {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+
+  .fc-plus-{{ section.id }}.fc-plus-success .fc-check-{{ section.id }} {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  .fc-plus-{{ section.id }}.fc-plus-loading .fc-plus-h-{{ section.id }},
+  .fc-plus-{{ section.id }}.fc-plus-loading .fc-plus-v-{{ section.id }} {
+    opacity: 0;
+  }
+
+  .fc-plus-{{ section.id }}.fc-plus-loading .fc-check-{{ section.id }} {
+    opacity: 0;
+  }
+
+  .fc-plus-{{ section.id }}.fc-plus-loading::after {
+    content: '';
+    position: absolute;
+    width: {{ plus_size | times: 0.4 | round: 0 }}px;
+    height: {{ plus_size | times: 0.4 | round: 0 }}px;
+    border: 2px solid {{ plus_icon_color }};
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: fc-spin-{{ section.id }} 0.6s linear infinite;
+  }
+
+  @keyframes fc-spin-{{ section.id }} {
+    to { transform: rotate(360deg); }
+  }
+
+  .fc-info-{{ section.id }} {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    align-items: flex-start;
+    padding: {{ info_padding_top }}px {{ info_padding_right }}px {{ info_padding_bottom }}px {{ info_padding_left }}px;
+    text-align: {{ slide_content_align_mobile }};
+  }
+
+  .fc-title-{{ section.id }} {
+    margin: 0;
+    font-size: {{ title_size_mobile }}px;
+    color: {{ title_color }};
+    line-height: {{ title_height }}%;
+    text-transform: unset;
+    word-break: break-word;
+    font-family: var(--font-{{ title_tag_var }}--family);
+    font-weight: var(--font-{{ title_tag_var }}--weight);
+    font-style: var(--font-{{ title_tag_var }}--style);
+  }
+
+  .fc-vendor-{{ section.id }} {
+    margin: 0;
+    margin-top: {{ vendor_mt_mobile }}px;
+    font-size: {{ vendor_size_mobile }}px;
+    color: {{ vendor_color }};
+    line-height: {{ vendor_height }}%;
+    text-transform: unset;
+    word-break: break-word;
+    font-family: var(--font-{{ vendor_tag_var }}--family);
+    font-weight: var(--font-{{ vendor_tag_var }}--weight);
+    font-style: var(--font-{{ vendor_tag_var }}--style);
+  }
+
+  .fc-price-{{ section.id }} {
+    margin-top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+
+  .fc-price-current-{{ section.id }},
+  .fc-price-compare-{{ section.id }} {
+    margin: 0;
+    font-size: {{ price_size_mobile }}px;
+    color: {{ price_color }};
+    line-height: {{ price_height }}%;
+    text-transform: unset;
+    font-style: normal;
+    font-family: var(--font-{{ price_tag_var }}--family);
+    font-weight: var(--font-{{ price_tag_var }}--weight);
+  }
+
+  .fc-price-compare-{{ section.id }} {
+    color: {{ price_original_color }};
+    text-decoration: line-through;
+  }
+
+  .fc-price-row-{{ section.id }} {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+    margin-top: {{ price_mt_mobile }}px;
+  }
+  {% comment %} ===== END NEW PRODUCT CARD ===== {% endcomment %}
+
+  .featured-button-{{ section.id }} {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 0;
+    z-index: 2;
+    margin-top: {{ button_mt_mobile }}px;
+    font-size: {{ button_size_mobile }}px;
+    color: {{ button_color }};
+    line-height: {{ button_height }}%;
+    text-align: center;
+    text-transform: unset;
+    text-decoration: none;
+    padding: {{ button_padding_vertical_mobile }}px {{ button_padding_horizontal_mobile }}px;
+    border-radius: {{ button_radius }}px;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    background-color: transparent;
+    border: 0px;
+    cursor: pointer;
+    font-weight: 700;
+    margin-left: auto;
+    margin-right: auto;
+    font-family: var(--font-{{ shop_all_tag_var }}--family);
+    font-weight: var(--font-{{ shop_all_tag_var }}--weight);
+    font-style: var(--font-{{ shop_all_tag_var }}--style);
+  }
+
+  .shape-wrapper-{{ section.id }} {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .featured-button-inner-{{ section.id }} {
+    margin: 0px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .featured-button-{{ section.id }}:hover,
+  .featured-button-{{ section.id }}:focus-visible {
+    color: {{ button_hover_color }};
+    transition: all 0.25s ease 0s;
+  }
+
+  .featured-button-{{ section.id }} svg {
+    width: 14px;
+    height: 14px;
+    background-color: transparent !important;
+  }
+
+  .featured-button-{{ section.id }} svg path {
+    fill: {{ button_color }};
+    transition: all 0.25s ease 0s;
+  }
+
+  .featured-button-{{ section.id }}:hover svg path,
+  .featured-button-{{ section.id }}:focus-visible svg path {
+    fill: {{ button_hover_color }};
+    transition: all 0.25s ease 0s;
+  }
+
+  .featured-buttons-{{ section.id }} {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .featured-btn-prev-{{ section.id }},
+  .featured-btn-next-{{ section.id }} {
+    display: flex;
+    position: static !important;
+    width: {{ arrow_size_mobile }}px;
+    height: {{ arrow_size_mobile }}px;
+    border: 0px;
+    border: {{ arrow_border_thickness }}px solid {{ arrow_border_color }};
+    border-radius: {{ arrow_radius }}px;
+    background: transparent;
+    background: {{ arrow_bg_color }};
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease 0s;
+    cursor: pointer;
+    -webkit-appearance: none;
+  }
+
+  .featured-btn-prev-{{ section.id }} .animate-icon,
+  .featured-btn-next-{{ section.id }} .animate-icon {
+    pointer-events: none;
+    place-items: center;
+    display: grid;
+  }
+
+  .featured-btn-prev-{{ section.id }} .animate-icon:before,
+  .featured-btn-next-{{ section.id }} .animate-icon:before {
+    content: "";
+    grid-area: 1 / -1;
+    transition: all .2s ease;
+    width: {{ arrow_icon_size_mobile }}px;
+    height: {{ arrow_icon_size_mobile }}px;
+    transform: rotate(calc(1 * 45deg));
+    box-sizing: border-box;
+    border-style: solid;
+    border: 0px;
+    border-right: 2px solid currentColor;
+    border-top: 2px solid currentColor;
+    position: relative;
+    left: -1px;
+  }
+
+  .featured-btn-prev-{{ section.id }} .animate-icon:before {
+    left: unset;
+    right: -1px;
+    border-right: 0px;
+    border-top: 0px;
+    border-bottom: 2px solid currentColor;
+    border-left: 2px solid currentColor;
+  }
+
+  .featured-btn-prev-{{ section.id }} .animate-icon:after,
+  .featured-btn-next-{{ section.id }} .animate-icon:after {
+    content: "";
+    grid-area: 1 / -1;
+    transition: all .2s ease;
+    width: {{ arrow_icon_size_mobile | minus: 0.3 }}px;
+    height: 1.6px;
+    transform-origin: center;
+    opacity: 0;
+    background: currentColor;
+    transform: scaleX(.5);
+  }
+
+  .featured-btn-prev-{{ section.id }} span,
+  .featured-btn-next-{{ section.id }} span {
+    color: {{ arrow_color }};
+  }
+
+  .featured-btn-prev-{{ section.id }}.swiper-button-disabled,
+  .featured-btn-next-{{ section.id }}.swiper-button-disabled {
+    opacity: 0;
+  }
+
+  {% if button_width_mobile == 'full' %}
+  .featured-button-{{ section.id }} { width: 100%; max-width: 100%; }
+  {% elsif button_width_mobile == '50' %}
+  .featured-button-{{ section.id }} { width: 50%; }
+  {% elsif button_width_mobile == '75' %}
+  .featured-button-{{ section.id }} { width: 75%; }
+  {% else %}
+  .featured-button-{{ section.id }} { width: auto; max-width: fit-content; }
+  {% endif %}
+
+   .featured-slider-{{ section.id }}:not(.swiper-initialized) {
+    visibility: hidden;
+  }
+
+  .featured-slider-{{ section.id }}.swiper-initialized {
+    visibility: visible;
+  }
+
+  {% if tabs_enable and _tab_mode == 'tabs' %}
+  /* ── Tab system: mobile-first ── */
+  .fc-tablist-{{ section.id }} {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    gap: {{ tabs_gap_mobile }}px;
+    margin-top: {{ tabs_mt_mobile }}px;
+    margin-bottom: {{ tabs_content_gap_mobile }}px;
+    {% if tabs_align == 'center' %}
+    justify-content: center;
+    {% elsif tabs_align == 'right' %}
+    justify-content: flex-end;
+    {% else %}
+    justify-content: flex-start;
+    {% endif %}
+    {% if tabs_full_width %}
+    justify-content: stretch;
+    {% endif %}
+  }
+  .fc-tablist-{{ section.id }}::-webkit-scrollbar {
+    display: none;
+  }
+  .fc-tab-{{ section.id }} {
+    appearance: none;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    padding: {{ tab_pad_y_mobile }}px {{ tab_pad_x_mobile }}px;
+    font-size: {{ tab_text_size_mobile }}px;
+    font-family: var(--font-{{ tab_tag_var }}--family);
+    font-weight: var(--font-{{ tab_tag_var }}--weight);
+    font-style: var(--font-{{ tab_tag_var }}--style);
+    text-transform: {{ tab_text_transform }};
+    letter-spacing: {{ tab_letter_spacing }}px;
+    color: {{ tab_text_color }};
+    transition: color {{ tab_transition_duration }}ms ease,
+                background-color {{ tab_transition_duration }}ms ease,
+                border-color {{ tab_transition_duration }}ms ease;
+    position: relative;
+    flex-shrink: 0;
+    {% if tabs_full_width %}
+    flex: 1 1 0;
+    text-align: center;
+    {% endif %}
+  }
+  .fc-tab-{{ section.id }}:focus-visible {
+    outline: 2px solid {{ tab_active_text_color }};
+    outline-offset: 2px;
+  }
+  .fc-tab-label-{{ section.id }} {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+  }
+
+  {% if tab_active_style == 'underline' %}
+  .fc-tab-{{ section.id }}::after {
+    content: '';
+    position: absolute;
+    left: {{ tab_pad_x_mobile }}px;
+    right: {{ tab_pad_x_mobile }}px;
+    bottom: {{ tab_underline_offset }}px;
+    height: {{ tab_underline_thickness }}px;
+    background-color: {{ tab_active_text_color }};
+    transform: scaleX(0);
+    transition: transform {{ tab_transition_duration }}ms ease;
+  }
+  .fc-tab-{{ section.id }}:hover {
+    color: {{ tab_hover_text_color }};
+  }
+  .fc-tab-{{ section.id }}[aria-selected="true"] {
+    color: {{ tab_active_text_color }};
+  }
+  .fc-tab-{{ section.id }}[aria-selected="true"]::after {
+    transform: scaleX(1);
+  }
+  {% elsif tab_active_style == 'pill' %}
+  .fc-tab-{{ section.id }} {
+    background-color: {{ tab_bg_color }};
+    border-radius: {{ tab_radius }}px;
+  }
+  .fc-tab-{{ section.id }}:hover {
+    color: {{ tab_hover_text_color }};
+    background-color: {{ tab_hover_bg_color }};
+  }
+  .fc-tab-{{ section.id }}[aria-selected="true"] {
+    color: {{ tab_active_text_color }};
+    background-color: {{ tab_active_bg_color }};
+  }
+  {% elsif tab_active_style == 'boxed' %}
+  .fc-tab-{{ section.id }} {
+    background-color: {{ tab_bg_color }};
+    border: {{ tab_border_width }}px solid {{ tab_border_color }};
+    border-radius: {{ tab_radius }}px;
+  }
+  .fc-tab-{{ section.id }}:hover {
+    color: {{ tab_hover_text_color }};
+    background-color: {{ tab_hover_bg_color }};
+    border-color: {{ tab_hover_border_color }};
+  }
+  .fc-tab-{{ section.id }}[aria-selected="true"] {
+    color: {{ tab_active_text_color }};
+    background-color: {{ tab_active_bg_color }};
+    border-color: {{ tab_active_border_color }};
+  }
+  {% endif %}
+
+  .fc-tabpanel-{{ section.id }} {
+    display: none;
+  }
+  .fc-tabpanel-{{ section.id }}.fc-tabpanel-active {
+    display: block;
+  }
+
+  {% unless tabs_show_mobile %}
+  .fc-tablist-{{ section.id }} {
+    display: none;
+  }
+  {% endunless %}
+  {% endif %}
+
+  @media(min-width: 1024px) {
+
+    .section-{{ section.id }} {
+      margin-top: {{ margin_top }}px;
+      margin-bottom: {{ margin_bottom }}px;
+      margin-left: {{ margin_horizontal }}rem;
+      margin-right: {{ margin_horizontal }}rem;
+      border-radius: {{ section_radius }}px;
+    }
+
+    .section-{{ section.id }}-settings,
+    .shape-wrapper-{{ section.id }} {
+      padding-top: {{ padding_top }}px;
+      padding-bottom: {{ padding_bottom }}px;
+      padding-left: {{ padding_horizontal }}rem;
+      padding-right: {{ padding_horizontal }}rem;
+    }
+
+    .featured-header-{{ section.id }} {
+      margin-bottom: {{ header_mb }}px;
+      align-items: center;
+    }
+
+    .featured-slider-wrapper-{{ section.id }} {
+      margin-top: {{ slider_mt }}px !important;
+      margin-left: -{{ padding_horizontal }}rem !important;
+      margin-right: -{{ padding_horizontal }}rem !important;
+      padding-left: {{ padding_horizontal }}rem !important;
+      padding-right: {{ padding_horizontal }}rem !important;
+    }
+
+    .featured-btn-prev-{{ section.id }},
+    .featured-btn-next-{{ section.id }} {
+      margin: 0
+    }
+
+    .fc-info-{{ section.id }} {
+      text-align: {{ slide_content_align }};
+    }
+
+    .fc-title-{{ section.id }} {
+      font-size: {{ title_size }}px;
+    }
+
+    .fc-vendor-{{ section.id }} {
+      margin-top: {{ vendor_mt }}px;
+      font-size: {{ vendor_size }}px;
+    }
+
+    .fc-price-{{ section.id }} {
+      margin-top: 0;
+    }
+
+    .fc-price-row-{{ section.id }} {
+      margin-top: {{ price_mt }}px;
+    }
+
+    .fc-price-current-{{ section.id }},
+    .fc-price-compare-{{ section.id }} {
+      font-size: {{ price_size }}px;
+    }
+
+    {% if button_width == 'full' %}
+    .featured-button-{{ section.id }} { width: 100%; max-width: 100%; }
+    {% elsif button_width == '50' %}
+    .featured-button-{{ section.id }} { width: 50%; }
+    {% elsif button_width == '75' %}
+    .featured-button-{{ section.id }} { width: 75%; }
+    {% else %}
+    .featured-button-{{ section.id }} { width: auto; max-width: fit-content; }
+    {% endif %}
+
+    .featured-button-{{ section.id }} {
+      margin-top: {{ button_mt }}px;
+      padding: {{ button_padding_vertical }}px {{ button_padding_horizontal }}px;
+      font-size: {{ button_size }}px;
+    }
+
+    .featured-btn-prev-{{ section.id }},
+    .featured-btn-next-{{ section.id }} {
+      z-index: 2;
+      width: {{ arrow_size }}px;
+      height: {{ arrow_size }}px;
+      transition: all 0.25s ease 0s;
+    }
+
+    .featured-btn-prev-{{ section.id }} .animate-icon:before,
+    .featured-btn-next-{{ section.id }} .animate-icon:before {
+      width: {{ arrow_icon_size }}px;
+      height: {{ arrow_icon_size }}px;
+    }
+
+    .featured-btn-prev-{{ section.id }} .animate-icon:after,
+    .featured-btn-next-{{ section.id }} .animate-icon:after {
+      width: {{ arrow_icon_size | minus: 0.3 }}px;
+    }
+
+    {% if tabs_enable and _tab_mode == 'tabs' %}
+    /* ── Tab system: desktop overrides ── */
+    .fc-tablist-{{ section.id }} {
+      overflow-x: visible;
+      flex-wrap: wrap;
+      gap: {{ tabs_gap }}px;
+      margin-top: {{ tabs_mt }}px;
+      margin-bottom: {{ tabs_content_gap }}px;
+    }
+    .fc-tab-{{ section.id }} {
+      font-size: {{ tab_text_size }}px;
+      padding: {{ tab_pad_y }}px {{ tab_pad_x }}px;
+    }
+    {% if tab_active_style == 'underline' %}
+    .fc-tab-{{ section.id }}::after {
+      left: {{ tab_pad_x }}px;
+      right: {{ tab_pad_x }}px;
+    }
+    {% endif %}
+    {% unless tabs_show_desktop %}
+    .fc-tablist-{{ section.id }} {
+      display: none;
+    }
+    {% endunless %}
+    {% if tabs_show_desktop and tabs_show_mobile == false %}
+    .fc-tablist-{{ section.id }} {
+      display: flex;
+    }
+    {% endif %}
+    {% endif %}
+  }
+{%- endstyle -%}
+
+{% if box_image_area %}
+<style>
+  .fc-image-area-{{ section.id }} {
+    padding: {{ image_box_padding }}px;
+    background-color: {{ image_box_bg }};
+    border-radius: {{ image_box_radius }}px;
+    aspect-ratio: auto;
+  }
+
+  .fc-image-{{ section.id }} {
+    aspect-ratio: 1/1;
+    overflow: hidden;
+    border-radius: {{ image_box_radius | minus: 2 | at_least: 0 }}px;
+  }
+</style>
+{% endif %}
+
+{% if width == 'custom' %}
+  <style>
+    .section-{{ section.id }}-settings,
+    .shape-wrapper-{{ section.id }} {
+      max-width: {{ content_width }}px;
+    }
+  </style>
+{% elsif width == 'page' %}
+  <style>
+    .section-{{ section.id }}-settings,
+    .shape-wrapper-{{ section.id }} {
+      max-width: clamp(100px, var(--page-content-width, var(--page-width)), 100%);
+    }
+  </style>
+{% endif %}
+
+{% if margin_horizontal_mobile > 0 %}
+  <style>
+    .section-{{ section.id }} {
+      border-left: solid {{ border_color }} {{ border_thickness }}px;
+      border-right: solid {{ border_color }} {{ border_thickness }}px;
+    }
+
+    @media(min-width: 1024px) {
+      .section-{{ section.id }} {
+        border-left: 0px;
+        border-right: 0px;
+      }
+    }
+  </style>
+{% endif %}
+
+{% if margin_horizontal > 0 %}
+  <style>
+    @media(min-width: 1024px) {
+      .section-{{ section.id }} {
+        border-left: solid {{ border_color }} {{ border_thickness }}px;
+        border-right: solid {{ border_color }} {{ border_thickness }}px;
+      }
+    }
+  </style>
+{% endif %}
+
+{% comment %} Image ratio: locked to 1:1 square — zoom/crop controlled by image_zoom setting {% endcomment %}
+
+{% comment %} TASK 1: Full width override {% endcomment %}
+{% if width == 'full' %}
+  <style>
+    .section-{{ section.id }} {
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+    }
+    .section-{{ section.id }}-settings,
+    .shape-wrapper-{{ section.id }} {
+      max-width: none !important;
+    }
+  </style>
+{% endif %}
+
+{% comment %} TASK 4: Per-text-element alignment overrides (mobile) {% endcomment %}
+<style>
+  {% unless title_align_mobile == 'auto' or title_align_mobile == blank %}
+  .fc-title-{{ section.id }} { text-align: {{ title_align_mobile }} !important; }
+  {% endunless %}
+  {% unless vendor_align_mobile == 'auto' or vendor_align_mobile == blank %}
+  .fc-vendor-{{ section.id }} { text-align: {{ vendor_align_mobile }} !important; }
+  {% endunless %}
+  {% unless price_align_mobile == 'auto' or price_align_mobile == blank %}
+  .fc-price-{{ section.id }} { justify-content: {% if price_align_mobile == 'center' %}center{% elsif price_align_mobile == 'right' %}flex-end{% else %}flex-start{% endif %} !important; }
+  {% endunless %}
+  {% unless button_align_mobile == 'auto' or button_align_mobile == blank %}
+  .featured-button-{{ section.id }} { {% if button_align_mobile == 'left' %}margin-left: 0 !important; margin-right: auto !important;{% elsif button_align_mobile == 'right' %}margin-left: auto !important; margin-right: 0 !important;{% else %}margin-left: auto !important; margin-right: auto !important;{% endif %} }
+  {% endunless %}
+</style>
+
+{% comment %} TASK 4: Per-text-element alignment overrides (desktop) {% endcomment %}
+<style>
+  @media(min-width: 1024px) {
+    {% unless title_align == 'auto' or title_align == blank %}
+    .fc-title-{{ section.id }} { text-align: {{ title_align }} !important; }
+    {% endunless %}
+    {% unless vendor_align == 'auto' or vendor_align == blank %}
+    .fc-vendor-{{ section.id }} { text-align: {{ vendor_align }} !important; }
+    {% endunless %}
+    {% unless price_align == 'auto' or price_align == blank %}
+    .fc-price-{{ section.id }} { justify-content: {% if price_align == 'center' %}center{% elsif price_align == 'right' %}flex-end{% else %}flex-start{% endif %} !important; }
+    {% endunless %}
+    {% unless button_align == 'auto' or button_align == blank %}
+    .featured-button-{{ section.id }} { {% if button_align == 'left' %}margin-left: 0 !important; margin-right: auto !important;{% elsif button_align == 'right' %}margin-left: auto !important; margin-right: 0 !important;{% else %}margin-left: auto !important; margin-right: auto !important;{% endif %} }
+    {% endunless %}
+  }
+</style>
+
+
+{% comment %} TASK 7: Shop All button hover effect {% endcomment %}
+{% if button_hover_effect == 'none' %}
+  <style>
+    .featured-button-{{ section.id }}:hover,
+    .featured-button-{{ section.id }}:focus-visible {
+      color: {{ button_color }} !important;
+      background-color: {{ button_bg_color }} !important;
+    }
+    {% if button_style == 'outline' or button_style == 'outline_arrow' %}
+    .featured-button-{{ section.id }}:hover,
+    .featured-button-{{ section.id }}:focus-visible {
+      border-color: {{ button_border_color }} !important;
+    }
+    {% endif %}
+  </style>
+{% elsif button_hover_effect == 'underline' %}
+  <style>
+    .featured-button-{{ section.id }}:hover,
+    .featured-button-{{ section.id }}:focus-visible {
+      text-decoration: underline;
+    }
+  </style>
+{% elsif button_hover_effect == 'lift' %}
+  <style>
+    .featured-button-{{ section.id }} {
+      transition: all 0.25s ease, transform 0.2s ease !important;
+    }
+    .featured-button-{{ section.id }}:hover,
+    .featured-button-{{ section.id }}:focus-visible {
+      transform: translateY(-3px);
+      {% unless see_all_shadow_hover_enable %}
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      {% endunless %}
+    }
+  </style>
+{% endif %}
+
+
+
+{% comment %} TASK 11: Divider styling {% endcomment %}
+<style>
+  .featured-divider-{{ section.id }} {
+    display: block;
+    text-align: {{ divider_align_mobile }};
+    color: {{ divider_color }};
+    font-size: {{ divider_size_mobile }}px;
+    margin-top: {{ divider_mt }}px;
+    margin-bottom: {{ divider_mb }}px;
+    letter-spacing: 0.05em;
+  }
+
+  @media(min-width: 1024px) {
+    .featured-divider-{{ section.id }} {
+      text-align: {{ divider_align }};
+      font-size: {{ divider_size }}px;
+    }
+  }
+</style>
+
+{% comment %} Arrow hover colors (always applied) {% endcomment %}
+<style>
+  .featured-btn-prev-{{ section.id }}:hover,
+  .featured-btn-next-{{ section.id }}:hover {
+    transition: all 0.3s ease 0s;
+    border: {{ arrow_border_thickness }}px solid {{ arrow_border_hover_color }};
+    background: {{ arrow_bg_hover_color }};
+  }
+
+  .featured-btn-prev-{{ section.id }}:hover .animate-icon,
+  .featured-btn-next-{{ section.id }}:hover .animate-icon {
+    color: {{ arrow_hover_color }};
+  }
+</style>
+
+{% comment %} Arrow hover animation (in addition to color) {% endcomment %}
+{% if arrow_hover_effect == 'scale' %}
+  <style>
+    .featured-btn-prev-{{ section.id }}:hover,
+    .featured-btn-next-{{ section.id }}:hover {
+      transform: scale(0.9);
+    }
+
+    @media(min-width: 1024px) {
+      .featured-btn-prev-{{ section.id }}:hover,
+      .featured-btn-next-{{ section.id }}:hover {
+        transform: scale(0.9);
+      }
+    }
+  </style>
+{% elsif arrow_hover_effect == 'arrow' %}
+  <style>
+    .featured-btn-next-{{ section.id }}:hover .animate-icon:before {
+      transform: translate(calc(1 * 0.125rem)) rotate(calc(1 * 45deg));
+    }
+
+    .featured-btn-prev-{{ section.id }}:hover .animate-icon:before {
+      transform: translate(calc(-1 * 0.125rem)) rotate(calc(1 * 45deg));
+    }
+
+    .featured-btn-prev-{{ section.id }}:hover .animate-icon:after,
+    .featured-btn-next-{{ section.id }}:hover .animate-icon:after {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+  </style>
+{% endif %}
+
+{% if arrow_show_mobile %}
+  <style>
+    .featured-btn-prev-{{ section.id }},
+    .featured-btn-next-{{ section.id }} {
+      display: flex;
+    }
+  </style>
+{% else %}
+  <style>
+    .featured-btn-prev-{{ section.id }},
+    .featured-btn-next-{{ section.id }} {
+      display: none;
+    }
+  </style>
+{% endif %}
+
+{% if arrow_show_desktop %}
+  <style>
+    @media(min-width: 1024px) {
+      .featured-btn-prev-{{ section.id }},
+      .featured-btn-next-{{ section.id }} {
+        display: flex;
+      }
+    }
+  </style>
+{% else %}
+  <style>
+    @media(min-width: 1024px) {
+      .featured-btn-prev-{{ section.id }},
+      .featured-btn-next-{{ section.id }} {
+        display: none;
+      }
+    }
+  </style>
+{% endif %}
+
+
+{% if button_style == 'non_outline' or button_style == 'non_outline_arrow' %}
+  <style>
+    .featured-button-{{ section.id }} {
+      background-color: {{ button_bg_color }};
+    }
+
+    .featured-button-{{ section.id }}:hover,
+    .featured-button-{{ section.id }}:focus-visible {
+      background-color: {{ button_bg_hover_color }};
+    }
+  </style>
+{% elsif button_style == 'outline' or button_style == 'outline_arrow' %}
+  <style>
+    .featured-button-{{ section.id }} {
+      background-color: {{ button_bg_color }};
+      border: {{ button_border_thickness }}px solid {{ button_border_color }};
+    }
+
+    .featured-button-{{ section.id }}:hover,
+    .featured-button-{{ section.id }}:focus-visible {
+      background-color: {{ button_bg_hover_color }};
+      border: {{ button_border_thickness }}px solid {{ button_border_hover_color }};
+    }
+  </style>
+{% elsif button_style == 'link' %}
+  <style>
+    .featured-button-{{ section.id }} {
+      padding: 0px !important;
+    }
+  </style>
+{% endif %}
+
+{% comment %} Shop All button shadow {% endcomment %}
+{% if see_all_shadow_enable %}
+<style>
+  .featured-button-{{ section.id }} {
+    box-shadow: {{ see_all_shadow_x }}px {{ see_all_shadow_y }}px {{ see_all_shadow_blur }}px {{ see_all_shadow_spread }}px rgba({{ see_all_shadow_color | color_extract: 'red' }}, {{ see_all_shadow_color | color_extract: 'green' }}, {{ see_all_shadow_color | color_extract: 'blue' }}, {{ see_all_shadow_opacity | times: 0.01 }});
+  }
+</style>
+{% else %}
+<style>
+  .featured-button-{{ section.id }} {
+    box-shadow: none;
+  }
+</style>
+{% endif %}
+
+{% if see_all_shadow_hover_enable %}
+<style>
+  .featured-button-{{ section.id }}:hover,
+  .featured-button-{{ section.id }}:focus-visible {
+    box-shadow: {{ see_all_shadow_hover_x }}px {{ see_all_shadow_hover_y }}px {{ see_all_shadow_hover_blur }}px {{ see_all_shadow_hover_spread }}px rgba({{ see_all_shadow_hover_color | color_extract: 'red' }}, {{ see_all_shadow_hover_color | color_extract: 'green' }}, {{ see_all_shadow_hover_color | color_extract: 'blue' }}, {{ see_all_shadow_hover_opacity | times: 0.01 }}) !important;
+  }
+</style>
+{% endif %}
+
+{% comment %} PREVIEW {% endcomment %}
+<style>
+  .featured-slider-{{ section.id }}.preview .swiper-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+    padding: 15px;
+  }
+
+  .featured-slider-{{ section.id }}.preview .fc-card-{{ section.id }} {
+    width: 100%;
+  }
+
+  .featured-slider-{{ section.id }}.preview .fc-card-{{ section.id }}:not(:first-child) {
+    margin-left: {{ slider_gap_mobile }}px;
+  }
+
+  @media(min-width: 1024px) {
+    .featured-slider-{{ section.id }}.preview .fc-card-{{ section.id }}:not(:first-child) {
+      margin-left: 0px;
+    }
+
+    .featured-slider-{{ section.id }}.preview .fc-card-{{ section.id }} {
+      width: calc(100% / {{ slider_view }} - ({{ slider_gap }}px));
+    }
+  }
+</style>
+
+{% for block in section.blocks %}
+  {% case block.type %}
+    {% when 'heading' %}
+      {%- liquid
+        assign _h_align_m = content_align_mobile
+        if block.settings.heading_align_mobile != blank and block.settings.heading_align_mobile != 'auto'
+          assign _h_align_m = block.settings.heading_align_mobile
+        endif
+        assign _h_align_d = content_align
+        if block.settings.heading_align != blank and block.settings.heading_align != 'auto'
+          assign _h_align_d = block.settings.heading_align
+        endif
+        assign _h_tag = block.settings.heading_font_family | default: 'h2'
+      -%}
+      <style>
+        .featured-heading-{{ block.id }} {
+          margin-top: {{ block.settings.heading_mt_mobile }}px;
+          text-align: {{ _h_align_m }};
+          position: relative;
+          z-index: 2;
+        }
+
+        .featured-heading-{{ block.id }} * {
+          margin: 0;
+          font-size: {{ block.settings.heading_size_mobile }}px;
+          color: {{ block.settings.heading_color }};
+          line-height: {{ block.settings.heading_height }}%;
+          text-transform: unset;
+          word-break: break-word;
+          font-weight: 700;
+          {%- liquid
+            assign _h_tag_var = _h_tag
+            if _h_tag == 'p'
+              assign _h_tag_var = 'paragraph'
+            endif
+          -%}
+          font-family: var(--font-{{ _h_tag_var }}--family, inherit);
+          font-weight: var(--font-{{ _h_tag_var }}--weight, 700);
+          font-style: var(--font-{{ _h_tag_var }}--style, normal);
+        }
+
+        .featured-heading-{{ block.id }} * strong {
+          text-decoration: underline {{ block.settings.heading_border_color }};
+        }
+
+        @media(min-width: 1024px) {
+          .featured-heading-{{ block.id }} {
+            margin-top: {{ block.settings.heading_mt }}px;
+            text-align: {{ _h_align_d }};
+            max-width: {{ content_max_width }}%;
+          }
+
+          .featured-heading-{{ block.id }} * {
+            font-size: {{ block.settings.heading_size }}px;
+          }
+        }
+      </style>
+
+      {% if _h_align_m == 'center' %}
+        <style>
+          .featured-heading-{{ block.id }} {
+            margin-left: auto;
+            margin-right: auto;
+          }
+        </style>
+      {% elsif _h_align_m == 'right' %}
+        <style>
+          .featured-heading-{{ block.id }} {
+            margin-left: auto;
+          }
+        </style>
+      {% endif %}
+
+      {% if _h_align_d == 'center' %}
+        <style>
+          @media(min-width: 1024px) {
+            .featured-heading-{{ block.id }} {
+              margin-left: auto;
+              margin-right: auto;
+            }
+          }
+        </style>
+      {% elsif _h_align_d == 'right' %}
+        <style>
+          @media(min-width: 1024px) {
+            .featured-heading-{{ block.id }} {
+              margin-left: auto;
+              margin-right: 0px;
+            }
+          }
+        </style>
+      {% else %}
+        <style>
+          @media(min-width: 1024px) {
+            .featured-heading-{{ block.id }} {
+              margin-left: 0px;
+              margin-right: 0px;
+            }
+          }
+        </style>
+      {% endif %}
+
+    {% when 'text' %}
+      {%- liquid
+        assign _t_align_m = content_align_mobile
+        if block.settings.text_align_mobile != blank and block.settings.text_align_mobile != 'auto'
+          assign _t_align_m = block.settings.text_align_mobile
+        endif
+        assign _t_align_d = content_align
+        if block.settings.text_align != blank and block.settings.text_align != 'auto'
+          assign _t_align_d = block.settings.text_align
+        endif
+        assign _t_tag = block.settings.text_font_family | default: 'p'
+      -%}
+      <style>
+        .featured-text-{{ block.id }} {
+          margin-top: {{ block.settings.text_mt_mobile }}px;
+          text-align: {{ _t_align_m }};
+          position: relative;
+          z-index: 2;
+        }
+
+        .featured-text-{{ block.id }} * {
+          margin: 0;
+          font-size: {{ block.settings.text_size_mobile }}px;
+          color: {{ block.settings.text_color }};
+          line-height: {{ block.settings.text_height }}%;
+          text-transform: unset;
+          {%- liquid
+            assign _t_tag_var = _t_tag
+            if _t_tag == 'p'
+              assign _t_tag_var = 'paragraph'
+            endif
+          -%}
+          font-family: var(--font-{{ _t_tag_var }}--family, inherit);
+          font-weight: var(--font-{{ _t_tag_var }}--weight, inherit);
+          font-style: var(--font-{{ _t_tag_var }}--style, normal);
+        }
+
+        @media(min-width: 1024px) {
+          .featured-text-{{ block.id }} {
+            margin-top: {{ block.settings.text_mt }}px;
+            text-align: {{ _t_align_d }};
+            max-width: {{ content_max_width }}%;
+          }
+
+          .featured-text-{{ block.id }} * {
+            font-size: {{ block.settings.text_size }}px;
+          }
+        }
+      </style>
+
+      {% if _t_align_m == 'center' %}
+        <style>
+          .featured-text-{{ block.id }} {
+            margin-left: auto;
+            margin-right: auto;
+          }
+        </style>
+      {% elsif _t_align_m == 'right' %}
+        <style>
+          .featured-text-{{ block.id }} {
+            margin-left: auto;
+          }
+        </style>
+      {% endif %}
+
+      {% if _t_align_d == 'center' %}
+        <style>
+          @media(min-width: 1024px) {
+            .featured-text-{{ block.id }} {
+              margin-left: auto;
+              margin-right: auto;
+            }
+          }
+        </style>
+      {% elsif _t_align_d == 'right' %}
+        <style>
+          @media(min-width: 1024px) {
+            .featured-text-{{ block.id }} {
+              margin-left: auto;
+              margin-right: 0px;
+            }
+          }
+        </style>
+      {% else %}
+        <style>
+          @media(min-width: 1024px) {
+            .featured-text-{{ block.id }} {
+              margin-left: 0px;
+              margin-right: 0px;
+            }
+          }
+        </style>
+      {% endif %}
+  {% endcase %}
+{% endfor %}
+
+<div class="section-{{ section.id }} featured-{{ section.id }}">
+  <div class="section-{{ section.id }}-settings">
+    {% if show_shape %}
+      <div class="shape-wrapper-{{ section.id }}">
+        <div class="featured-collection-shape-{{ section.id }}"></div>
+      </div>
+    {% endif %}
+    <div class="featured-header-{{ section.id }}">
+      <div class="featured-header-content-{{ section.id }}">
+      {% for block in section.blocks %}
+        {% case block.type %}
+          {% when 'heading' %}
+            {% if block.settings.heading != blank %}
+              <div class="featured-heading-{{ block.id }}">
+                {{ block.settings.heading }}
+              </div>
+            {% endif %}
+          {% when 'text' %}
+            {% if block.settings.text != blank %}
+              <div class="featured-text-{{ block.id }}">
+                {{ block.settings.text }}
+              </div>
+            {% endif %}
+        {% endcase %}
+      {% endfor %}
+      </div>
+      <div class="featured-buttons-{{ section.id }}">
+        <button class="featured-btn-prev-{{ section.id }}" aria-label="Previous slide">
+          <span class="animate-icon" aria-hidden="true"></span>
+        </button>
+        <button class="featured-btn-next-{{ section.id }}" aria-label="Next slide">
+          <span class="animate-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+
+    {% comment %} ── Tab buttons ── {% endcomment %}
+    {% if tabs_enable and _tab_mode == 'tabs' %}
+      {%- assign _tab_btn_index = 0 -%}
+      <div class="fc-tablist-{{ section.id }}" role="tablist" aria-label="Product tabs">
+        {% for block in section.blocks %}
+          {% if block.type == 'tab' and block.settings.tab_enabled %}
+            {%- assign _tp_valid = false -%}
+            {% if block.settings.tab_source == 'collection' %}
+              {% if block.settings.tab_collection != blank and collections[block.settings.tab_collection].products.size > 0 %}
+                {%- assign _tp_valid = true -%}
+              {% endif %}
+            {% elsif block.settings.tab_source == 'tag' %}
+              {% if block.settings.tab_collection != blank and block.settings.tab_tag != blank %}
+                {% for product in collections[block.settings.tab_collection].products %}
+                  {% if product.tags contains block.settings.tab_tag %}
+                    {%- assign _tp_valid = true -%}
+                    {% break %}
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+            {% elsif block.settings.tab_source == 'manual' %}
+              {% if block.settings.tab_products != blank and block.settings.tab_products.size > 0 %}
+                {%- assign _tp_valid = true -%}
+              {% endif %}
+            {% endif %}
+            {% if _tp_valid %}
+              <button
+                class="fc-tab-{{ section.id }}"
+                role="tab"
+                id="fc-tab-{{ section.id }}-{{ _tab_btn_index }}"
+                aria-selected="{% if _tab_btn_index == _default_tab_index %}true{% else %}false{% endif %}"
+                aria-controls="fc-tabpanel-{{ section.id }}-{{ _tab_btn_index }}"
+                tabindex="{% if _tab_btn_index == _default_tab_index %}0{% else %}-1{% endif %}"
+                data-tab-index="{{ _tab_btn_index }}"
+                {{ block.shopify_attributes }}
+              >
+                <{{ tab_text_tag }} class="fc-tab-label-{{ section.id }}">{{ block.settings.tab_label }}</{{ tab_text_tag }}>
+              </button>
+              {%- assign _tab_btn_index = _tab_btn_index | plus: 1 -%}
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if tabs_enable and _tab_mode != 'fallback' %}
+      {% comment %} ── Tab panels ── {% endcomment %}
+      {%- assign _tab_panel_index = 0 -%}
+      {% for block in section.blocks %}
+        {% if block.type == 'tab' and block.settings.tab_enabled %}
+          {%- assign _tp_valid = false -%}
+          {% if block.settings.tab_source == 'collection' %}
+            {% if block.settings.tab_collection != blank and collections[block.settings.tab_collection].products.size > 0 %}
+              {%- assign _tp_valid = true -%}
+            {% endif %}
+          {% elsif block.settings.tab_source == 'tag' %}
+            {% if block.settings.tab_collection != blank and block.settings.tab_tag != blank %}
+              {% for product in collections[block.settings.tab_collection].products %}
+                {% if product.tags contains block.settings.tab_tag %}
+                  {%- assign _tp_valid = true -%}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+          {% elsif block.settings.tab_source == 'manual' %}
+            {% if block.settings.tab_products != blank and block.settings.tab_products.size > 0 %}
+              {%- assign _tp_valid = true -%}
+            {% endif %}
+          {% endif %}
+
+          {% if _tp_valid %}
+            <div
+              class="fc-tabpanel-{{ section.id }}{% if _tab_panel_index == _default_tab_index %} fc-tabpanel-active{% endif %}"
+              role="tabpanel"
+              id="fc-tabpanel-{{ section.id }}-{{ _tab_panel_index }}"
+              aria-labelledby="fc-tab-{{ section.id }}-{{ _tab_panel_index }}"
+              {% if _tab_panel_index != _default_tab_index %}hidden{% endif %}
+            >
+              <div class="featured-slider-wrapper-{{ section.id }}">
+                <div
+                  class="featured-slider-{{ section.id }}{% if _tab_panel_index == _default_tab_index %} active preview{% endif %} swiper"
+                  data-gap="{{ slider_gap }}"
+                  data-gap-mobile="{{ slider_gap_mobile }}"
+                  data-view="{{ slider_view }}"
+                  data-view-mobile="{{ slider_view_mobile }}"
+                >
+                  <div class="swiper-wrapper">
+                    {% if block.settings.tab_source == 'collection' %}
+                      {% for i in (1..2) %}
+                        {% for product in collections[block.settings.tab_collection].products limit: block.settings.tab_products_show %}
+                          {%- liquid
+                            assign _card_bg = card_bg_color
+                            if product.metafields.custom.product_background_color.value != blank
+                              assign _card_bg = product.metafields.custom.product_background_color.value
+                            endif
+                            assign _primary_img = product.featured_image
+                            if image_index > 1 and product.media.size >= image_index
+                              assign _img_idx = image_index | minus: 1
+                              assign _primary_img = product.media[_img_idx].preview_image
+                              if _primary_img == nil
+                                assign _primary_img = product.featured_image
+                              endif
+                            endif
+                          -%}
+                          <div class="fc-card-{{ section.id }} swiper-slide">
+                            <div class="fc-card-inner-{{ section.id }}" data-card-bg="{{ _card_bg }}" style="background-color: {{ _card_bg }};">
+                              <a href="{{ product.url }}" class="fc-image-area-{{ section.id }}" aria-label="{{ product.title | escape }}">
+                                <div class="fc-image-{{ section.id }}">
+                                  {% if _primary_img != blank %}
+                                    <img
+                                      src="{{ _primary_img | image_url: width: 1200 }}"
+                                      alt="{{ _primary_img.alt | default: product.title | escape }}"
+                                      {% if lazy %}loading="lazy"{% endif %}
+                                      width="{{ _primary_img.width }}"
+                                      height="{{ _primary_img.height }}"
+                                    >
+                                  {% else %}
+                                    {{ 'image' | placeholder_svg_tag }}
+                                  {% endif %}
+                                </div>
+                                {% if image_hover_type == 'swap' and product.media.size > 1 %}
+                                  <div class="fc-image-hover-{{ section.id }}">
+                                    {%- liquid
+                                      assign _hover_idx = hover_image_index | minus: 1
+                                      assign _hover_img = product.media[_hover_idx].preview_image
+                                      if _hover_img == nil
+                                        assign _hover_img = product.media[1].preview_image
+                                      endif
+                                    -%}
+                                    {% if _hover_img != blank %}
+                                      <img
+                                        src="{{ _hover_img | image_url: width: 1200 }}"
+                                        alt="{{ _hover_img.alt | default: product.title | escape }}"
+                                        loading="lazy"
+                                      >
+                                    {% endif %}
+                                  </div>
+                                {% endif %}
+                                {% unless badge_position == 'price' %}
+                                  <div class="fc-badges-{{ section.id }}">
+                                    {% for badge_block in section.blocks %}
+                                      {% if badge_block.type == 'badge' %}
+                                        {% if product.tags contains badge_block.settings.tag_match %}
+                                          {%- liquid
+                                            assign b_tag = badge_block.settings.badge_tag | default: 'span'
+                                            assign b_tag_var = b_tag
+                                            if b_tag == 'p'
+                                              assign b_tag_var = 'paragraph'
+                                            endif
+                                          -%}
+                                          <{{ b_tag }} class="fc-badge-{{ section.id }}"
+                                            style="font-size:{{ badge_block.settings.badge_font_size | default: 10 | divided_by: 4.0 }}cqi;color:{{ badge_block.settings.badge_text_color }};background:{{ badge_block.settings.badge_bg_color }};padding:{{ badge_block.settings.badge_pad_y | default: 4 | divided_by: 4.0 }}cqi {{ badge_block.settings.badge_pad_x | default: 8 | divided_by: 4.0 }}cqi;border-radius:{{ badge_block.settings.badge_radius | default: 2 | divided_by: 4.0 }}cqi;font-family:var(--font-{{ b_tag_var }}--family);font-weight:var(--font-{{ b_tag_var }}--weight);font-style:var(--font-{{ b_tag_var }}--style);"
+                                            {{ badge_block.shopify_attributes }}
+                                          >{{ badge_block.settings.badge_label }}</{{ b_tag }}>
+                                        {% endif %}
+                                      {% endif %}
+                                    {% endfor %}
+                                  </div>
+                                {% endunless %}
+                              </a>
+                              <div class="fc-info-{{ section.id }}">
+                                <{{ title_text_tag }} class="fc-title-{{ section.id }}">{{ product.title }}</{{ title_text_tag }}>
+                                {% if show_vendor and product.vendor != blank %}
+                                  <{{ vendor_text_tag }} class="fc-vendor-{{ section.id }}">{{ product.vendor }}</{{ vendor_text_tag }}>
+                                {% endif %}
+                                <div class="fc-price-row-{{ section.id }}">
+                                  {% if show_price %}
+                                    <div class="fc-price-{{ section.id }}">
+                                      <{{ price_text_tag }} class="fc-price-current-{{ section.id }}">
+                                        {% if product != blank %}{{ product.price | money }}{% else %}$19.99{% endif %}
+                                      </{{ price_text_tag }}>
+                                      {% if product.compare_at_price != blank and price_compare %}
+                                        <{{ price_text_tag }} class="fc-price-compare-{{ section.id }}">
+                                          {{ product.compare_at_price | money }}
+                                        </{{ price_text_tag }}>
+                                      {% endif %}
+                                    </div>
+                                  {% endif %}
+                                  {% if badge_position == 'price' %}
+                                    <div class="fc-badges-{{ section.id }}">
+                                      {% for badge_block in section.blocks %}
+                                        {% if badge_block.type == 'badge' %}
+                                          {% if product.tags contains badge_block.settings.tag_match %}
+                                            {%- liquid
+                                              assign b_tag = badge_block.settings.badge_tag | default: 'span'
+                                              assign b_tag_var = b_tag
+                                              if b_tag == 'p'
+                                                assign b_tag_var = 'paragraph'
+                                              endif
+                                            -%}
+                                            <{{ b_tag }} class="fc-badge-{{ section.id }}"
+                                              style="font-size:{{ badge_block.settings.badge_font_size | default: 10 | divided_by: 4.0 }}cqi;color:{{ badge_block.settings.badge_text_color }};background:{{ badge_block.settings.badge_bg_color }};padding:{{ badge_block.settings.badge_pad_y | default: 4 | divided_by: 4.0 }}cqi {{ badge_block.settings.badge_pad_x | default: 8 | divided_by: 4.0 }}cqi;border-radius:{{ badge_block.settings.badge_radius | default: 2 | divided_by: 4.0 }}cqi;font-family:var(--font-{{ b_tag_var }}--family);font-weight:var(--font-{{ b_tag_var }}--weight);font-style:var(--font-{{ b_tag_var }}--style);"
+                                              {{ badge_block.shopify_attributes }}
+                                            >{{ badge_block.settings.badge_label }}</{{ b_tag }}>
+                                          {% endif %}
+                                        {% endif %}
+                                      {% endfor %}
+                                    </div>
+                                  {% endif %}
+                                </div>
+                              </div>
+                            </div>
+                            {% if show_card_plus %}
+                              <button type="button" class="fc-plus-{{ section.id }}" data-variant-id="{{ product.variants.first.id }}" aria-label="Add {{ product.title | escape }} to cart">
+                                <svg class="fc-plus-svg-{{ section.id }}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                  <line class="fc-plus-h-{{ section.id }}" x1="6" y1="12" x2="18" y2="12" stroke-width="2.5" stroke-linecap="round"/>
+                                  <line class="fc-plus-v-{{ section.id }}" x1="12" y1="6" x2="12" y2="18" stroke-width="2.5" stroke-linecap="round"/>
+                                  <polyline class="fc-check-{{ section.id }}" points="6,12.5 10,16.5 18,8.5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                                </svg>
+                              </button>
+                            {% endif %}
+                          </div>
+                        {% endfor %}
+                      {% endfor %}
+
+                    {% elsif block.settings.tab_source == 'tag' %}
+                      {% comment %} Tag filtering works within the selected collection. {% endcomment %}
+                      {% for i in (1..2) %}
+                        {%- assign _tag_count = 0 -%}
+                        {% for product in collections[block.settings.tab_collection].products %}
+                          {% if product.tags contains block.settings.tab_tag %}
+                            {%- assign _tag_count = _tag_count | plus: 1 -%}
+                            {%- liquid
+                              assign _card_bg = card_bg_color
+                              if product.metafields.custom.product_background_color.value != blank
+                                assign _card_bg = product.metafields.custom.product_background_color.value
+                              endif
+                              assign _primary_img = product.featured_image
+                              if image_index > 1 and product.media.size >= image_index
+                                assign _img_idx = image_index | minus: 1
+                                assign _primary_img = product.media[_img_idx].preview_image
+                                if _primary_img == nil
+                                  assign _primary_img = product.featured_image
+                                endif
+                              endif
+                            -%}
+                            <div class="fc-card-{{ section.id }} swiper-slide">
+                              <div class="fc-card-inner-{{ section.id }}" data-card-bg="{{ _card_bg }}" style="background-color: {{ _card_bg }};">
+                                <a href="{{ product.url }}" class="fc-image-area-{{ section.id }}" aria-label="{{ product.title | escape }}">
+                                  <div class="fc-image-{{ section.id }}">
+                                    {% if _primary_img != blank %}
+                                      <img
+                                        src="{{ _primary_img | image_url: width: 1200 }}"
+                                        alt="{{ _primary_img.alt | default: product.title | escape }}"
+                                        {% if lazy %}loading="lazy"{% endif %}
+                                        width="{{ _primary_img.width }}"
+                                        height="{{ _primary_img.height }}"
+                                      >
+                                    {% else %}
+                                      {{ 'image' | placeholder_svg_tag }}
+                                    {% endif %}
+                                  </div>
+                                  {% if image_hover_type == 'swap' and product.media.size > 1 %}
+                                    <div class="fc-image-hover-{{ section.id }}">
+                                      {%- liquid
+                                        assign _hover_idx = hover_image_index | minus: 1
+                                        assign _hover_img = product.media[_hover_idx].preview_image
+                                        if _hover_img == nil
+                                          assign _hover_img = product.media[1].preview_image
+                                        endif
+                                      -%}
+                                      {% if _hover_img != blank %}
+                                        <img
+                                          src="{{ _hover_img | image_url: width: 1200 }}"
+                                          alt="{{ _hover_img.alt | default: product.title | escape }}"
+                                          loading="lazy"
+                                        >
+                                      {% endif %}
+                                    </div>
+                                  {% endif %}
+                                  {% unless badge_position == 'price' %}
+                                    <div class="fc-badges-{{ section.id }}">
+                                      {% for badge_block in section.blocks %}
+                                        {% if badge_block.type == 'badge' %}
+                                          {% if product.tags contains badge_block.settings.tag_match %}
+                                            {%- liquid
+                                              assign b_tag = badge_block.settings.badge_tag | default: 'span'
+                                              assign b_tag_var = b_tag
+                                              if b_tag == 'p'
+                                                assign b_tag_var = 'paragraph'
+                                              endif
+                                            -%}
+                                            <{{ b_tag }} class="fc-badge-{{ section.id }}"
+                                              style="font-size:{{ badge_block.settings.badge_font_size | default: 10 | divided_by: 4.0 }}cqi;color:{{ badge_block.settings.badge_text_color }};background:{{ badge_block.settings.badge_bg_color }};padding:{{ badge_block.settings.badge_pad_y | default: 4 | divided_by: 4.0 }}cqi {{ badge_block.settings.badge_pad_x | default: 8 | divided_by: 4.0 }}cqi;border-radius:{{ badge_block.settings.badge_radius | default: 2 | divided_by: 4.0 }}cqi;font-family:var(--font-{{ b_tag_var }}--family);font-weight:var(--font-{{ b_tag_var }}--weight);font-style:var(--font-{{ b_tag_var }}--style);"
+                                              {{ badge_block.shopify_attributes }}
+                                            >{{ badge_block.settings.badge_label }}</{{ b_tag }}>
+                                          {% endif %}
+                                        {% endif %}
+                                      {% endfor %}
+                                    </div>
+                                  {% endunless %}
+                                </a>
+                                <div class="fc-info-{{ section.id }}">
+                                  <{{ title_text_tag }} class="fc-title-{{ section.id }}">{{ product.title }}</{{ title_text_tag }}>
+                                  {% if show_vendor and product.vendor != blank %}
+                                    <{{ vendor_text_tag }} class="fc-vendor-{{ section.id }}">{{ product.vendor }}</{{ vendor_text_tag }}>
+                                  {% endif %}
+                                  <div class="fc-price-row-{{ section.id }}">
+                                    {% if show_price %}
+                                      <div class="fc-price-{{ section.id }}">
+                                        <{{ price_text_tag }} class="fc-price-current-{{ section.id }}">
+                                          {% if product != blank %}{{ product.price | money }}{% else %}$19.99{% endif %}
+                                        </{{ price_text_tag }}>
+                                        {% if product.compare_at_price != blank and price_compare %}
+                                          <{{ price_text_tag }} class="fc-price-compare-{{ section.id }}">
+                                            {{ product.compare_at_price | money }}
+                                          </{{ price_text_tag }}>
+                                        {% endif %}
+                                      </div>
+                                    {% endif %}
+                                    {% if badge_position == 'price' %}
+                                      <div class="fc-badges-{{ section.id }}">
+                                        {% for badge_block in section.blocks %}
+                                          {% if badge_block.type == 'badge' %}
+                                            {% if product.tags contains badge_block.settings.tag_match %}
+                                              {%- liquid
+                                                assign b_tag = badge_block.settings.badge_tag | default: 'span'
+                                                assign b_tag_var = b_tag
+                                                if b_tag == 'p'
+                                                  assign b_tag_var = 'paragraph'
+                                                endif
+                                              -%}
+                                              <{{ b_tag }} class="fc-badge-{{ section.id }}"
+                                                style="font-size:{{ badge_block.settings.badge_font_size | default: 10 | divided_by: 4.0 }}cqi;color:{{ badge_block.settings.badge_text_color }};background:{{ badge_block.settings.badge_bg_color }};padding:{{ badge_block.settings.badge_pad_y | default: 4 | divided_by: 4.0 }}cqi {{ badge_block.settings.badge_pad_x | default: 8 | divided_by: 4.0 }}cqi;border-radius:{{ badge_block.settings.badge_radius | default: 2 | divided_by: 4.0 }}cqi;font-family:var(--font-{{ b_tag_var }}--family);font-weight:var(--font-{{ b_tag_var }}--weight);font-style:var(--font-{{ b_tag_var }}--style);"
+                                                {{ badge_block.shopify_attributes }}
+                                              >{{ badge_block.settings.badge_label }}</{{ b_tag }}>
+                                            {% endif %}
+                                          {% endif %}
+                                        {% endfor %}
+                                      </div>
+                                    {% endif %}
+                                  </div>
+                                </div>
+                              </div>
+                              {% if show_card_plus %}
+                                <button type="button" class="fc-plus-{{ section.id }}" data-variant-id="{{ product.variants.first.id }}" aria-label="Add {{ product.title | escape }} to cart">
+                                  <svg class="fc-plus-svg-{{ section.id }}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <line class="fc-plus-h-{{ section.id }}" x1="6" y1="12" x2="18" y2="12" stroke-width="2.5" stroke-linecap="round"/>
+                                    <line class="fc-plus-v-{{ section.id }}" x1="12" y1="6" x2="12" y2="18" stroke-width="2.5" stroke-linecap="round"/>
+                                    <polyline class="fc-check-{{ section.id }}" points="6,12.5 10,16.5 18,8.5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                                  </svg>
+                                </button>
+                              {% endif %}
+                            </div>
+                            {% if _tag_count >= block.settings.tab_products_show %}{% break %}{% endif %}
+                          {% endif %}
+                        {% endfor %}
+                      {% endfor %}
+
+                    {% elsif block.settings.tab_source == 'manual' %}
+                      {% for i in (1..2) %}
+                        {% for product in block.settings.tab_products limit: block.settings.tab_products_show %}
+                          {%- liquid
+                            assign _card_bg = card_bg_color
+                            if product.metafields.custom.product_background_color.value != blank
+                              assign _card_bg = product.metafields.custom.product_background_color.value
+                            endif
+                            assign _primary_img = product.featured_image
+                            if image_index > 1 and product.media.size >= image_index
+                              assign _img_idx = image_index | minus: 1
+                              assign _primary_img = product.media[_img_idx].preview_image
+                              if _primary_img == nil
+                                assign _primary_img = product.featured_image
+                              endif
+                            endif
+                          -%}
+                          <div class="fc-card-{{ section.id }} swiper-slide">
+                            <div class="fc-card-inner-{{ section.id }}" data-card-bg="{{ _card_bg }}" style="background-color: {{ _card_bg }};">
+                              <a href="{{ product.url }}" class="fc-image-area-{{ section.id }}" aria-label="{{ product.title | escape }}">
+                                <div class="fc-image-{{ section.id }}">
+                                  {% if _primary_img != blank %}
+                                    <img
+                                      src="{{ _primary_img | image_url: width: 1200 }}"
+                                      alt="{{ _primary_img.alt | default: product.title | escape }}"
+                                      {% if lazy %}loading="lazy"{% endif %}
+                                      width="{{ _primary_img.width }}"
+                                      height="{{ _primary_img.height }}"
+                                    >
+                                  {% else %}
+                                    {{ 'image' | placeholder_svg_tag }}
+                                  {% endif %}
+                                </div>
+                                {% if image_hover_type == 'swap' and product.media.size > 1 %}
+                                  <div class="fc-image-hover-{{ section.id }}">
+                                    {%- liquid
+                                      assign _hover_idx = hover_image_index | minus: 1
+                                      assign _hover_img = product.media[_hover_idx].preview_image
+                                      if _hover_img == nil
+                                        assign _hover_img = product.media[1].preview_image
+                                      endif
+                                    -%}
+                                    {% if _hover_img != blank %}
+                                      <img
+                                        src="{{ _hover_img | image_url: width: 1200 }}"
+                                        alt="{{ _hover_img.alt | default: product.title | escape }}"
+                                        loading="lazy"
+                                      >
+                                    {% endif %}
+                                  </div>
+                                {% endif %}
+                                {% unless badge_position == 'price' %}
+                                  <div class="fc-badges-{{ section.id }}">
+                                    {% for badge_block in section.blocks %}
+                                      {% if badge_block.type == 'badge' %}
+                                        {% if product.tags contains badge_block.settings.tag_match %}
+                                          {%- liquid
+                                            assign b_tag = badge_block.settings.badge_tag | default: 'span'
+                                            assign b_tag_var = b_tag
+                                            if b_tag == 'p'
+                                              assign b_tag_var = 'paragraph'
+                                            endif
+                                          -%}
+                                          <{{ b_tag }} class="fc-badge-{{ section.id }}"
+                                            style="font-size:{{ badge_block.settings.badge_font_size | default: 10 | divided_by: 4.0 }}cqi;color:{{ badge_block.settings.badge_text_color }};background:{{ badge_block.settings.badge_bg_color }};padding:{{ badge_block.settings.badge_pad_y | default: 4 | divided_by: 4.0 }}cqi {{ badge_block.settings.badge_pad_x | default: 8 | divided_by: 4.0 }}cqi;border-radius:{{ badge_block.settings.badge_radius | default: 2 | divided_by: 4.0 }}cqi;font-family:var(--font-{{ b_tag_var }}--family);font-weight:var(--font-{{ b_tag_var }}--weight);font-style:var(--font-{{ b_tag_var }}--style);"
+                                            {{ badge_block.shopify_attributes }}
+                                          >{{ badge_block.settings.badge_label }}</{{ b_tag }}>
+                                        {% endif %}
+                                      {% endif %}
+                                    {% endfor %}
+                                  </div>
+                                {% endunless %}
+                              </a>
+                              <div class="fc-info-{{ section.id }}">
+                                <{{ title_text_tag }} class="fc-title-{{ section.id }}">{{ product.title }}</{{ title_text_tag }}>
+                                {% if show_vendor and product.vendor != blank %}
+                                  <{{ vendor_text_tag }} class="fc-vendor-{{ section.id }}">{{ product.vendor }}</{{ vendor_text_tag }}>
+                                {% endif %}
+                                <div class="fc-price-row-{{ section.id }}">
+                                  {% if show_price %}
+                                    <div class="fc-price-{{ section.id }}">
+                                      <{{ price_text_tag }} class="fc-price-current-{{ section.id }}">
+                                        {% if product != blank %}{{ product.price | money }}{% else %}$19.99{% endif %}
+                                      </{{ price_text_tag }}>
+                                      {% if product.compare_at_price != blank and price_compare %}
+                                        <{{ price_text_tag }} class="fc-price-compare-{{ section.id }}">
+                                          {{ product.compare_at_price | money }}
+                                        </{{ price_text_tag }}>
+                                      {% endif %}
+                                    </div>
+                                  {% endif %}
+                                  {% if badge_position == 'price' %}
+                                    <div class="fc-badges-{{ section.id }}">
+                                      {% for badge_block in section.blocks %}
+                                        {% if badge_block.type == 'badge' %}
+                                          {% if product.tags contains badge_block.settings.tag_match %}
+                                            {%- liquid
+                                              assign b_tag = badge_block.settings.badge_tag | default: 'span'
+                                              assign b_tag_var = b_tag
+                                              if b_tag == 'p'
+                                                assign b_tag_var = 'paragraph'
+                                              endif
+                                            -%}
+                                            <{{ b_tag }} class="fc-badge-{{ section.id }}"
+                                              style="font-size:{{ badge_block.settings.badge_font_size | default: 10 | divided_by: 4.0 }}cqi;color:{{ badge_block.settings.badge_text_color }};background:{{ badge_block.settings.badge_bg_color }};padding:{{ badge_block.settings.badge_pad_y | default: 4 | divided_by: 4.0 }}cqi {{ badge_block.settings.badge_pad_x | default: 8 | divided_by: 4.0 }}cqi;border-radius:{{ badge_block.settings.badge_radius | default: 2 | divided_by: 4.0 }}cqi;font-family:var(--font-{{ b_tag_var }}--family);font-weight:var(--font-{{ b_tag_var }}--weight);font-style:var(--font-{{ b_tag_var }}--style);"
+                                              {{ badge_block.shopify_attributes }}
+                                            >{{ badge_block.settings.badge_label }}</{{ b_tag }}>
+                                          {% endif %}
+                                        {% endif %}
+                                      {% endfor %}
+                                    </div>
+                                  {% endif %}
+                                </div>
+                              </div>
+                            </div>
+                            {% if show_card_plus %}
+                              <button type="button" class="fc-plus-{{ section.id }}" data-variant-id="{{ product.variants.first.id }}" aria-label="Add {{ product.title | escape }} to cart">
+                                <svg class="fc-plus-svg-{{ section.id }}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                  <line class="fc-plus-h-{{ section.id }}" x1="6" y1="12" x2="18" y2="12" stroke-width="2.5" stroke-linecap="round"/>
+                                  <line class="fc-plus-v-{{ section.id }}" x1="12" y1="6" x2="12" y2="18" stroke-width="2.5" stroke-linecap="round"/>
+                                  <polyline class="fc-check-{{ section.id }}" points="6,12.5 10,16.5 18,8.5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                                </svg>
+                              </button>
+                            {% endif %}
+                          </div>
+                        {% endfor %}
+                      {% endfor %}
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+              {% comment %} Per-tab Shop All button {% endcomment %}
+              {% if use_button %}
+                {%- liquid
+                  assign _tab_url = ''
+                  assign _tab_label = button
+                  if block.settings.tab_custom_url != blank
+                    assign _tab_url = block.settings.tab_custom_url
+                  elsif block.settings.tab_source == 'collection' or block.settings.tab_source == 'tag'
+                    if block.settings.tab_collection != blank
+                      assign _tab_url = collections[block.settings.tab_collection].url
+                    endif
+                  endif
+                  if block.settings.tab_custom_url_label != blank
+                    assign _tab_label = block.settings.tab_custom_url_label
+                  endif
+                -%}
+                {% if _tab_label != blank and _tab_url != blank %}
+                  <a
+                    href="{{ _tab_url }}"
+                    {% if button_open_in_new_tab %}target="_blank"{% endif %}
+                    class="featured-button-{{ section.id }}"
+                  >
+                    <{{ shop_all_text_tag }} class="featured-button-inner-{{ section.id }} {{ shop_all_text_tag }}" style="margin:0;">
+                      {{ _tab_label }}
+                      {% if button_style == 'non_outline_arrow' or button_style == 'outline_arrow' %}
+                        <svg width="192" height="192" viewBox="0 0 192 192" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M187.827 98.7858C188.123 98.4749 188.123 98.4749 188.123 98.1761C188.419 97.8652 188.419 97.5663 188.704 97.5663C189 96.9566 189 96.6458 189 96.0361C189 95.4263 189 94.8166 188.704 94.5058C188.704 94.195 188.408 93.8961 188.123 93.5852C188.123 93.2744 187.827 93.2744 187.827 92.9755L103.287 4.21945C102.41 3.29889 101.533 3 100.668 3C99.791 3 98.6295 3.31083 98.0488 4.21945C97.1719 5.14 96.8872 6.06058 96.8872 6.96919C96.8872 7.88974 97.1833 9.10918 98.0488 9.7189L175.587 92.0539H6.79206C4.75371 92.0539 3 93.895 3 96.0351C3 98.1751 4.75365 100.016 6.79206 100.016H175.575L97.7543 182.042C96.2967 183.572 96.2967 186.322 97.7543 187.852C99.2119 189.383 101.831 189.383 103.288 187.852L187.827 98.7858Z" fill="black"></path>
+                          <path fill-rule="evenodd" clip-rule="evenodd" d="M188.607 97.5657C188.432 97.5657 188.365 97.6788 188.27 97.8382C188.211 97.9378 188.141 98.0554 188.027 98.1748C188.027 98.4734 188.027 98.4734 187.731 98.7839L103.281 187.759C101.825 189.287 99.2085 189.287 97.7524 187.759C96.2963 186.23 96.2963 183.483 97.7524 181.954L175.492 100.013L6.88489 100.013C4.8486 100.013 3.09677 98.1739 3.09677 96.036C3.09677 93.8982 4.84866 92.059 6.88489 92.059L175.504 92.059L98.0465 9.80878C97.182 9.19968 96.8862 7.9815 96.8862 7.0619C96.8862 6.15422 97.1706 5.2346 98.0465 4.315C98.6267 3.40732 99.787 3.0968 100.663 3.0968C101.527 3.0968 102.403 3.39539 103.279 4.315L187.731 92.9796C187.731 93.1274 187.804 93.2021 187.877 93.2774C187.952 93.3543 188.027 93.4319 188.027 93.5887C188.046 93.6098 188.066 93.6308 188.085 93.6518C188.338 93.9267 188.584 94.1935 188.606 94.4689C188.607 94.482 188.607 94.4951 188.607 94.5083C188.903 94.8188 188.903 95.4279 188.903 96.037C188.903 96.6461 188.903 96.9566 188.607 97.5657ZM191.489 93.2767C191.79 93.8661 191.89 94.4204 191.934 94.7363C192.001 95.2226 192 95.7194 192 95.9856L192 96.037C192 96.0544 192 96.0729 192 96.0926C192 96.3523 192.001 96.8096 191.924 97.2931C191.828 97.8884 191.64 98.41 191.393 98.9184L190.546 100.663H190.212C190.127 100.759 190.038 100.852 189.988 100.905L189.974 100.92L105.527 189.891C102.85 192.701 98.1865 192.704 95.51 189.895C94.1476 188.464 93.5636 186.587 93.5636 184.857C93.5636 183.128 94.1468 181.252 95.5071 179.822M191.489 93.2767C191.316 92.7908 191.078 92.4357 190.938 92.2406C190.903 92.1912 190.866 92.142 190.828 92.0939V91.7408L105.522 2.17912C104.076 0.661813 102.397 0 100.663 0C99.3914 0 97.0569 0.401401 95.6212 2.37737C94.3151 3.83819 93.7895 5.45521 93.7895 7.0619C93.7895 8.26663 94.1183 10.6061 95.9608 12.111L168.333 88.9622L6.88489 88.9622C2.9981 88.9622 0 92.3316 0 96.036C0 99.7405 2.99801 103.11 6.88489 103.11L168.285 103.11" fill="black"></path>
+                          <path d="M169.5 104L16.5 102.5V90H171L97.5 10.5V7L107.5 4.5C131.167 29.6667 180.2 81.5 187 87.5C193.8 93.5 191.5 99 189.5 101L105.5 184L94 181.5L169.5 104Z" fill="black"></path>
+                        </svg>
+                      {% endif %}
+                    </{{ shop_all_text_tag }}>
+                  </a>
+                {% endif %}
+              {% endif %}
+            </div>
+            {%- assign _tab_panel_index = _tab_panel_index | plus: 1 -%}
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+
+    {% else %}
+      {% comment %} ── Fallback: original slider (no tabs) ── {% endcomment %}
+    <div class="featured-slider-wrapper-{{ section.id }}">
+      <div
+        class="featured-slider-{{ section.id }} active preview swiper"
+        data-gap="{{ slider_gap }}"
+        data-gap-mobile="{{ slider_gap_mobile }}"
+        data-view="{{ slider_view }}"
+        data-view-mobile="{{ slider_view_mobile }}"
+      >
+        <div class="swiper-wrapper">
+          {% if collection != blank %}
+            {% for i in (1..2) %}
+              {% for product in collections[collection].products
+                limit: products_show
+              %}
+                {%- liquid
+                  assign _card_bg = card_bg_color
+                  if product.metafields.custom.product_background_color.value != blank
+                    assign _card_bg = product.metafields.custom.product_background_color.value
+                  endif
+                  assign _primary_img = product.featured_image
+                  if image_index > 1 and product.media.size >= image_index
+                    assign _img_idx = image_index | minus: 1
+                    assign _primary_img = product.media[_img_idx].preview_image
+                    if _primary_img == nil
+                      assign _primary_img = product.featured_image
+                    endif
+                  endif
+                -%}
+                <div class="fc-card-{{ section.id }} swiper-slide">
+                  <div class="fc-card-inner-{{ section.id }}" data-card-bg="{{ _card_bg }}" style="background-color: {{ _card_bg }};">
+                    <a href="{{ product.url }}" class="fc-image-area-{{ section.id }}" aria-label="{{ product.title | escape }}">
+                      <div class="fc-image-{{ section.id }}">
+                        {% if _primary_img != blank %}
+                          <img
+                            src="{{ _primary_img | image_url: width: 1200 }}"
+                            alt="{{ _primary_img.alt | default: product.title | escape }}"
+                            {% if lazy %}loading="lazy"{% endif %}
+                            width="{{ _primary_img.width }}"
+                            height="{{ _primary_img.height }}"
+                          >
+                        {% else %}
+                          {{ 'image' | placeholder_svg_tag }}
+                        {% endif %}
+                      </div>
+                      {% if image_hover_type == 'swap' and product.media.size > 1 %}
+                        <div class="fc-image-hover-{{ section.id }}">
+                          {%- liquid
+                            assign _hover_idx = hover_image_index | minus: 1
+                            assign _hover_img = product.media[_hover_idx].preview_image
+                            if _hover_img == nil
+                              assign _hover_img = product.media[1].preview_image
+                            endif
+                          -%}
+                          {% if _hover_img != blank %}
+                            <img
+                              src="{{ _hover_img | image_url: width: 1200 }}"
+                              alt="{{ _hover_img.alt | default: product.title | escape }}"
+                              loading="lazy"
+                            >
+                          {% endif %}
+                        </div>
+                      {% endif %}
+                      {% unless badge_position == 'price' %}
+                        <div class="fc-badges-{{ section.id }}">
+                          {% for block in section.blocks %}
+                            {% if block.type == 'badge' %}
+                              {% if product.tags contains block.settings.tag_match %}
+                                {%- liquid
+                                  assign b_tag = block.settings.badge_tag | default: 'span'
+                                  assign b_tag_var = b_tag
+                                  if b_tag == 'p'
+                                    assign b_tag_var = 'paragraph'
+                                  endif
+                                -%}
+                                <{{ b_tag }} class="fc-badge-{{ section.id }}"
+                                  style="font-size:{{ block.settings.badge_font_size | default: 10 | divided_by: 4.0 }}cqi;color:{{ block.settings.badge_text_color }};background:{{ block.settings.badge_bg_color }};padding:{{ block.settings.badge_pad_y | default: 4 | divided_by: 4.0 }}cqi {{ block.settings.badge_pad_x | default: 8 | divided_by: 4.0 }}cqi;border-radius:{{ block.settings.badge_radius | default: 2 | divided_by: 4.0 }}cqi;font-family:var(--font-{{ b_tag_var }}--family);font-weight:var(--font-{{ b_tag_var }}--weight);font-style:var(--font-{{ b_tag_var }}--style);"
+                                  {{ block.shopify_attributes }}
+                                >{{ block.settings.badge_label }}</{{ b_tag }}>
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        </div>
+                      {% endunless %}
+                    </a>
+                    <div class="fc-info-{{ section.id }}">
+                      <{{ title_text_tag }} class="fc-title-{{ section.id }}">{{ product.title }}</{{ title_text_tag }}>
+                      {% if show_vendor and product.vendor != blank %}
+                        <{{ vendor_text_tag }} class="fc-vendor-{{ section.id }}">{{ product.vendor }}</{{ vendor_text_tag }}>
+                      {% endif %}
+                      <div class="fc-price-row-{{ section.id }}">
+                        {% if show_price %}
+                          <div class="fc-price-{{ section.id }}">
+                            <{{ price_text_tag }} class="fc-price-current-{{ section.id }}">
+                              {% if product != blank %}{{ product.price | money }}{% else %}$19.99{% endif %}
+                            </{{ price_text_tag }}>
+                            {% if product.compare_at_price != blank and price_compare %}
+                              <{{ price_text_tag }} class="fc-price-compare-{{ section.id }}">
+                                {{ product.compare_at_price | money }}
+                              </{{ price_text_tag }}>
+                            {% endif %}
+                          </div>
+                        {% endif %}
+                        {% if badge_position == 'price' %}
+                        <div class="fc-badges-{{ section.id }}">
+                          {% for block in section.blocks %}
+                            {% if block.type == 'badge' %}
+                              {% if product.tags contains block.settings.tag_match %}
+                                {%- liquid
+                                  assign b_tag = block.settings.badge_tag | default: 'span'
+                                  assign b_tag_var = b_tag
+                                  if b_tag == 'p'
+                                    assign b_tag_var = 'paragraph'
+                                  endif
+                                -%}
+                                <{{ b_tag }} class="fc-badge-{{ section.id }}"
+                                  style="font-size:{{ block.settings.badge_font_size | default: 10 | divided_by: 4.0 }}cqi;color:{{ block.settings.badge_text_color }};background:{{ block.settings.badge_bg_color }};padding:{{ block.settings.badge_pad_y | default: 4 | divided_by: 4.0 }}cqi {{ block.settings.badge_pad_x | default: 8 | divided_by: 4.0 }}cqi;border-radius:{{ block.settings.badge_radius | default: 2 | divided_by: 4.0 }}cqi;font-family:var(--font-{{ b_tag_var }}--family);font-weight:var(--font-{{ b_tag_var }}--weight);font-style:var(--font-{{ b_tag_var }}--style);"
+                                  {{ block.shopify_attributes }}
+                                >{{ block.settings.badge_label }}</{{ b_tag }}>
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        </div>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  {% if show_card_plus %}
+                    <button type="button" class="fc-plus-{{ section.id }}" data-variant-id="{{ product.variants.first.id }}" aria-label="Add {{ product.title | escape }} to cart">
+                      <svg class="fc-plus-svg-{{ section.id }}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <line class="fc-plus-h-{{ section.id }}" x1="6" y1="12" x2="18" y2="12" stroke-width="2.5" stroke-linecap="round"/>
+                        <line class="fc-plus-v-{{ section.id }}" x1="12" y1="6" x2="12" y2="18" stroke-width="2.5" stroke-linecap="round"/>
+                        <polyline class="fc-check-{{ section.id }}" points="6,12.5 10,16.5 18,8.5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                      </svg>
+                    </button>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            {% endfor %}
+          {% elsif products != blank %}
+                {% for i in (1..2) %}
+                  {% for product in products limit: products_show %}
+                    {%- liquid
+                      assign _card_bg = card_bg_color
+                      if product.metafields.custom.product_background_color.value != blank
+                        assign _card_bg = product.metafields.custom.product_background_color.value
+                      endif
+                      assign _primary_img = product.featured_image
+                      if image_index > 1 and product.media.size >= image_index
+                        assign _img_idx = image_index | minus: 1
+                        assign _primary_img = product.media[_img_idx].preview_image
+                        if _primary_img == nil
+                          assign _primary_img = product.featured_image
+                        endif
+                      endif
+                    -%}
+                    <div class="fc-card-{{ section.id }} swiper-slide">
+                  <div class="fc-card-inner-{{ section.id }}" data-card-bg="{{ _card_bg }}" style="background-color: {{ _card_bg }};">
+                    <a href="{{ product.url }}" class="fc-image-area-{{ section.id }}" aria-label="{{ product.title | escape }}">
+                      <div class="fc-image-{{ section.id }}">
+                        {% if _primary_img != blank %}
+                          <img
+                            src="{{ _primary_img | image_url: width: 1200 }}"
+                            alt="{{ _primary_img.alt | default: product.title | escape }}"
+                            {% if lazy %}loading="lazy"{% endif %}
+                            width="{{ _primary_img.width }}"
+                            height="{{ _primary_img.height }}"
+                          >
+                        {% else %}
+                          {{ 'image' | placeholder_svg_tag }}
+                        {% endif %}
+                      </div>
+                      {% if image_hover_type == 'swap' and product.media.size > 1 %}
+                        <div class="fc-image-hover-{{ section.id }}">
+                          {%- liquid
+                            assign _hover_idx = hover_image_index | minus: 1
+                            assign _hover_img = product.media[_hover_idx].preview_image
+                            if _hover_img == nil
+                              assign _hover_img = product.media[1].preview_image
+                            endif
+                          -%}
+                          {% if _hover_img != blank %}
+                            <img
+                              src="{{ _hover_img | image_url: width: 1200 }}"
+                              alt="{{ _hover_img.alt | default: product.title | escape }}"
+                              loading="lazy"
+                            >
+                          {% endif %}
+                        </div>
+                      {% endif %}
+                      {% unless badge_position == 'price' %}
+                        <div class="fc-badges-{{ section.id }}">
+                          {% for block in section.blocks %}
+                            {% if block.type == 'badge' %}
+                              {% if product.tags contains block.settings.tag_match %}
+                                {%- liquid
+                                  assign b_tag = block.settings.badge_tag | default: 'span'
+                                  assign b_tag_var = b_tag
+                                  if b_tag == 'p'
+                                    assign b_tag_var = 'paragraph'
+                                  endif
+                                -%}
+                                <{{ b_tag }} class="fc-badge-{{ section.id }}"
+                                  style="font-size:{{ block.settings.badge_font_size | default: 10 | divided_by: 4.0 }}cqi;color:{{ block.settings.badge_text_color }};background:{{ block.settings.badge_bg_color }};padding:{{ block.settings.badge_pad_y | default: 4 | divided_by: 4.0 }}cqi {{ block.settings.badge_pad_x | default: 8 | divided_by: 4.0 }}cqi;border-radius:{{ block.settings.badge_radius | default: 2 | divided_by: 4.0 }}cqi;font-family:var(--font-{{ b_tag_var }}--family);font-weight:var(--font-{{ b_tag_var }}--weight);font-style:var(--font-{{ b_tag_var }}--style);"
+                                  {{ block.shopify_attributes }}
+                                >{{ block.settings.badge_label }}</{{ b_tag }}>
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        </div>
+                      {% endunless %}
+                    </a>
+                    <div class="fc-info-{{ section.id }}">
+                      <{{ title_text_tag }} class="fc-title-{{ section.id }}">{{ product.title }}</{{ title_text_tag }}>
+                      {% if show_vendor and product.vendor != blank %}
+                        <{{ vendor_text_tag }} class="fc-vendor-{{ section.id }}">{{ product.vendor }}</{{ vendor_text_tag }}>
+                      {% endif %}
+                      <div class="fc-price-row-{{ section.id }}">
+                        {% if show_price %}
+                          <div class="fc-price-{{ section.id }}">
+                            <{{ price_text_tag }} class="fc-price-current-{{ section.id }}">
+                              {% if product != blank %}{{ product.price | money }}{% else %}$19.99{% endif %}
+                            </{{ price_text_tag }}>
+                            {% if product.compare_at_price != blank and price_compare %}
+                              <{{ price_text_tag }} class="fc-price-compare-{{ section.id }}">
+                                {{ product.compare_at_price | money }}
+                              </{{ price_text_tag }}>
+                            {% endif %}
+                          </div>
+                        {% endif %}
+                        {% if badge_position == 'price' %}
+                        <div class="fc-badges-{{ section.id }}">
+                          {% for block in section.blocks %}
+                            {% if block.type == 'badge' %}
+                              {% if product.tags contains block.settings.tag_match %}
+                                {%- liquid
+                                  assign b_tag = block.settings.badge_tag | default: 'span'
+                                  assign b_tag_var = b_tag
+                                  if b_tag == 'p'
+                                    assign b_tag_var = 'paragraph'
+                                  endif
+                                -%}
+                                <{{ b_tag }} class="fc-badge-{{ section.id }}"
+                                  style="font-size:{{ block.settings.badge_font_size | default: 10 | divided_by: 4.0 }}cqi;color:{{ block.settings.badge_text_color }};background:{{ block.settings.badge_bg_color }};padding:{{ block.settings.badge_pad_y | default: 4 | divided_by: 4.0 }}cqi {{ block.settings.badge_pad_x | default: 8 | divided_by: 4.0 }}cqi;border-radius:{{ block.settings.badge_radius | default: 2 | divided_by: 4.0 }}cqi;font-family:var(--font-{{ b_tag_var }}--family);font-weight:var(--font-{{ b_tag_var }}--weight);font-style:var(--font-{{ b_tag_var }}--style);"
+                                  {{ block.shopify_attributes }}
+                                >{{ block.settings.badge_label }}</{{ b_tag }}>
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        </div>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  {% if show_card_plus %}
+                    <button type="button" class="fc-plus-{{ section.id }}" data-variant-id="{{ product.variants.first.id }}" aria-label="Add {{ product.title | escape }} to cart">
+                      <svg class="fc-plus-svg-{{ section.id }}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <line class="fc-plus-h-{{ section.id }}" x1="6" y1="12" x2="18" y2="12" stroke-width="2.5" stroke-linecap="round"/>
+                        <line class="fc-plus-v-{{ section.id }}" x1="12" y1="6" x2="12" y2="18" stroke-width="2.5" stroke-linecap="round"/>
+                        <polyline class="fc-check-{{ section.id }}" points="6,12.5 10,16.5 18,8.5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                      </svg>
+                    </button>
+                  {% endif %}
+                </div>
+                  {% endfor %}
+                {% endfor %}
+              {% else %}
+                {% for i in (1..10) %}
+                <div class="fc-card-{{ section.id }} swiper-slide">
+                  <div class="fc-card-inner-{{ section.id }}">
+                    <div class="fc-image-area-{{ section.id }}">
+                      <div class="fc-image-{{ section.id }}">
+                        {{ 'image' | placeholder_svg_tag }}
+                      </div>
+                    </div>
+                    <div class="fc-info-{{ section.id }}">
+                      <{{ title_text_tag }} class="fc-title-{{ section.id }}">Product Title</{{ title_text_tag }}>
+                      {% if show_price %}
+                        <div class="fc-price-{{ section.id }}">
+                          <{{ price_text_tag }} class="fc-price-current-{{ section.id }}">$19.99</{{ price_text_tag }}>
+                        </div>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            {% endif %}
+            </div>
+
+        {% if show_divider %}
+          <div class="featured-divider-{{ section.id }}" aria-hidden="true">&#x2014;&#x2014;&#x2014;&#x2014;&#x2014;&#x2014;&#x2014;&#x2014; OR &#x2014;&#x2014;&#x2014;&#x2014;&#x2014;&#x2014;&#x2014;&#x2014;</div>
+        {% endif %}
+
+        {% if use_button %}
+          {% if button != blank %}
+            {% if custom_url != blank or collection != blank or products != blank %}
+              <a
+                href="{% if custom_url != blank %}{{ custom_url }}{% elsif collection != blank %}{{ collection.url }}{% else %}{{ routes.collections_url }}/all{% endif %}"
+                {% if button_open_in_new_tab %}
+                  target="_blank"
+                {% endif %}
+                class="featured-button-{{ section.id }}"
+              >
+                <{{ shop_all_text_tag }} class="featured-button-inner-{{ section.id }} {{ shop_all_text_tag }}" style="margin:0;">
+                  {{ button }}
+                  {% if button_style == 'non_outline_arrow' or button_style == 'outline_arrow' %}
+                    <svg
+                      width="192"
+                      height="192"
+                      viewBox="0 0 192 192"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path d="M187.827 98.7858C188.123 98.4749 188.123 98.4749 188.123 98.1761C188.419 97.8652 188.419 97.5663 188.704 97.5663C189 96.9566 189 96.6458 189 96.0361C189 95.4263 189 94.8166 188.704 94.5058C188.704 94.195 188.408 93.8961 188.123 93.5852C188.123 93.2744 187.827 93.2744 187.827 92.9755L103.287 4.21945C102.41 3.29889 101.533 3 100.668 3C99.791 3 98.6295 3.31083 98.0488 4.21945C97.1719 5.14 96.8872 6.06058 96.8872 6.96919C96.8872 7.88974 97.1833 9.10918 98.0488 9.7189L175.587 92.0539H6.79206C4.75371 92.0539 3 93.895 3 96.0351C3 98.1751 4.75365 100.016 6.79206 100.016H175.575L97.7543 182.042C96.2967 183.572 96.2967 186.322 97.7543 187.852C99.2119 189.383 101.831 189.383 103.288 187.852L187.827 98.7858Z" fill="black"></path>
+                      <path fill-rule="evenodd" clip-rule="evenodd" d="M188.607 97.5657C188.432 97.5657 188.365 97.6788 188.27 97.8382C188.211 97.9378 188.141 98.0554 188.027 98.1748C188.027 98.4734 188.027 98.4734 187.731 98.7839L103.281 187.759C101.825 189.287 99.2085 189.287 97.7524 187.759C96.2963 186.23 96.2963 183.483 97.7524 181.954L175.492 100.013L6.88489 100.013C4.8486 100.013 3.09677 98.1739 3.09677 96.036C3.09677 93.8982 4.84866 92.059 6.88489 92.059L175.504 92.059L98.0465 9.80878C97.182 9.19968 96.8862 7.9815 96.8862 7.0619C96.8862 6.15422 97.1706 5.2346 98.0465 4.315C98.6267 3.40732 99.787 3.0968 100.663 3.0968C101.527 3.0968 102.403 3.39539 103.279 4.315L187.731 92.9796C187.731 93.1274 187.804 93.2021 187.877 93.2774C187.952 93.3543 188.027 93.4319 188.027 93.5887C188.046 93.6098 188.066 93.6308 188.085 93.6518C188.338 93.9267 188.584 94.1935 188.606 94.4689C188.607 94.482 188.607 94.4951 188.607 94.5083C188.903 94.8188 188.903 95.4279 188.903 96.037C188.903 96.6461 188.903 96.9566 188.607 97.5657ZM191.489 93.2767C191.79 93.8661 191.89 94.4204 191.934 94.7363C192.001 95.2226 192 95.7194 192 95.9856L192 96.037C192 96.0544 192 96.0729 192 96.0926C192 96.3523 192.001 96.8096 191.924 97.2931C191.828 97.8884 191.64 98.41 191.393 98.9184L190.546 100.663H190.212C190.127 100.759 190.038 100.852 189.988 100.905L189.974 100.92L105.527 189.891C102.85 192.701 98.1865 192.704 95.51 189.895C94.1476 188.464 93.5636 186.587 93.5636 184.857C93.5636 183.128 94.1468 181.252 95.5071 179.822M191.489 93.2767C191.316 92.7908 191.078 92.4357 190.938 92.2406C190.903 92.1912 190.866 92.142 190.828 92.0939V91.7408L105.522 2.17912C104.076 0.661813 102.397 0 100.663 0C99.3914 0 97.0569 0.401401 95.6212 2.37737C94.3151 3.83819 93.7895 5.45521 93.7895 7.0619C93.7895 8.26663 94.1183 10.6061 95.9608 12.111L168.333 88.9622L6.88489 88.9622C2.9981 88.9622 0 92.3316 0 96.036C0 99.7405 2.99801 103.11 6.88489 103.11L168.285 103.11" fill="black"></path>
+                      <path d="M169.5 104L16.5 102.5V90H171L97.5 10.5V7L107.5 4.5C131.167 29.6667 180.2 81.5 187 87.5C193.8 93.5 191.5 99 189.5 101L105.5 184L94 181.5L169.5 104Z" fill="black"></path>
+                    </svg>
+                  {% endif %}
+                </{{ shop_all_text_tag }}>
+              </a>
+            {% endif %}
+          {% endif %}
+        {% endif %}
+
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/swiper@12/swiper-bundle.min.js"></script>
+
+<script>
+  function initFeaturedNoTabs{{ section.id | replace: '-', '_' }}() {
+    const sectionEl = document.querySelector('#shopify-section-{{ section.id }}');
+    if (!sectionEl) return;
+
+    /* ── Cleanup previous instances (prevents leaks on editor reload) ── */
+    if (sectionEl._fcSwiperCache) {
+      sectionEl._fcSwiperCache.forEach(sw => { if (sw) sw.destroy(true, true); });
+      sectionEl._fcSwiperCache = null;
+      sectionEl._fcSwiper = null;
+    } else if (sectionEl._fcSwiper) {
+      sectionEl._fcSwiper.destroy(true, true);
+      sectionEl._fcSwiper = null;
+    }
+    if (sectionEl._fcVideoObserver) {
+      sectionEl._fcVideoObserver.disconnect();
+      sectionEl._fcVideoObserver = null;
+    }
+
+    /* ── Shared utilities ── */
+    function applyCardBackgrounds(container) {
+      const root = container || sectionEl;
+      root.querySelectorAll('.fc-card-inner-{{ section.id }}').forEach(card => {
+        const bg = card.dataset.cardBg;
+        if (bg) card.style.backgroundColor = bg;
+      });
+    }
+
+    function initVideoObserver(container) {
+      if (sectionEl._fcVideoObserver) {
+        sectionEl._fcVideoObserver.disconnect();
+      }
+      const root = container || sectionEl;
+      const videos = root.querySelectorAll('video');
+      if (!videos.length) return;
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const video = entry.target;
+          if (entry.isIntersecting) {
+            const p = video.play();
+            if (p !== undefined) p.catch(() => {});
+          } else {
+            video.pause();
+          }
+        });
+      }, { root: null, rootMargin: '0px', threshold: 0.4 });
+      videos.forEach(video => {
+        video.muted = true;
+        video.playsInline = true;
+        video.loop = true;
+        observer.observe(video);
+      });
+      sectionEl._fcVideoObserver = observer;
+    }
+
+    function initATCButtons(container) {
+      const root = container || sectionEl;
+      root.querySelectorAll('.fc-plus-{{ section.id }}').forEach(btn => {
+        if (btn.dataset.atcBound) return;
+        btn.dataset.atcBound = '1';
+        btn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (btn.classList.contains('fc-plus-loading')) return;
+          btn.classList.add('fc-plus-loading');
+          const variantId = btn.dataset.variantId;
+          try {
+            const res = await fetch('/cart/add.js', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ id: parseInt(variantId), quantity: 1 })
+            });
+            if (!res.ok) throw new Error('Add to cart failed');
+            btn.classList.remove('fc-plus-loading');
+            btn.classList.add('fc-plus-success');
+            setTimeout(() => btn.classList.remove('fc-plus-success'), 1600);
+          } catch (err) {
+            btn.classList.remove('fc-plus-loading');
+            console.error('ATC error:', err);
+          }
+        });
+      });
+    }
+
+    function createSwiper(sliderEl) {
+      if (!sliderEl) return null;
+      sliderEl.classList.remove('preview');
+      return new Swiper(sliderEl, {
+        speed: 300,
+        loop: true,
+        loopAdditionalSlides: 1,
+        centeredSlides: true,
+        touchRatio: 1,
+        touchAngle: 30,
+        threshold: 5,
+        grabCursor: true,
+        touchEventsTarget: 'wrapper',
+        touchStartPreventDefault: false,
+        passiveListeners: true,
+        navigation: {
+          nextEl: '.featured-btn-next-{{ section.id }}',
+          prevEl: '.featured-btn-prev-{{ section.id }}',
+        },
+        on: {
+          init: function() {
+            applyCardBackgrounds(sliderEl.closest('.fc-tabpanel-{{ section.id }}') || sectionEl);
+            initVideoObserver(sliderEl.closest('.fc-tabpanel-{{ section.id }}') || sectionEl);
+          }
+        },
+        breakpoints: {
+          320: {
+            spaceBetween: parseInt(sliderEl.dataset.gapMobile || 0),
+            slidesPerView: parseFloat(sliderEl.dataset.viewMobile || 1),
+          },
+          768: {
+            spaceBetween: parseInt(sliderEl.dataset.gap || 0),
+            slidesPerView: parseFloat(sliderEl.dataset.view || 3),
+          },
+          1024: {
+            spaceBetween: parseInt(sliderEl.dataset.gap || 0),
+            slidesPerView: parseFloat(sliderEl.dataset.view || 3),
+          }
+        }
+      });
+    }
+
+    /* ── Mode detection ── */
+    const tabsEnabled = {{ tabs_enable | default: false }};
+    const tabMode = '{{ _tab_mode }}';
+    const deepLinkEnabled = {{ tabs_deep_link | default: false }};
+    const defaultTabIndex = {{ _default_tab_index | default: 0 }};
+
+    if (tabsEnabled && tabMode !== 'fallback') {
+      /* ── Tab mode ── */
+      const panels = sectionEl.querySelectorAll('.fc-tabpanel-{{ section.id }}');
+      const tabs = sectionEl.querySelectorAll('.fc-tab-{{ section.id }}');
+      const swiperCache = [];
+      sectionEl._fcSwiperCache = swiperCache;
+      let activeIndex = -1;
+
+      function activateTab(index) {
+        if (index === activeIndex) return;
+        /* Disable old Swiper (keep alive for instant re-switch) */
+        if (activeIndex >= 0 && swiperCache[activeIndex]) {
+          swiperCache[activeIndex].disable();
+        }
+        /* Update ARIA on tabs */
+        tabs.forEach((tab, i) => {
+          const isActive = i === index;
+          tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          tab.setAttribute('tabindex', isActive ? '0' : '-1');
+        });
+        /* Toggle panels + slider visibility */
+        panels.forEach((panel, i) => {
+          const isActive = i === index;
+          panel.classList.toggle('fc-tabpanel-active', isActive);
+          if (isActive) {
+            panel.removeAttribute('hidden');
+          } else {
+            panel.setAttribute('hidden', '');
+          }
+          /* Toggle .active on the slider inside this panel (controls display: none/flex) */
+          const slider = panel.querySelector('.featured-slider-{{ section.id }}');
+          if (slider) slider.classList.toggle('active', isActive);
+        });
+        activeIndex = index;
+        /* Init or re-enable Swiper for active panel */
+        const activePanel = panels[index];
+        if (activePanel) {
+          const sliderEl = activePanel.querySelector('.featured-slider-{{ section.id }}');
+          if (sliderEl) {
+            if (swiperCache[index]) {
+              /* Re-enable cached Swiper — near-instant (~5ms vs ~100ms rebuild) */
+              swiperCache[index].enable();
+              swiperCache[index].update();
+              initVideoObserver(activePanel);
+            } else {
+              /* First activation — create Swiper (one-time cost per tab) */
+              swiperCache[index] = createSwiper(sliderEl);
+              initATCButtons(activePanel);
+            }
+            sectionEl._fcSwiper = swiperCache[index];
+          }
+        }
+        /* Update URL hash if deep linking enabled */
+        if (deepLinkEnabled && tabs[index]) {
+          const label = tabs[index].textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          history.replaceState(null, '', '#' + label);
+        }
+      }
+
+      /* Click handlers */
+      tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => activateTab(i));
+      });
+
+      /* Keyboard navigation (arrow keys, Home, End) */
+      tabs.forEach((tab) => {
+        tab.addEventListener('keydown', (e) => {
+          let newIndex = activeIndex;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            newIndex = (activeIndex + 1) % tabs.length;
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            newIndex = (activeIndex - 1 + tabs.length) % tabs.length;
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            newIndex = 0;
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            newIndex = tabs.length - 1;
+          }
+          if (newIndex !== activeIndex) {
+            activateTab(newIndex);
+            tabs[newIndex].focus();
+          }
+        });
+      });
+
+      /* Deep link check */
+      let startIndex = defaultTabIndex;
+      if (deepLinkEnabled && window.location.hash) {
+        const hash = window.location.hash.substring(1).toLowerCase();
+        tabs.forEach((tab, i) => {
+          const label = tab.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          if (label === hash) startIndex = i;
+        });
+      }
+      activateTab(startIndex);
+
+    } else {
+      /* ── Fallback mode (original behavior) ── */
+      const sliderEl = sectionEl.querySelector('.featured-slider-{{ section.id }}');
+      if (!sliderEl) return;
+      sectionEl._fcSwiper = createSwiper(sliderEl);
+      initATCButtons(sectionEl);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', initFeaturedNoTabs{{ section.id | replace: '-', '_' }});
+
+  if (Shopify.designMode) {
+    document.addEventListener('shopify:section:load', initFeaturedNoTabs{{ section.id | replace: '-', '_' }});
+
+    document.addEventListener('shopify:block:select', function(e) {
+      if (e.detail.sectionId !== '{{ section.id }}') return;
+      const sectionEl = document.querySelector('#shopify-section-{{ section.id }}');
+      if (!sectionEl) return;
+      const panels = sectionEl.querySelectorAll('.fc-tabpanel-{{ section.id }}');
+      const tabs = sectionEl.querySelectorAll('.fc-tab-{{ section.id }}');
+      if (!panels.length || !tabs.length) return;
+      /* Find which panel contains the selected block */
+      const blockEl = sectionEl.querySelector('[data-shopify-block-id="' + e.detail.blockId + '"]');
+      if (!blockEl) return;
+      const panel = blockEl.closest('.fc-tabpanel-{{ section.id }}');
+      if (!panel) return;
+      const panelIndex = Array.from(panels).indexOf(panel);
+      if (panelIndex >= 0) {
+        /* Simulate tab click to activate */
+        tabs[panelIndex].click();
+      }
+    });
+  }
+</script>
+
+
+
+{% schema %}
+{"name":"Featured","settings":[{"type":"paragraph","content":"⚠️ Save to display section correctly"},{"type":"header","content":"Content"},{"type":"range","id":"content_max_width","min":0,"max":100,"step":2,"unit":"%","label":"Max width","default":80},{"type":"text_alignment","id":"content_align","label":"Alignment","default":"center"},{"type":"text_alignment","id":"content_align_mobile","label":"Alignment - mobile","default":"center"},{"type":"header","content":"Collection"},{"type":"collection","id":"collection","label":"Collection"},{"type":"range","id":"products_show","min":4,"max":40,"step":1,"label":"Products to show","default":10},{"type":"product_list","id":"products","label":"Products","info":"Leave collection blank to choose products from list"},{"type":"url","id":"custom_url","label":"Custom 'Shop all' button link"},{"type":"color","label":"Shape color","id":"shape_color","default":"#F7F7F7","info":"Color of the decorative background shape. Independent of card background.","visible_if":"{{ section.settings.show_shape }}"},{"type":"select","id":"background_style","label":"Background style","default":"solid","options":[{"label":"Solid","value":"solid"},{"label":"Gradient","value":"gradient"}]},{"type":"color","label":"Background color","id":"background_color","default":"#FFFFFF","visible_if":"{{ section.settings.background_style == 'solid' }}"},{"type":"color_background","id":"background_gradient","label":"Gradient","default":"linear-gradient(180deg, #FFFFFF 0%, #F2F2F2 100%)","visible_if":"{{ section.settings.background_style == 'gradient' }}"},{"type":"range","id":"slider_view","min":1,"max":5,"step":0.5,"label":"Products to show","default":3.5},{"type":"range","id":"slider_view_mobile","min":1,"max":5,"step":0.1,"label":"Products to show - mobile","default":1},{"type":"checkbox","id":"slider_advanced","label":"Advanced settings","default":false},{"type":"range","id":"slider_gap","min":0,"max":100,"step":2,"unit":"px","label":"Gap","default":10,"visible_if":"{{ section.settings.slider_advanced }}"},{"type":"range","id":"slider_gap_mobile","min":0,"max":100,"step":2,"unit":"px","label":"Gap - mobile","default":10,"visible_if":"{{ section.settings.slider_advanced }}"},{"type":"range","id":"slider_mt","min":0,"max":100,"step":2,"unit":"px","label":"Heading to cards spacing","default":40},{"type":"range","id":"slider_mt_mobile","min":0,"max":100,"step":2,"unit":"px","label":"Heading to cards spacing - mobile","default":32},{"type":"range","id":"header_mb","min":0,"max":100,"step":2,"unit":"px","label":"Header bottom margin","default":0},{"type":"range","id":"header_mb_mobile","min":0,"max":100,"step":2,"unit":"px","label":"Header bottom margin - mobile","default":0},{"type":"header","content":"Tabs"},{"type":"checkbox","id":"tabs_enable","label":"Enable tabs","default":false,"info":"Add 'Tab' blocks to define product tabs. Existing collection/product settings are used as fallback."},{"type":"checkbox","id":"tabs_show_desktop","label":"Show tabs on desktop","default":true,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"checkbox","id":"tabs_show_mobile","label":"Show tabs on mobile","default":true,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tabs_default","min":1,"max":10,"step":1,"label":"Default active tab","default":1,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"checkbox","id":"tabs_deep_link","label":"Enable deep linking","default":false,"info":"Allows linking directly to a tab via URL hash.","visible_if":"{{ section.settings.tabs_enable }}"},{"type":"header","content":"Tab layout","visible_if":"{{ section.settings.tabs_enable }}"},{"type":"select","id":"tabs_align","label":"Alignment","default":"center","options":[{"label":"Left","value":"left"},{"label":"Center","value":"center"},{"label":"Right","value":"right"}],"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"checkbox","id":"tabs_full_width","label":"Full width tabs","default":false,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tabs_gap","min":0,"max":50,"step":2,"unit":"px","label":"Gap between tabs","default":8,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tabs_gap_mobile","min":0,"max":50,"step":2,"unit":"px","label":"Gap between tabs - mobile","default":8,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tabs_content_gap","min":0,"max":60,"step":2,"unit":"px","label":"Gap below tabs","default":0,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tabs_content_gap_mobile","min":0,"max":60,"step":2,"unit":"px","label":"Gap below tabs - mobile","default":0,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tabs_mt","min":0,"max":100,"step":2,"unit":"px","label":"Tabs margin top","default":24,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tabs_mt_mobile","min":0,"max":100,"step":2,"unit":"px","label":"Tabs margin top - mobile","default":20,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"header","content":"Tab style","visible_if":"{{ section.settings.tabs_enable }}"},{"type":"select","id":"tab_active_style","label":"Active tab style","default":"underline","options":[{"label":"Underline","value":"underline"},{"label":"Pill","value":"pill"},{"label":"Boxed","value":"boxed"}],"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"select","id":"tab_text_tag","label":"Tab HTML tag","default":"span","info":"Controls font inheritance from theme typography settings.","options":[{"label":"H1","value":"h1"},{"label":"H2","value":"h2"},{"label":"H3","value":"h3"},{"label":"H4","value":"h4"},{"label":"H5","value":"h5"},{"label":"H6","value":"h6"},{"label":"Paragraph","value":"p"},{"label":"Span (inherit)","value":"span"}],"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tab_text_size","min":8,"max":40,"step":1,"unit":"px","label":"Font size","default":16,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tab_text_size_mobile","min":8,"max":40,"step":1,"unit":"px","label":"Font size - mobile","default":14,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"select","id":"tab_text_transform","label":"Text transform","default":"none","options":[{"label":"None","value":"none"},{"label":"Uppercase","value":"uppercase"},{"label":"Lowercase","value":"lowercase"},{"label":"Capitalize","value":"capitalize"}],"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tab_letter_spacing","min":0,"max":10,"step":1,"unit":"px","label":"Letter spacing","default":0,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"header","content":"Tab colors","visible_if":"{{ section.settings.tabs_enable }}"},{"type":"color","id":"tab_text_color","label":"Text color","default":"#6B7280","visible_if":"{{ section.settings.tabs_enable }}"},{"type":"color","id":"tab_active_text_color","label":"Active text color","default":"#121212","visible_if":"{{ section.settings.tabs_enable }}"},{"type":"color","id":"tab_hover_text_color","label":"Hover text color","default":"#374151","visible_if":"{{ section.settings.tabs_enable }}"},{"type":"color","id":"tab_bg_color","label":"Background","default":"#FFFFFF","visible_if":"{{ section.settings.tabs_enable and section.settings.tab_active_style != 'underline' }}"},{"type":"color","id":"tab_active_bg_color","label":"Active background","default":"#121212","visible_if":"{{ section.settings.tabs_enable and section.settings.tab_active_style != 'underline' }}"},{"type":"color","id":"tab_hover_bg_color","label":"Hover background","default":"#F3F4F6","visible_if":"{{ section.settings.tabs_enable and section.settings.tab_active_style != 'underline' }}"},{"type":"color","id":"tab_border_color","label":"Border color","default":"#E5E7EB","visible_if":"{{ section.settings.tabs_enable and section.settings.tab_active_style == 'boxed' }}"},{"type":"color","id":"tab_active_border_color","label":"Active border color","default":"#121212","visible_if":"{{ section.settings.tabs_enable and section.settings.tab_active_style == 'boxed' }}"},{"type":"color","id":"tab_hover_border_color","label":"Hover border color","default":"#9CA3AF","visible_if":"{{ section.settings.tabs_enable and section.settings.tab_active_style == 'boxed' }}"},{"type":"header","content":"Tab shape & spacing","visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tab_border_width","min":0,"max":5,"step":1,"unit":"px","label":"Border width","default":1,"visible_if":"{{ section.settings.tabs_enable and section.settings.tab_active_style == 'boxed' }}"},{"type":"range","id":"tab_radius","min":0,"max":100,"step":2,"unit":"px","label":"Roundness","default":100,"visible_if":"{{ section.settings.tabs_enable and section.settings.tab_active_style != 'underline' }}"},{"type":"range","id":"tab_underline_thickness","min":1,"max":6,"step":1,"unit":"px","label":"Underline thickness","default":2,"visible_if":"{{ section.settings.tabs_enable and section.settings.tab_active_style == 'underline' }}"},{"type":"range","id":"tab_underline_offset","min":0,"max":12,"step":1,"unit":"px","label":"Underline offset","default":4,"visible_if":"{{ section.settings.tabs_enable and section.settings.tab_active_style == 'underline' }}"},{"type":"range","id":"tab_pad_x","min":0,"max":40,"step":2,"unit":"px","label":"Padding horizontal","default":20,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tab_pad_x_mobile","min":0,"max":40,"step":2,"unit":"px","label":"Padding horizontal - mobile","default":16,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tab_pad_y","min":0,"max":30,"step":2,"unit":"px","label":"Padding vertical","default":10,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tab_pad_y_mobile","min":0,"max":30,"step":2,"unit":"px","label":"Padding vertical - mobile","default":8,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"range","id":"tab_transition_duration","min":100,"max":800,"step":50,"unit":"ms","label":"Transition duration","default":250,"visible_if":"{{ section.settings.tabs_enable }}"},{"type":"header","content":"Product"},{"type":"text_alignment","id":"slide_content_align","label":"Alignment","default":"center"},{"type":"text_alignment","id":"slide_content_align_mobile","label":"Alignment - mobile","default":"center"},{"type":"header","content":"Image"},{"type":"select","id":"image_hover_type","label":"Image hover effect","default":"none","options":[{"label":"None","value":"none"},{"label":"Zoom","value":"zoom"},{"label":"Swap to alternate image","value":"swap"}]},{"type":"range","id":"hover_image_index","min":2,"max":10,"step":1,"label":"Hover image position","default":2,"info":"Which product image to show on hover (2 = second image).","visible_if":"{{ section.settings.image_hover_type == 'swap' }}"},{"type":"range","id":"image_index","min":1,"max":6,"step":1,"label":"Primary image index","default":1,"info":"Select which product image to show (1 = featured image). Falls back to image 1 if product has fewer images."},{"type":"range","id":"image_height","min":0,"max":800,"step":10,"unit":"px","label":"Image height (0 = use aspect ratio)","default":0},{"type":"range","id":"image_height_mobile","min":0,"max":600,"step":10,"unit":"px","label":"Image height - mobile (0 = use aspect ratio)","default":0},{"type":"range","id":"card_radius","min":0,"max":40,"step":2,"unit":"px","label":"Card border radius","default":18},{"type":"color","id":"card_bg_color","label":"Card background","default":"#F7F7F7","info":"Default card background. Overridden per-product via metafield 'custom.product_background_color'."},{"type":"color","id":"image_area_bg_color","label":"Image area background","default":"#F7F7F7"},{"type":"header","content":"Shape"},{"type":"checkbox","id":"show_shape","label":"Show shape","default":true},{"type":"header","content":"Card spacing"},{"type":"range","id":"card_padding_top","min":0,"max":40,"step":2,"unit":"px","label":"Card padding top","default":0},{"type":"range","id":"card_padding_right","min":0,"max":40,"step":2,"unit":"px","label":"Card padding right","default":0},{"type":"range","id":"card_padding_bottom","min":0,"max":40,"step":2,"unit":"px","label":"Card padding bottom","default":0},{"type":"range","id":"card_padding_left","min":0,"max":40,"step":2,"unit":"px","label":"Card padding left","default":0},{"type":"range","id":"image_to_info_gap","min":0,"max":40,"step":2,"unit":"px","label":"Image-to-info gap","default":0},{"type":"range","id":"info_padding_top","min":0,"max":60,"step":2,"unit":"px","label":"Info padding top","default":12},{"type":"range","id":"info_padding_right","min":0,"max":60,"step":2,"unit":"px","label":"Info padding right","default":14},{"type":"range","id":"info_padding_bottom","min":0,"max":60,"step":2,"unit":"px","label":"Info padding bottom","default":14},{"type":"range","id":"info_padding_left","min":0,"max":60,"step":2,"unit":"px","label":"Info padding left","default":14},{"type":"range","id":"image_zoom","min":10,"max":18,"step":1,"label":"Image zoom","default":10,"info":"Scale image within its frame. 10 = 1.0× (no zoom), 18 = 1.8× (maximum zoom)."},{"type":"range","id":"image_area_radius","min":0,"max":40,"step":1,"unit":"px","label":"Image area roundness","default":0},{"type":"checkbox","id":"box_image_area","label":"Image area box","default":false,"info":"Adds visible padding/frame around the image inside the card."},{"type":"range","id":"image_box_padding","min":0,"max":30,"step":1,"unit":"px","label":"Image box padding","default":8,"visible_if":"{{ section.settings.box_image_area }}"},{"type":"color","id":"image_box_bg","label":"Image box background","default":"#F7F7F7","visible_if":"{{ section.settings.box_image_area }}"},{"type":"range","id":"image_box_radius","min":0,"max":40,"step":1,"unit":"px","label":"Image box roundness","default":12,"visible_if":"{{ section.settings.box_image_area }}"},{"type":"header","content":"Card shadow"},{"type":"range","id":"card_shadow_y","min":0,"max":20,"step":1,"unit":"px","label":"Shadow Y offset","default":0},{"type":"range","id":"card_shadow_blur","min":0,"max":40,"step":1,"unit":"px","label":"Shadow blur","default":0},{"type":"range","id":"card_shadow_opacity","min":0,"max":50,"step":1,"unit":"%","label":"Shadow opacity","default":0},{"type":"header","content":"Card + button"},{"type":"checkbox","id":"show_card_plus","label":"Show + button","default":true},{"type":"color","id":"card_plus_color","label":"Button background","default":"#1a73e8","visible_if":"{{ section.settings.show_card_plus }}"},{"type":"color","id":"plus_icon_color","label":"Icon color","default":"#ffffff","visible_if":"{{ section.settings.show_card_plus }}"},{"type":"range","id":"plus_radius","min":0,"max":50,"step":1,"unit":"%","label":"+ button roundness","default":50,"visible_if":"{{ section.settings.show_card_plus }}"},{"type":"color","id":"plus_success_bg","label":"+ button success background","default":"#22c55e","visible_if":"{{ section.settings.show_card_plus }}"},{"type":"color","id":"plus_success_icon","label":"+ button success icon color","default":"#ffffff","visible_if":"{{ section.settings.show_card_plus }}"},{"type":"range","id":"plus_size","min":24,"max":60,"step":2,"unit":"px","label":"Button size","default":38,"visible_if":"{{ section.settings.show_card_plus }}"},{"type":"range","id":"plus_offset_x","min":-50,"max":100,"step":2,"unit":"px","label":"Horizontal offset","default":0,"info":"Distance from right edge. Negative = hanging outside card.","visible_if":"{{ section.settings.show_card_plus }}"},{"type":"range","id":"plus_offset_y","min":-50,"max":100,"step":2,"unit":"px","label":"Vertical offset","default":0,"info":"Distance from top edge. Negative = hanging above card.","visible_if":"{{ section.settings.show_card_plus }}"},{"type":"header","content":"Product title"},{"type":"select","id":"title_align","label":"Alignment","default":"auto","options":[{"label":"Global (inherits Product section alignment)","value":"auto"},{"label":"Left","value":"left"},{"label":"Center","value":"center"},{"label":"Right","value":"right"}]},{"type":"select","id":"title_align_mobile","label":"Alignment - mobile","default":"auto","options":[{"label":"Global (inherits Product section alignment)","value":"auto"},{"label":"Left","value":"left"},{"label":"Center","value":"center"},{"label":"Right","value":"right"}]},{"type":"range","id":"title_size","min":0,"max":40,"step":1,"unit":"px","label":"Font size","default":28},{"type":"range","id":"title_size_mobile","min":0,"max":40,"step":1,"unit":"px","label":"Font size - mobile","default":24},{"type":"range","id":"title_height","min":50,"max":200,"step":10,"unit":"%","label":"Line height","default":130},{"type":"select","id":"title_text_tag","label":"HTML tag","default":"span","info":"Controls font inheritance from theme typography settings.","options":[{"label":"H1","value":"h1"},{"label":"H2","value":"h2"},{"label":"H3","value":"h3"},{"label":"H4","value":"h4"},{"label":"H5","value":"h5"},{"label":"H6","value":"h6"},{"label":"Paragraph","value":"p"},{"label":"Span (inherit)","value":"span"}]},{"type":"header","content":"Vendor"},{"type":"checkbox","id":"show_vendor","label":"Show vendor","default":true},{"type":"select","id":"vendor_align","label":"Alignment","default":"auto","options":[{"label":"Global (inherits Product section alignment)","value":"auto"},{"label":"Left","value":"left"},{"label":"Center","value":"center"},{"label":"Right","value":"right"}],"visible_if":"{{ section.settings.show_vendor }}"},{"type":"select","id":"vendor_align_mobile","label":"Alignment - mobile","default":"auto","options":[{"label":"Global (inherits Product section alignment)","value":"auto"},{"label":"Left","value":"left"},{"label":"Center","value":"center"},{"label":"Right","value":"right"}],"visible_if":"{{ section.settings.show_vendor }}"},{"type":"range","id":"vendor_size","min":0,"max":40,"step":1,"unit":"px","label":"Font size","default":14,"visible_if":"{{ section.settings.show_vendor }}"},{"type":"range","id":"vendor_size_mobile","min":0,"max":40,"step":1,"unit":"px","label":"Font size - mobile","default":14,"visible_if":"{{ section.settings.show_vendor }}"},{"type":"checkbox","id":"vendor_advanced","label":"Advanced settings","default":false,"visible_if":"{{ section.settings.show_vendor }}"},{"type":"range","id":"vendor_height","min":50,"max":200,"step":10,"unit":"%","label":"Line height","default":150,"visible_if":"{{ section.settings.vendor_advanced and section.settings.show_vendor }}"},{"type":"range","id":"vendor_mt","min":0,"max":100,"step":2,"unit":"px","label":"Margin top","default":16,"visible_if":"{{ section.settings.vendor_advanced and section.settings.show_vendor }}"},{"type":"range","id":"vendor_mt_mobile","min":0,"max":100,"step":2,"unit":"px","label":"Margin top - mobile","default":16,"visible_if":"{{ section.settings.vendor_advanced and section.settings.show_vendor }}"},{"type":"select","id":"vendor_text_tag","label":"HTML tag","default":"span","info":"Controls font inheritance from theme typography settings.","visible_if":"{{ section.settings.show_vendor }}","options":[{"label":"H1","value":"h1"},{"label":"H2","value":"h2"},{"label":"H3","value":"h3"},{"label":"H4","value":"h4"},{"label":"H5","value":"h5"},{"label":"H6","value":"h6"},{"label":"Paragraph","value":"p"},{"label":"Span (inherit)","value":"span"}]},{"type":"header","content":"Price"},{"type":"checkbox","id":"show_price","label":"Show price","default":true},{"type":"select","id":"price_align","label":"Alignment","default":"auto","options":[{"label":"Global (inherits Product section alignment)","value":"auto"},{"label":"Left","value":"left"},{"label":"Center","value":"center"},{"label":"Right","value":"right"}],"visible_if":"{{ section.settings.show_price }}"},{"type":"select","id":"price_align_mobile","label":"Alignment - mobile","default":"auto","options":[{"label":"Global (inherits Product section alignment)","value":"auto"},{"label":"Left","value":"left"},{"label":"Center","value":"center"},{"label":"Right","value":"right"}],"visible_if":"{{ section.settings.show_price }}"},{"type":"range","id":"price_size","min":0,"max":40,"step":1,"unit":"px","label":"Font size","default":16,"visible_if":"{{ section.settings.show_price }}"},{"type":"range","id":"price_size_mobile","min":0,"max":40,"step":1,"unit":"px","label":"Font size - mobile","default":16,"visible_if":"{{ section.settings.show_price }}"},{"type":"checkbox","id":"price_advanced","label":"Advanced settings","default":false,"visible_if":"{{ section.settings.show_price }}"},{"type":"range","id":"price_height","min":50,"max":200,"step":10,"unit":"%","label":"Line height","default":150,"visible_if":"{{ section.settings.price_advanced and section.settings.show_price }}"},{"type":"range","id":"price_mt","min":0,"max":100,"step":2,"unit":"px","label":"Margin top","default":16,"visible_if":"{{ section.settings.price_advanced and section.settings.show_price }}"},{"type":"range","id":"price_mt_mobile","min":0,"max":100,"step":2,"unit":"px","label":"Margin top - mobile","default":16,"visible_if":"{{ section.settings.price_advanced and section.settings.show_price }}"},{"type":"checkbox","id":"price_compare","label":"Show compare-at price","default":true,"visible_if":"{{ section.settings.show_price }}"},{"type":"select","id":"price_text_tag","label":"HTML tag","default":"span","info":"Controls font inheritance from theme typography settings.","visible_if":"{{ section.settings.show_price }}","options":[{"label":"H1","value":"h1"},{"label":"H2","value":"h2"},{"label":"H3","value":"h3"},{"label":"H4","value":"h4"},{"label":"H5","value":"h5"},{"label":"H6","value":"h6"},{"label":"Paragraph","value":"p"},{"label":"Span (inherit)","value":"span"}]},{"type":"header","content":"Badges"},{"type":"select","id":"badge_position","label":"Badge placement","default":"price","options":[{"label":"Inline with price","value":"price"},{"label":"On image – top left","value":"image-tl"},{"label":"On image – top right","value":"image-tr"},{"label":"On image – bottom left","value":"image-bl"},{"label":"On image – bottom right","value":"image-br"}]},{"type":"range","id":"badge_offset_x","min":0,"max":40,"step":1,"unit":"px","label":"Badge horizontal offset","default":8,"visible_if":"{{ section.settings.badge_position != 'price' }}"},{"type":"range","id":"badge_offset_y","min":0,"max":40,"step":1,"unit":"px","label":"Badge vertical offset","default":8,"visible_if":"{{ section.settings.badge_position != 'price' }}"},{"type":"header","content":"'Shop all' button"},{"type":"checkbox","id":"use_button","label":"Show 'Shop all' button","default":true},{"type":"text","id":"button","label":"Button label","default":"Shop all","info":"Leave the label blank to hide the button.","visible_if":"{{ section.settings.use_button }}"},{"type":"checkbox","id":"button_open_in_new_tab","label":"Open link in new tab","default":false,"visible_if":"{{ section.settings.use_button }}"},{"type":"select","id":"button_style","label":"Style","default":"outline","options":[{"label":"Link","value":"link"},{"label":"Non-outline","value":"non_outline"},{"label":"Non-outline & arrow","value":"non_outline_arrow"},{"label":"Outline","value":"outline"},{"label":"Outline & arrow","value":"outline_arrow"}],"visible_if":"{{ section.settings.use_button }}"},{"type":"range","id":"button_size","min":0,"max":30,"step":1,"unit":"px","label":"Font size","default":16,"visible_if":"{{ section.settings.use_button }}"},{"type":"range","id":"button_size_mobile","min":0,"max":30,"step":1,"unit":"px","label":"Font size - mobile","default":16,"visible_if":"{{ section.settings.use_button }}"},{"type":"checkbox","id":"button_advanced","label":"Advanced settings","default":false,"visible_if":"{{ section.settings.use_button }}"},{"type":"range","id":"button_height","min":50,"max":200,"step":10,"unit":"%","label":"Line height","default":100,"visible_if":"{{ section.settings.button_advanced and section.settings.use_button }}"},{"type":"range","id":"button_padding_vertical","min":0,"max":100,"step":2,"unit":"px","label":"Padding vertical","default":16,"visible_if":"{{ section.settings.button_advanced and section.settings.button_style != 'link' and section.settings.use_button }}"},{"type":"range","id":"button_padding_vertical_mobile","min":0,"max":100,"step":2,"unit":"px","label":"Padding vertical - mobile","default":16,"visible_if":"{{ section.settings.button_advanced and section.settings.button_style != 'link' and section.settings.use_button }}"},{"type":"range","id":"button_padding_horizontal","min":0,"max":100,"step":2,"unit":"px","label":"Padding horizontal","default":32,"visible_if":"{{ section.settings.button_advanced and section.settings.button_style != 'link' and section.settings.use_button }}"},{"type":"range","id":"button_padding_horizontal_mobile","min":0,"max":100,"step":2,"unit":"px","label":"Padding horizontal - mobile","default":32,"visible_if":"{{ section.settings.button_advanced and section.settings.button_style != 'link' and section.settings.use_button }}"},{"type":"range","id":"button_radius","min":0,"max":100,"step":2,"unit":"px","label":"Roundness","default":100,"visible_if":"{{ section.settings.button_style != 'link' and section.settings.use_button }}"},{"type":"range","id":"button_border_thickness","min":1,"max":10,"step":1,"unit":"px","label":"Border thickness","default":1,"visible_if":"{{ section.settings.use_button and section.settings.button_style == 'outline' or section.settings.button_style == 'outline_arrow' }}"},{"type":"range","id":"button_mt","min":0,"max":100,"step":2,"unit":"px","label":"Margin top","default":16,"visible_if":"{{ section.settings.use_button and section.settings.button_advanced }}"},{"type":"range","id":"button_mt_mobile","min":0,"max":100,"step":2,"unit":"px","label":"Margin top - mobile","default":16,"visible_if":"{{ section.settings.use_button and section.settings.button_advanced }}"},{"type":"select","id":"button_width","label":"Width - desktop","default":"fit","visible_if":"{{ section.settings.use_button }}","options":[{"label":"Fit content","value":"fit"},{"label":"Full width","value":"full"},{"label":"50%","value":"50"},{"label":"75%","value":"75"}]},{"type":"select","id":"button_width_mobile","label":"Width - mobile","default":"full","visible_if":"{{ section.settings.use_button }}","options":[{"label":"Fit content","value":"fit"},{"label":"Full width","value":"full"},{"label":"50%","value":"50"},{"label":"75%","value":"75"}]},{"type":"select","id":"shop_all_text_tag","label":"Typography tag","default":"span","info":"Controls font inheritance from theme typography settings.","visible_if":"{{ section.settings.use_button }}","options":[{"label":"H1","value":"h1"},{"label":"H2","value":"h2"},{"label":"H3","value":"h3"},{"label":"H4","value":"h4"},{"label":"H5","value":"h5"},{"label":"H6","value":"h6"},{"label":"Paragraph","value":"p"},{"label":"Span (inherit)","value":"span"}]},{"type":"select","id":"button_align","label":"Button alignment","default":"auto","options":[{"label":"Left","value":"left"},{"label":"Center","value":"auto"},{"label":"Right","value":"right"}],"visible_if":"{{ section.settings.use_button }}"},{"type":"select","id":"button_align_mobile","label":"Button alignment - mobile","default":"auto","options":[{"label":"Left","value":"left"},{"label":"Center","value":"auto"},{"label":"Right","value":"right"}],"visible_if":"{{ section.settings.use_button }}"},{"type":"select","id":"button_hover_effect","label":"Hover effect","default":"color","options":[{"label":"Color change (default)","value":"color"},{"label":"Underline","value":"underline"},{"label":"Lift / float","value":"lift"},{"label":"None","value":"none"}],"visible_if":"{{ section.settings.use_button }}"},{"type":"header","content":"'Shop all' button hover colors","visible_if":"{{ section.settings.use_button and section.settings.button_hover_effect != 'none' }}"},{"type":"color","label":"Text hover","id":"see_all_hover_text_color","default":"#FFFFFF","visible_if":"{{ section.settings.use_button and section.settings.button_hover_effect != 'none' }}"},{"type":"color","label":"Background hover","id":"see_all_hover_bg_color","default":"#121212","visible_if":"{{ section.settings.use_button and section.settings.button_style != 'link' and section.settings.button_hover_effect != 'none' }}"},{"type":"color","label":"Border hover","id":"see_all_hover_border_color","default":"#121212","visible_if":"{{ section.settings.use_button and section.settings.button_style == 'outline' or section.settings.button_style == 'outline_arrow' and section.settings.button_hover_effect != 'none' }}"},{"type":"header","content":"'Shop all' button shadow","visible_if":"{{ section.settings.use_button }}"},{"type":"checkbox","id":"see_all_shadow_enable","label":"Enable shadow","default":false,"visible_if":"{{ section.settings.use_button }}"},{"type":"color","label":"Shadow color","id":"see_all_shadow_color","default":"#000000","visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_enable }}"},{"type":"range","id":"see_all_shadow_opacity","min":0,"max":100,"step":5,"unit":"%","label":"Shadow opacity","default":15,"visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_enable }}"},{"type":"range","id":"see_all_shadow_x","min":-30,"max":30,"step":1,"unit":"px","label":"Horizontal offset","default":0,"visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_enable }}"},{"type":"range","id":"see_all_shadow_y","min":-30,"max":30,"step":1,"unit":"px","label":"Vertical offset","default":4,"visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_enable }}"},{"type":"range","id":"see_all_shadow_blur","min":0,"max":60,"step":1,"unit":"px","label":"Blur","default":12,"visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_enable }}"},{"type":"range","id":"see_all_shadow_spread","min":-30,"max":30,"step":1,"unit":"px","label":"Spread","default":0,"visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_enable }}"},{"type":"checkbox","id":"see_all_shadow_hover_enable","label":"Enable hover shadow","default":false,"visible_if":"{{ section.settings.use_button }}"},{"type":"color","label":"Hover shadow color","id":"see_all_shadow_hover_color","default":"#000000","visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_hover_enable }}"},{"type":"range","id":"see_all_shadow_hover_opacity","min":0,"max":100,"step":5,"unit":"%","label":"Hover shadow opacity","default":20,"visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_hover_enable }}"},{"type":"range","id":"see_all_shadow_hover_x","min":-30,"max":30,"step":1,"unit":"px","label":"Hover horizontal offset","default":0,"visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_hover_enable }}"},{"type":"range","id":"see_all_shadow_hover_y","min":-30,"max":30,"step":1,"unit":"px","label":"Hover vertical offset","default":6,"visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_hover_enable }}"},{"type":"range","id":"see_all_shadow_hover_blur","min":0,"max":60,"step":1,"unit":"px","label":"Hover blur","default":18,"visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_hover_enable }}"},{"type":"range","id":"see_all_shadow_hover_spread","min":-30,"max":30,"step":1,"unit":"px","label":"Hover spread","default":0,"visible_if":"{{ section.settings.use_button and section.settings.see_all_shadow_hover_enable }}"},{"type":"header","content":"Divider (————OR————)"},{"type":"paragraph","content":"Separator text shown between product cards and the Shop all button."},{"type":"checkbox","id":"show_divider","label":"Show OR divider","default":false},{"type":"color","id":"divider_color","label":"Color","default":"#121212","visible_if":"{{ section.settings.show_divider }}"},{"type":"text_alignment","id":"divider_align","label":"Alignment","default":"center","visible_if":"{{ section.settings.show_divider }}"},{"type":"text_alignment","id":"divider_align_mobile","label":"Alignment - mobile","default":"center","visible_if":"{{ section.settings.show_divider }}"},{"type":"range","id":"divider_size","min":8,"max":40,"step":1,"unit":"px","label":"Font size","default":16,"visible_if":"{{ section.settings.show_divider }}"},{"type":"range","id":"divider_size_mobile","min":8,"max":40,"step":1,"unit":"px","label":"Font size - mobile","default":14,"visible_if":"{{ section.settings.show_divider }}"},{"type":"range","id":"divider_mt","min":0,"max":100,"step":4,"unit":"px","label":"Spacing top","default":16,"visible_if":"{{ section.settings.show_divider }}"},{"type":"range","id":"divider_mb","min":0,"max":100,"step":4,"unit":"px","label":"Spacing bottom","default":16,"visible_if":"{{ section.settings.show_divider }}"},{"type":"header","content":"Navigation arrows"},{"type":"checkbox","id":"arrow_show_desktop","label":"Show on desktop","default":true},{"type":"checkbox","id":"arrow_show_mobile","label":"Show on mobile","default":false},{"type":"range","id":"arrow_size","min":10,"max":100,"step":2,"unit":"px","label":"Size","default":48,"visible_if":"{{ section.settings.arrow_show_desktop }}"},{"type":"range","id":"arrow_size_mobile","min":10,"max":100,"step":2,"unit":"px","label":"Size - mobile","default":38,"visible_if":"{{ section.settings.arrow_show_mobile }}"},{"type":"range","id":"arrow_icon_size","min":5,"max":15,"step":1,"unit":"px","label":"Icon size","default":10,"visible_if":"{{ section.settings.arrow_show_desktop }}"},{"type":"range","id":"arrow_icon_size_mobile","min":5,"max":15,"step":1,"unit":"px","label":"Icon size - mobile","default":8,"visible_if":"{{ section.settings.arrow_show_mobile }}"},{"type":"range","id":"arrow_border_thickness","min":0,"max":10,"step":1,"unit":"px","label":"Border thickness","default":0,"visible_if":"{{ section.settings.arrow_show_desktop or section.settings.arrow_show_mobile }}"},{"type":"range","id":"arrow_radius","min":0,"max":100,"step":2,"unit":"px","label":"Roundness","default":100,"visible_if":"{{ section.settings.arrow_show_desktop or section.settings.arrow_show_mobile }}"},{"type":"select","id":"arrow_hover_effect","label":"Hover effect","default":"color","visible_if":"{{ section.settings.arrow_show_desktop or section.settings.arrow_show_mobile }}","options":[{"label":"Change color","value":"color"},{"label":"Change size","value":"scale"},{"label":"Change arrow","value":"arrow"},{"label":"None","value":"none"}]},{"type":"header","content":"Color mode"},{"type":"select","id":"color_mode","label":"Color mode","default":"basic","options":[{"label":"Basic","value":"basic"},{"label":"Advanced","value":"advanced"}]},{"type":"color","id":"color_primary","label":"Primary color","default":"#121212","info":"Used for text and primary elements","visible_if":"{{ section.settings.color_mode == 'basic' }}"},{"type":"color","id":"color_secondary","label":"Secondary color","default":"#FFFFFF","info":"Used for backgrounds","visible_if":"{{ section.settings.color_mode == 'basic' }}"},{"type":"color","id":"color_accent","label":"Accent color","default":"#121212","info":"Used for borders and accents","visible_if":"{{ section.settings.color_mode == 'basic' }}"},{"type":"header","content":"Product colors","visible_if":"{{ section.settings.color_mode == 'advanced' }}"},{"type":"color","label":"Product title","id":"title_color","default":"#121212","visible_if":"{{ section.settings.color_mode == 'advanced' }}"},{"type":"color","label":"Vendor","id":"vendor_color","default":"#5E5E5E","visible_if":"{{ section.settings.show_vendor and section.settings.color_mode == 'advanced' }}"},{"type":"color","label":"Price","id":"price_color","default":"#121212","visible_if":"{{ section.settings.show_price and section.settings.color_mode == 'advanced' }}"},{"type":"color","label":"Compare-at price","id":"price_original_color","default":"#A8A8A8","visible_if":"{{ section.settings.show_price and section.settings.color_mode == 'advanced' }}"},{"type":"header","content":"'Shop all' button colors","visible_if":"{{ section.settings.color_mode == 'advanced' }}"},{"type":"color","label":"Text","id":"button_color","default":"#121212","visible_if":"{{ section.settings.use_button and section.settings.color_mode == 'advanced' }}"},{"type":"color","label":"Background","id":"button_bg_color","default":"#FFFFFF","visible_if":"{{ section.settings.button_style != 'link' and section.settings.use_button and section.settings.color_mode == 'advanced' }}"},{"type":"color","label":"Border","id":"button_border_color","default":"#121212","visible_if":"{{ section.settings.color_mode == 'advanced' and section.settings.button_style == 'outline' or section.settings.button_style == 'outline_arrow' and section.settings.use_button }}"},{"type":"header","content":"Navigation arrows colors","visible_if":"{{ section.settings.color_mode == 'advanced' and section.settings.arrow_show_desktop or section.settings.arrow_show_mobile }}"},{"type":"color","label":"Icon","id":"arrow_color","default":"#7B7B7B","visible_if":"{{ section.settings.color_mode == 'advanced' and section.settings.arrow_show_desktop or section.settings.arrow_show_mobile }}"},{"type":"color","label":"Icon hover","id":"arrow_hover_color","default":"#7B7B7B","visible_if":"{{ section.settings.color_mode == 'advanced' and section.settings.arrow_show_desktop or section.settings.arrow_show_mobile }}"},{"type":"color","label":"Background","id":"arrow_bg_color","default":"#EBEBEB","visible_if":"{{ section.settings.color_mode == 'advanced' and section.settings.arrow_show_desktop or section.settings.arrow_show_mobile }}"},{"type":"color","label":"Background hover","id":"arrow_bg_hover_color","default":"#F5F5F5","visible_if":"{{ section.settings.color_mode == 'advanced' and section.settings.arrow_show_desktop or section.settings.arrow_show_mobile }}"},{"type":"color","label":"Border","id":"arrow_border_color","default":"#CFCFCF","visible_if":"{{ section.settings.color_mode == 'advanced' and section.settings.arrow_show_desktop or section.settings.arrow_show_mobile }}"},{"type":"color","label":"Border hover","id":"arrow_border_hover_color","default":"#121212","visible_if":"{{ section.settings.color_mode == 'advanced' and section.settings.arrow_show_desktop or section.settings.arrow_show_mobile }}"},{"type":"header","content":"Section colors"},{"type":"color","label":"Border","id":"border_color","default":"#121212"},{"type":"header","content":"Section margin (outside)"},{"type":"range","id":"margin_top","min":0,"max":100,"step":4,"unit":"px","label":"Top","default":0},{"type":"range","id":"margin_bottom","min":0,"max":100,"step":4,"unit":"px","label":"Bottom","default":0},{"type":"range","id":"margin_horizontal","min":0,"max":30,"step":1,"unit":"rem","label":"Sides","default":0},{"type":"range","id":"margin_horizontal_mobile","min":0,"max":15,"step":0.5,"unit":"rem","label":"Sides - mobile","default":0},{"type":"header","content":"Section padding (inside)"},{"type":"range","id":"padding_top","min":0,"max":100,"step":4,"unit":"px","label":"Top","default":36},{"type":"range","id":"padding_bottom","min":0,"max":100,"step":4,"unit":"px","label":"Bottom","default":36},{"type":"range","id":"padding_horizontal","min":0,"max":30,"step":1,"unit":"rem","label":"Sides","default":5},{"type":"range","id":"padding_horizontal_mobile","min":0,"max":15,"step":0.5,"unit":"rem","label":"Sides - mobile","default":1.5},{"type":"header","content":"Section"},{"type":"select","id":"width","label":"Width","default":"page","options":[{"label":"Page","value":"page"},{"label":"Full","value":"full"},{"label":"Custom","value":"custom"}]},{"type":"range","id":"content_width","min":800,"max":2000,"step":100,"unit":"px","label":"Content width","default":1200,"visible_if":"{{ section.settings.width == 'custom' }}"},{"type":"range","id":"border_thickness","min":0,"max":50,"step":1,"unit":"px","label":"Border thickness","default":0},{"type":"range","id":"section_radius","min":0,"max":100,"step":2,"unit":"px","label":"Roundness","default":0},{"type":"checkbox","id":"lazy","label":"Lazy load","info":"Lazy load media for speed optimisation","default":true}],"blocks":[{"type":"heading","limit":1,"name":"Heading","settings":[{"type":"richtext","id":"heading","label":"Heading","default":"<h2>Featured (No Tabs)</h2>"},{"type":"range","id":"heading_size","min":0,"max":72,"step":2,"unit":"px","label":"Font size","default":48},{"type":"range","id":"heading_size_mobile","min":0,"max":72,"step":2,"unit":"px","label":"Font size - mobile","default":32},{"type":"checkbox","id":"heading_advanced","label":"Advanced settings"},{"type":"range","id":"heading_height","min":50,"max":200,"step":10,"unit":"%","label":"Line height","default":130},{"type":"range","id":"heading_mt","min":0,"max":100,"step":2,"unit":"px","label":"Margin top","default":0},{"type":"range","id":"heading_mt_mobile","min":0,"max":100,"step":2,"unit":"px","label":"Margin top - mobile","default":0},{"type":"color","label":"Color","id":"heading_color","default":"#121212"},{"type":"header","content":"Alignment & font"},{"type":"select","id":"heading_align","label":"Alignment","default":"auto","options":[{"label":"Auto (section default)","value":"auto"},{"label":"Left","value":"left"},{"label":"Center","value":"center"},{"label":"Right","value":"right"}]},{"type":"select","id":"heading_align_mobile","label":"Alignment - mobile","default":"auto","options":[{"label":"Auto (section default)","value":"auto"},{"label":"Left","value":"left"},{"label":"Center","value":"center"},{"label":"Right","value":"right"}]},{"type":"select","id":"heading_font_family","label":"HTML tag","default":"h2","info":"Controls font inheritance from theme typography settings.","options":[{"label":"H1","value":"h1"},{"label":"H2","value":"h2"},{"label":"H3","value":"h3"},{"label":"H4","value":"h4"},{"label":"H5","value":"h5"},{"label":"H6","value":"h6"},{"label":"Paragraph","value":"p"},{"label":"Span (inherit)","value":"span"}]}]},{"type":"badge","name":"Badge","settings":[{"type":"text","id":"tag_match","label":"Product tag to match","info":"Shows this badge when the product has this tag."},{"type":"text","id":"badge_label","label":"Badge text","default":"NEW"},{"type":"select","id":"badge_tag","label":"HTML tag","default":"span","options":[{"label":"H1","value":"h1"},{"label":"H2","value":"h2"},{"label":"H3","value":"h3"},{"label":"H4","value":"h4"},{"label":"H5","value":"h5"},{"label":"H6","value":"h6"},{"label":"Paragraph","value":"p"},{"label":"Span","value":"span"}]},{"type":"range","id":"badge_font_size","min":6,"max":60,"step":1,"unit":"px","label":"Font size","default":10},{"type":"color","id":"badge_text_color","label":"Text color","default":"#ffffff"},{"type":"color","id":"badge_bg_color","label":"Background color","default":"#000000"},{"type":"range","id":"badge_pad_x","min":2,"max":20,"step":1,"unit":"px","label":"Padding horizontal","default":8},{"type":"range","id":"badge_pad_y","min":2,"max":20,"step":1,"unit":"px","label":"Padding vertical","default":4},{"type":"range","id":"badge_radius","min":0,"max":20,"step":1,"unit":"px","label":"Roundness","default":2}]},{"type":"text","name":"Text","settings":[{"type":"richtext","id":"text","label":"Text","default":"<p>Use this text to share information about your brand with your customers. Describe a product, make announcements, or welcome customers to your store.</p>"},{"type":"range","id":"text_size","min":0,"max":40,"step":1,"unit":"px","label":"Font size","default":16},{"type":"range","id":"text_size_mobile","min":0,"max":40,"step":1,"unit":"px","label":"Font size - mobile","default":14},{"type":"checkbox","id":"text_advanced","label":"Advanced settings"},{"type":"range","id":"text_height","min":50,"max":200,"step":10,"unit":"%","label":"Line height","default":150},{"type":"range","id":"text_mt","min":0,"max":100,"step":2,"unit":"px","label":"Margin top","default":12},{"type":"range","id":"text_mt_mobile","min":0,"max":100,"step":2,"unit":"px","label":"Margin top - mobile","default":10},{"type":"color","label":"Color","id":"text_color","default":"#121212"},{"type":"header","content":"Alignment & font"},{"type":"select","id":"text_align","label":"Alignment","default":"auto","options":[{"label":"Auto (section default)","value":"auto"},{"label":"Left","value":"left"},{"label":"Center","value":"center"},{"label":"Right","value":"right"}]},{"type":"select","id":"text_align_mobile","label":"Alignment - mobile","default":"auto","options":[{"label":"Auto (section default)","value":"auto"},{"label":"Left","value":"left"},{"label":"Center","value":"center"},{"label":"Right","value":"right"}]},{"type":"select","id":"text_font_family","label":"HTML tag","default":"p","info":"Controls font inheritance from theme typography settings.","options":[{"label":"H1","value":"h1"},{"label":"H2","value":"h2"},{"label":"H3","value":"h3"},{"label":"H4","value":"h4"},{"label":"H5","value":"h5"},{"label":"H6","value":"h6"},{"label":"Paragraph","value":"p"},{"label":"Span (inherit)","value":"span"}]}]},{"type":"tab","name":"Tab","settings":[{"type":"text","id":"tab_label","label":"Tab label","default":"New Tab"},{"type":"checkbox","id":"tab_enabled","label":"Enable tab","default":true},{"type":"select","id":"tab_source","label":"Product source","default":"collection","options":[{"label":"Collection","value":"collection"},{"label":"Tag (within collection)","value":"tag"},{"label":"Manual product list","value":"manual"}]},{"type":"collection","id":"tab_collection","label":"Collection","info":"Required for Collection and Tag source types."},{"type":"text","id":"tab_tag","label":"Product tag","info":"Only products with this tag will be shown. Must exactly match the product tag (case-sensitive)."},{"type":"product_list","id":"tab_products","label":"Products"},{"type":"range","id":"tab_products_show","min":4,"max":40,"step":1,"label":"Products to show","default":10},{"type":"url","id":"tab_custom_url","label":"Custom 'Shop all' link"},{"type":"text","id":"tab_custom_url_label","label":"Custom 'Shop all' label","info":"Overrides default button text for this tab."}]}],"presets":[{"name":"SS - Featured (No Tabs)","blocks":[{"type":"heading"},{"type":"text"}]}]}
+{% endschema %}

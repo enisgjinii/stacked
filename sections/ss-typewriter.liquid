@@ -30,17 +30,30 @@
   else
     assign display_mobile = "mobile"
   endif
-  
-  assign text_typewriter = ""
-  
-  for block in section.blocks 
-    if forloop.last 
-      assign text_typewriter = text_typewriter | append: block.settings.text
-    else
-      assign text_typewriter = text_typewriter | append:  block.settings.text | append: ',' 
-    endif
-  endfor  
 -%}
+
+{%- capture typewriter_words_json -%}
+[
+  {%- for block in section.blocks -%}
+    {{ block.settings.text | json }}{% unless forloop.last %},{% endunless %}
+  {%- endfor -%}
+]
+{%- endcapture -%}
+
+{%- capture typewriter_colors_json -%}
+[
+  {%- for block in section.blocks -%}
+    {%- assign block_text_color = block.settings.text_color | downcase | strip -%}
+    {%- if block_text_color == blank or block_text_color == 'transparent' or block_text_color == 'rgba(0,0,0,0)' or block_text_color == '#00000000' -%}
+      {{ section.settings.typewriter_color | json }}
+    {%- else -%}
+      {{ block.settings.text_color | json }}
+    {%- endif -%}
+    {% unless forloop.last %},{% endunless %}
+  {%- endfor -%}
+]
+{%- endcapture -%}
+
 {%- style -%}
 
   {{ heading_font | font_face: font_display: 'swap' }}
@@ -182,9 +195,14 @@
             <span class="no-write">{{ typewriter_pre }}</span>
           {% endif %}
           
-          <span id="text" class="txt-type txt-type-{{ section.id }} {% if typewriter_underline %}underline{% endif %}" 
-                data-speed="{{ speed }}" 
-                data-wait="{{ wait }}">
+          <span
+            id="text"
+            class="txt-type txt-type-{{ section.id }} {% if typewriter_underline %}underline{% endif %}"
+            data-speed="{{ speed }}"
+            data-wait="{{ wait }}"
+            data-words='{{ typewriter_words_json | strip | escape }}'
+            data-colors='{{ typewriter_colors_json | strip | escape }}'
+          >
           </span>
           <span class="cursor {% if typewriter_cursor %}show{% endif %}"></span>
 
@@ -199,53 +217,68 @@
 
 <script>
   class TypeWriter{{ section.id | replace: '-', '' }} {
-      constructor(txtElement, words, wait = 2000, speed) {
+      constructor(txtElement, words, colors, wait = 2000, speed) {
           this.txtElement = txtElement;
           this.words = words;
+          this.colors = colors;
           this.txt = '';
           this.wordIndex = 0;
           this.wait = parseInt(wait, 10);
           this.type();
           this.isDeleting = false;
-          this.speed = speed;
+          this.speed = parseInt(speed, 10);
       }
+
       type() {
           const current = this.wordIndex % this.words.length;
-          const fullTxt = this.words[current];
+          const fullTxt = this.words[current] || '';
+          const currentColor = this.colors[current] || '{{ section.settings.typewriter_color }}';
+
           if (this.isDeleting) {
               this.txt = fullTxt.substring(0, this.txt.length - 1);
           } else {
               this.txt = fullTxt.substring(0, this.txt.length + 1);
           }
+
+          this.txtElement.style.color = currentColor;
           this.txtElement.innerHTML = `<span class="txt">${this.txt}</span>`;
-          let typePauseStart = this.pauseStart
+
           let typeSpeed = this.speed;
+
           if (this.isDeleting) {
               typeSpeed /= 2;
           }
+
           if (!this.isDeleting && this.txt === fullTxt) {
               typeSpeed = this.wait;
               this.isDeleting = true;
           } else if (this.isDeleting && this.txt === '') {
               this.isDeleting = false;
               this.wordIndex++;
-              typeSpeed = this.speed*2;
+              typeSpeed = this.speed * 2;
           }
+
           setTimeout(() => this.type(), typeSpeed);
       }
   }
+
   document.addEventListener('DOMContentLoaded', init);
 
   function init() {
       const txtElements{{ section.id | replace: '-', '' }} = document.querySelectorAll('.txt-type-{{ section.id }}');
+
       txtElements{{ section.id | replace: '-', '' }}.forEach(txtElement => {
-        let words = `{{ text_typewriter }}`;
-        words = words.split(',');
+        const words = JSON.parse(txtElement.getAttribute('data-words') || '[]');
+        const colors = JSON.parse(txtElement.getAttribute('data-colors') || '[]');
         const wait = txtElement.getAttribute('data-wait');
         const speed = txtElement.getAttribute('data-speed');
-        new TypeWriter{{ section.id | replace: '-', '' }}(txtElement, words, wait, speed);
-      })
+
+        if (words.length) {
+          new TypeWriter{{ section.id | replace: '-', '' }}(txtElement, words, colors, wait, speed);
+        }
+      });
   }
+
   if (Shopify.designMode) {
      document.addEventListener('shopify:section:unload', init); 
   }
@@ -562,6 +595,11 @@
             "id": "text",
             "label": "Text",
             "default": "Text"
+          },
+          {
+            "type": "color",
+            "id": "text_color",
+            "label": "Text color override"
           }
         ]
       }

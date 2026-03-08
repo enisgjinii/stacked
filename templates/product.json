@@ -17,7 +17,7 @@
         "custom_url": "shopify://collections/all",
         "history_fallback_mode": "custom_url",
         "history_fallback_url": "shopify://collections/all",
-        "external_referrer_mode": "custom_url",
+        "external_referrer_mode": "home",
         "external_referrer_url": "shopify://collections/all",
         "button_text": "Back",
         "show_icon": true,

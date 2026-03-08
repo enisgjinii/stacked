@@ -65,6 +65,62 @@
     height: 100%;
   }
 
+/* Boxed / Not Full-Width Layout (scoped to this section instance) */
+#hero-section-{{ section.id }} .hero-box {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  {% if section.settings.border_enabled %}
+    border-width: {{ section.settings.border_width }}px;
+    border-style: {{ section.settings.border_style }};
+    border-color: {{ section.settings.border_color | color_modify: 'alpha', section.settings.border_opacity | divided_by: 100.0 }};
+  {% else %}
+    border: 0;
+  {% endif %}
+  border-radius: {{ section.settings.border_radius }}px;
+  {% if section.settings.border_radius > 0 %}
+  {% if section.settings.layout_mode == 'boxed' or section.settings.border_enabled %}
+    overflow: hidden;
+  {% endif %}
+{% endif %}
+}
+
+#hero-section-{{ section.id }} .hero-box--boxed {
+  /*
+    Boxed mode without a manual max-width:
+    - Use the theme's page width variable when available (common in modern themes).
+    - Then inset the hero box *from that max width* using your editor controls.
+    - Fallback keeps behavior predictable if the variable isn't defined.
+  */
+  max-width: calc(var(--page-width, 1200px) - (2 * {{ section.settings.boxed_inset_sides_desktop }}px));
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: {{ section.settings.boxed_inset_top_desktop }}px;
+  margin-bottom: {{ section.settings.boxed_inset_bottom_desktop }}px;
+}
+
+@media screen and (max-width: 749px) {
+  #hero-section-{{ section.id }} .hero-box--boxed {
+    max-width: calc(100% - (2 * {{ section.settings.boxed_inset_sides_mobile }}px));
+    margin-top: {{ section.settings.boxed_inset_top_mobile }}px;
+    margin-bottom: {{ section.settings.boxed_inset_bottom_mobile }}px;
+  }
+}
+
+}px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Content padding (does not affect media sizing; preserves default look when 0) */
+#hero-section-{{ section.id }} .hero-content {
+  padding-top: {{ section.settings.content_padding_top }}px;
+  padding-right: {{ section.settings.content_padding_right }}px;
+  padding-bottom: {{ section.settings.content_padding_bottom }}px;
+  padding-left: {{ section.settings.content_padding_left }}px;
+  box-sizing: border-box;
+}
+
   #hero-section-{{ section.id }} .hero-slide {
     position: absolute;
     top: 0;
@@ -572,7 +628,8 @@
 </style>
 
 <section id="hero-section-{{ section.id }}">
-  <div class="hero-slider">
+  <div class="hero-box{% if section.settings.layout_mode == 'boxed' %} hero-box--boxed{% endif %}{% if section.settings.border_enabled %} hero-box--bordered{% endif %}">
+    <div class="hero-slider">
     {% if has_slides %}
       {%- comment -%} Render slides from blocks {%- endcomment -%}
       {% for block in section.blocks %}
@@ -945,6 +1002,7 @@
         {% endfor %}
       </div>
     {% endif %}
+    </div>
   </div>
 </section>
 
@@ -1293,6 +1351,179 @@
       "default": 0,
       "info": "Add space below the hero section"
     },
+
+{
+  "type": "header",
+  "content": "════════════════════════════"
+},
+{
+  "type": "header",
+  "content": "Boxed Layout / Padding / Border"
+},
+{
+  "type": "header",
+  "content": "════════════════════════════"
+},
+{
+  "type": "select",
+  "id": "layout_mode",
+  "label": "Layout mode",
+  "default": "full_width",
+  "options": [
+    { "value": "full_width", "label": "Full width (default)" },
+    { "value": "boxed", "label": "Boxed / not full width" }
+  ]
+},
+{
+  "type": "header",
+  "content": "Boxed inset (distance from theme max width)"
+},
+{
+  "type": "range",
+  "id": "boxed_inset_sides_desktop",
+  "min": 0,
+  "max": 200,
+  "step": 4,
+  "unit": "px",
+  "label": "Inset sides (desktop)",
+  "default": 0
+},
+{
+  "type": "range",
+  "id": "boxed_inset_top_desktop",
+  "min": 0,
+  "max": 200,
+  "step": 4,
+  "unit": "px",
+  "label": "Inset top (desktop)",
+  "default": 0
+},
+{
+  "type": "range",
+  "id": "boxed_inset_bottom_desktop",
+  "min": 0,
+  "max": 200,
+  "step": 4,
+  "unit": "px",
+  "label": "Inset bottom (desktop)",
+  "default": 0
+},
+{
+  "type": "range",
+  "id": "boxed_inset_sides_mobile",
+  "min": 0,
+  "max": 80,
+  "step": 2,
+  "unit": "px",
+  "label": "Inset sides (mobile)",
+  "default": 0
+},
+{
+  "type": "range",
+  "id": "boxed_inset_top_mobile",
+  "min": 0,
+  "max": 80,
+  "step": 2,
+  "unit": "px",
+  "label": "Inset top (mobile)",
+  "default": 0
+},
+{
+  "type": "range",
+  "id": "boxed_inset_bottom_mobile",
+  "min": 0,
+  "max": 80,
+  "step": 2,
+  "unit": "px",
+  "label": "Inset bottom (mobile)",
+  "default": 0
+},
+{
+  "type": "header",
+  "content": "Content padding"
+},
+{
+  "type": "range",
+  "id": "content_padding_left",
+  "min": 0,
+  "max": 200,
+  "step": 4,
+  "unit": "px",
+  "label": "Padding left",
+  "default": 0
+},
+{
+  "type": "range",
+  "id": "content_padding_right",
+  "min": 0,
+  "max": 200,
+  "step": 4,
+  "unit": "px",
+  "label": "Padding right",
+  "default": 0
+},
+{
+  "type": "header",
+  "content": "Border"
+},
+{
+  "type": "checkbox",
+  "id": "border_enabled",
+  "label": "Enable border",
+  "default": false
+},
+{
+  "type": "range",
+  "id": "border_width",
+  "min": 0,
+  "max": 20,
+  "step": 1,
+  "unit": "px",
+  "label": "Border width",
+  "default": 1
+},
+{
+  "type": "select",
+  "id": "border_style",
+  "label": "Border style",
+  "default": "solid",
+  "options": [
+    { "value": "solid", "label": "Solid" },
+    { "value": "dashed", "label": "Dashed" },
+    { "value": "dotted", "label": "Dotted" }
+  ]
+},
+{
+  "type": "color",
+  "id": "border_color",
+  "label": "Border color",
+  "default": "#000000"
+},
+{
+  "type": "range",
+  "id": "border_opacity",
+  "min": 0,
+  "max": 100,
+  "step": 5,
+  "unit": "%",
+  "label": "Border opacity",
+  "default": 100
+},
+{
+  "type": "header",
+  "content": "Rounded edges"
+},
+{
+  "type": "range",
+  "id": "border_radius",
+  "min": 0,
+  "max": 40,
+  "step": 1,
+  "unit": "px",
+  "label": "Border radius",
+  "default": 0
+},
+
     {
       "type": "header",
       "content": "════════════════════════════"

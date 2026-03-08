@@ -12,7 +12,8 @@
   assign cart_text_tag = section.settings.cart_text_tag | default: 'h1'
   assign announcement_text_tag = section.settings.announcement_text_tag | default: 'span'
   assign glass_alpha = section.settings.glass_header_opacity | default: 18 | divided_by: 100.0
-  assign glass_border_alpha = glass_alpha | times: 0.6
+  assign header_border_opacity = section.settings.header_border_opacity | default: 100 | divided_by: 100.0
+  assign glass_border_opacity_val = section.settings.glass_border_opacity | default: 60 | divided_by: 100.0
   assign glass_tint_enabled = section.settings.glass_tint_enable
   assign glass_tint_alpha = section.settings.glass_tint_opacity | default: 20 | divided_by: 100.0
   assign reactive_logo_enabled = section.settings.reactive_logo_enable
@@ -20,6 +21,22 @@
   assign reactive_logo_transparent_image = section.settings.reactive_logo_transparent | default: section.settings.logo
   assign reactive_logo_visible_model = section.settings.reactive_logo_visible_3d | default: section.settings.logo_3d_model_url
   assign reactive_logo_transparent_model = section.settings.reactive_logo_transparent_3d | default: section.settings.logo_3d_model_url
+  assign desktop_nav_text_tag = section.settings.desktop_nav_text_tag | default: 'span'
+
+  assign show_static_bg = false
+  if section.settings.header_static_bg_enable
+    if template.name == 'index' and section.settings.header_static_bg_on_home
+      assign show_static_bg = true
+    elsif template.name == 'collection' and section.settings.header_static_bg_on_collection
+      assign show_static_bg = true
+    elsif template.name == 'product' and section.settings.header_static_bg_on_product
+      assign show_static_bg = true
+    elsif template.name == 'page' and section.settings.header_static_bg_on_page
+      assign show_static_bg = true
+    endif
+  endif
+  assign static_bg_opacity = section.settings.header_static_bg_opacity | default: 100 | times: 1.0 | divided_by: 100.0
+  assign static_bg_height = section.settings.header_static_bg_height | default: 0
 
 %}
 
@@ -178,7 +195,7 @@ body.template-product.drawer-open .announcement-slider-wrapper {
   /* Glass Header (theme setting) */
   .site-header.header-glass-enabled .header-container {
     background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
+    border: var(--glass-border-width, 1px) solid var(--glass-border);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-radius: var(--glass-radius);
@@ -190,10 +207,26 @@ body.template-product.drawer-open .announcement-slider-wrapper {
     width: calc(100% - 16px);
   }
 
+  /* When desktop nav is active, allow dropdown to escape the glass container.
+     overflow:hidden clips absolutely-positioned children (the dropdown menu).
+     On desktop (≥769px), switch to overflow:visible so the dropdown renders.
+     The rounded corners still show because the glass bg + border-radius handle it. */
+  @media (min-width: 769px) {
+    .site-header.header-glass-enabled.desktop-nav-enabled .header-container {
+      overflow: visible;
+    }
+  }
+
   /* Ensure icons/text remain readable on glass */
   .site-header.header-glass-enabled {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* In glass mode, the glass container border replaces the outer site-header border.
+     Hide the outer border to prevent double-border appearance. */
+  .site-header.header-glass-enabled {
+    border-bottom-color: transparent !important;
   }
 
   /* ── Floating glass offset ──
@@ -220,7 +253,7 @@ body.template-product.drawer-open .announcement-slider-wrapper {
 
   /* Scroll Line Transparency (theme setting) */
   .site-header.header-scrollline-enabled {
-    transition: background-color 220ms ease, border-color 220ms ease;
+    transition: background-color 220ms ease, border-color 220ms ease, top 0.3s ease;
   }
 
   .site-header.header-scrollline-enabled .header-container {
@@ -247,21 +280,144 @@ body.template-product.drawer-open .announcement-slider-wrapper {
     -webkit-backdrop-filter: none !important;
   }
 
-  /* Hide any transparent-header overlay above the line */
-  .site-header.header-scrollline-enabled:not(.header-scrollline-past) .header-bg-overlay {
+  /* Hide any transparent-header overlay above the line (skip when scroll fade handles opacity) */
+  .site-header.header-scrollline-enabled:not(.header-scrollline-past):not(.header-scroll-fade-enabled) .header-bg-overlay {
     opacity: 0 !important;
   }
 
+  /* ===== STATIC BACKGROUND BEHIND HEADER ===== */
+  .header-static-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--static-bg-base-height, var(--header-height, 60px));
+    background: var(--header-static-bg-color, #f5f5f5);
+    opacity: var(--header-static-bg-opacity, 1);
+    clip-path: inset(calc(100% * var(--trigger-clip-top, 0)) 0 calc(100% * var(--trigger-clip-bottom, 0)) 0);
+    pointer-events: none;
+    z-index: 997; /* below header (998/999), above page content */
+    transition: height 220ms ease, top 0.3s ease;
+  }
+
+  /* When glass offset is active (scrolled past scrollline), extend bg to cover full header */
+  body:has(.site-header.header-glass-enabled.header-scrollline-past) .header-static-bg {
+    height: calc(var(--static-bg-base-height, var(--header-height, 60px)) + var(--static-bg-glass-offset, 0px));
+  }
+
+  /* When announcement bar exists, push static bg below it and account for both heights */
+  body:has(.announcement-slider-wrapper) .header-static-bg {
+    top: var(--announcement-height, 0px);
+  }
+
+  /* When header is NOT fixed, match its positioning so bg scrolls with page */
+  body:not(:has(.header-always-show)) .header-static-bg {
+    position: absolute;
+  }
+  /* ===== END STATIC BACKGROUND BEHIND HEADER ===== */
+
+  /* ===== SCROLL FADE HEADER BACKGROUND ===== */
+  /* When scroll fade is enabled, the header-bg-overlay opacity is driven by
+     --scroll-fade-progress (0→1), set via JS based on scroll position.
+     This replaces the instant show/hide of the overlay with a progressive fade. */
+  .site-header.header-scroll-fade-enabled .header-bg-overlay {
+    opacity: var(--scroll-fade-progress, 0);
+    transform: translateY(0); /* Always in position, opacity controls visibility */
+  }
+  /* ===== END SCROLL FADE HEADER BACKGROUND ===== */
+
+  /* (Trigger system only affects .header-static-bg via --trigger-clip-top / --trigger-clip-bottom) */
+
+  /* ===== CONTEXT-AWARE HEADER STYLING ===== */
+  /* Sections can control header appearance via data attributes.
+     These classes are applied/removed dynamically by IntersectionObserver. */
+
+  /* Skin variants: control text/icon colors */
+  .site-header.header--skin-light .menu-toggle,
+  .site-header.header--skin-light .header-icon,
+  .site-header.header--skin-light .store-name,
+  .site-header.header--skin-light .logo-text,
+  .site-header.header--skin-light .desktop-nav__link,
+  .site-header.header--skin-light .desktop-nav__chevron {
+    color: #ffffff !important;
+  }
+
+  .site-header.header--skin-dark .menu-toggle,
+  .site-header.header--skin-dark .header-icon,
+  .site-header.header--skin-dark .store-name,
+  .site-header.header--skin-dark .logo-text,
+  .site-header.header--skin-dark .desktop-nav__link,
+  .site-header.header--skin-dark .desktop-nav__chevron {
+    color: #000000 !important;
+  }
+
+  /* Background mode overrides */
+  .site-header.header--bg-transparent {
+    background: transparent !important;
+  }
+  .site-header.header--bg-transparent .header-bg-overlay {
+    opacity: 0 !important;
+  }
+
+  .site-header.header--bg-solid .header-bg-overlay {
+    opacity: 1 !important;
+    transform: translateY(0) !important;
+  }
+
+  /* Border visibility */
+  .site-header.header--border-hidden {
+    border-bottom-color: transparent !important;
+  }
+  .site-header.header--border-hidden .header-bg-overlay {
+    border-bottom-color: transparent !important;
+  }
+
+  .site-header.header--border-visible {
+    border-bottom-color: var(--header-border-color) !important;
+  }
+
+  /* Transition for context-aware changes */
+  .site-header.header--skin-light .menu-toggle,
+  .site-header.header--skin-light .header-icon,
+  .site-header.header--skin-light .store-name,
+  .site-header.header--skin-light .logo-text,
+  .site-header.header--skin-dark .menu-toggle,
+  .site-header.header--skin-dark .header-icon,
+  .site-header.header--skin-dark .store-name,
+  .site-header.header--skin-dark .logo-text {
+    transition: color 280ms ease;
+  }
+  /* ===== END CONTEXT-AWARE HEADER STYLING ===== */
+
 </style>
 
+{% if show_static_bg %}
+  <div class="header-static-bg" aria-hidden="true"
+    data-glass-offset="{{ section.settings.glass_top_offset | default: 0 }}"
+    style="
+    --header-static-bg-color: {{ section.settings.header_static_bg_color | default: '#f5f5f5' }};
+    --header-static-bg-opacity: {{ static_bg_opacity }};
+    --static-bg-glass-offset: {{ section.settings.glass_top_offset | default: 0 }}px;
+    {% if static_bg_height > 0 %}--static-bg-base-height: {{ static_bg_height }}px;{% endif %}
+  "></div>
+{% endif %}
 
 <header
-  class="site-header{% if section.settings.always_show_header %} header-always-show{% endif %}{% if section.settings.transparent_header %} header-transparent-enabled{% endif %}{% if section.settings.glass_header_enable %} header-glass-enabled{% endif %}{% if section.settings.scrollline_enable %} header-scrollline-enabled{% endif %}{% if section.settings.reactive_logo_enable %} header-reactive-logo-enabled{% endif %}"
+  class="site-header{% if section.settings.always_show_header %} header-always-show{% endif %}{% if section.settings.transparent_header %} header-transparent-enabled{% endif %}{% if section.settings.glass_header_enable %} header-glass-enabled{% endif %}{% if section.settings.scrollline_enable %} header-scrollline-enabled{% endif %}{% if section.settings.reactive_logo_enable %} header-reactive-logo-enabled{% endif %}{% if section.settings.desktop_nav_enable %} desktop-nav-enabled{% endif %}{% if section.settings.scroll_fade_enable %} header-scroll-fade-enabled{% endif %}"
   data-scrollline-threshold="{{ section.settings.scrollline_threshold | default: 80 }}"
+  data-scroll-fade-start="{{ section.settings.scroll_fade_start | default: 0 }}"
+  data-scroll-fade-end="{{ section.settings.scroll_fade_end | default: 200 }}"
+  data-scroll-fade-max="{{ section.settings.scroll_fade_max_opacity | default: 100 }}"
   style="
     --header-bg-color: {{ section.settings.header_bg_color }};
     --header-text-color: {{ section.settings.header_text_color }};
-    --header-border-color: {{ section.settings.header_border_color }};
+    {% if section.settings.header_border_enable == false %}
+    --header-border-color: transparent;
+    --header-border-width: 0px;
+    {% else %}
+    --header-border-color: {{ section.settings.header_border_color | color_modify: 'alpha', header_border_opacity }};
+    --header-border-width: {{ section.settings.header_border_width | default: 1 }}px;
+    {% endif %}
     --header-height: {{ section.settings.header_height }}px;
     --logo-font-size: {{ section.settings.logo_font_size }}px;
     --logo-letter-spacing: {{ section.settings.logo_letter_spacing }}em;
@@ -275,8 +431,29 @@ body.template-product.drawer-open .announcement-slider-wrapper {
     {% else %}
     --glass-bg: {{ section.settings.header_bg_color | color_modify: 'alpha', glass_alpha }};
     {% endif %}
-    --glass-border: {{ section.settings.header_border_color | color_modify: 'alpha', glass_border_alpha }};
+    {% if section.settings.header_border_enable == false %}
+    --glass-border: transparent;
+    --glass-border-width: 0px;
+    {% else %}
+    --glass-border: {{ section.settings.glass_border_color | default: section.settings.header_border_color | color_modify: 'alpha', glass_border_opacity_val }};
+    --glass-border-width: {{ section.settings.glass_border_width | default: 1 }}px;
+    {% endif %}
     --glass-top-offset: {{ section.settings.glass_top_offset | default: 12 }}px;
+
+    /* Desktop open navigation */
+    --desktop-nav-font-size: {{ section.settings.desktop_nav_font_size | default: 13 }}px;
+    --desktop-nav-letter-spacing: {{ section.settings.desktop_nav_letter_spacing | default: 0.1 }}em;
+    --desktop-nav-font-weight: {{ section.settings.desktop_nav_font_weight | default: '500' }};
+    --desktop-nav-text-transform: {{ section.settings.desktop_nav_text_transform | default: 'uppercase' }};
+    --desktop-nav-color: {{ section.settings.desktop_nav_color | default: '#000000' }};
+    --desktop-nav-hover-color: {{ section.settings.desktop_nav_hover_color | default: '#000000' }};
+    --desktop-nav-gap: {{ section.settings.desktop_nav_gap | default: 24 }}px;
+    --desktop-nav-dropdown-bg: {{ section.settings.desktop_nav_dropdown_bg | default: '#ffffff' }};
+    --desktop-nav-dropdown-text: {{ section.settings.desktop_nav_dropdown_text_color | default: '#000000' }};
+    --desktop-nav-dropdown-border: {{ section.settings.desktop_nav_dropdown_border | default: '#e5e5e5' }};
+    --desktop-nav-dropdown-radius: {{ section.settings.desktop_nav_dropdown_radius | default: 8 }}px;
+    --desktop-nav-dropdown-font-size: {{ section.settings.desktop_nav_dropdown_font_size | default: 13 }}px;
+    --desktop-nav-hover-opacity: {{ section.settings.desktop_nav_hover_opacity | default: 70 | times: 1.0 | divided_by: 100.0 }};
 
     /* Transparent header colors (for JS to use) */
     --header-transparent-border: {{ section.settings.transparent_border_color }};
@@ -315,6 +492,47 @@ body.template-product.drawer-open .announcement-slider-wrapper {
             {{ 'icon-menu.svg' | inline_asset_content }}
           {% endif %}
         </button>
+      {% endif %}
+
+      {%- comment -%} Desktop open navigation — visible ≥769px only, hidden on mobile {%- endcomment -%}
+      {% if section.settings.desktop_nav_enable %}
+        <nav class="desktop-nav" aria-label="Main navigation">
+          {% if section.settings.desktop_nav_link_1_url != blank %}
+            <a href="{{ section.settings.desktop_nav_link_1_url }}" class="desktop-nav__link">
+              <{{ desktop_nav_text_tag }} class="desktop-nav__text {{ desktop_nav_text_tag }}">{{ section.settings.desktop_nav_link_1_text | default: 'CHARMS' }}</{{ desktop_nav_text_tag }}>
+            </a>
+          {% endif %}
+          {% if section.settings.desktop_nav_link_2_url != blank %}
+            <a href="{{ section.settings.desktop_nav_link_2_url }}" class="desktop-nav__link">
+              <{{ desktop_nav_text_tag }} class="desktop-nav__text {{ desktop_nav_text_tag }}">{{ section.settings.desktop_nav_link_2_text | default: 'BUILDER' }}</{{ desktop_nav_text_tag }}>
+            </a>
+          {% endif %}
+          {% if section.settings.desktop_nav_link_3_url != blank %}
+            <a href="{{ section.settings.desktop_nav_link_3_url }}" class="desktop-nav__link">
+              <{{ desktop_nav_text_tag }} class="desktop-nav__text {{ desktop_nav_text_tag }}">{{ section.settings.desktop_nav_link_3_text | default: 'STACKS' }}</{{ desktop_nav_text_tag }}>
+            </a>
+          {% endif %}
+          {% if section.settings.desktop_nav_dropdown_text != blank %}
+            <div class="desktop-nav__dropdown" data-desktop-dropdown>
+              <button class="desktop-nav__link desktop-nav__dropdown-toggle" aria-expanded="false" aria-haspopup="true" data-desktop-dropdown-toggle>
+                <{{ desktop_nav_text_tag }} class="desktop-nav__text {{ desktop_nav_text_tag }}">{{ section.settings.desktop_nav_dropdown_text | default: 'INFO' }}</{{ desktop_nav_text_tag }}>
+                <svg class="desktop-nav__chevron" width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <div class="desktop-nav__dropdown-menu" role="menu" data-desktop-dropdown-menu>
+                {% assign dropdown_menu = linklists[section.settings.desktop_nav_dropdown_menu] %}
+                {% if dropdown_menu != blank %}
+                  {% for link in dropdown_menu.links %}
+                    <a href="{{ link.url }}" class="desktop-nav__dropdown-item" role="menuitem">
+                      <{{ desktop_nav_text_tag }} class="desktop-nav__text {{ desktop_nav_text_tag }}">{{ link.title }}</{{ desktop_nav_text_tag }}>
+                    </a>
+                  {% endfor %}
+                {% endif %}
+              </div>
+            </div>
+          {% endif %}
+        </nav>
       {% endif %}
     </div>
 
@@ -471,7 +689,7 @@ body.template-product.drawer-open .announcement-slider-wrapper {
     position: relative;
     z-index: 998; /* under overlay(999)/drawer(1000), over page content */
     background: var(--header-bg-color);
-    border-bottom: 1px solid var(--header-border-color);
+    border-bottom: var(--header-border-width, 1px) solid var(--header-border-color);
 
     /* Full browser width (better than 100vw): */
     margin-left: calc(50% - 50vw);
@@ -484,7 +702,7 @@ body.template-product.drawer-open .announcement-slider-wrapper {
     padding-right: max(0px, env(safe-area-inset-right));
     
     /* Smooth transition for transparency changes */
-    transition: background-color 0.3s ease, border-color 0.3s ease;
+    transition: background-color 0.3s ease, border-color 0.3s ease, top 0.3s ease;
     
     /* Allow 3D logo to overflow */
     overflow: visible;
@@ -834,7 +1052,7 @@ body.template-product.drawer-open .announcement-slider-wrapper {
     z-index: 999;
     margin-left: 0;
     margin-right: 0;
-    transition: top 0.3s ease;
+    transition: top 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
   }
 
   /* Lock header position when drawer is open */
@@ -1265,7 +1483,7 @@ body:has(.header-always-show) #MainContent {
     position: absolute;
     inset: 0; /* top:0; right:0; bottom:0; left:0; */
     background: var(--header-scroll-bg, var(--header-bg-color));
-    border-bottom: 1px solid var(--header-border-color);
+    border-bottom: var(--header-border-width, 1px) solid var(--header-border-color);
     transform: translateY(-100%); /* hidden by shifting up */
     transition: transform 280ms ease, opacity 220ms ease;
     opacity: 1;
@@ -1315,7 +1533,7 @@ body:has(.header-always-show) #MainContent {
   /* Ensure non-transparent pages have their background even when transparent is enabled globally */
   .site-header.header-transparent-enabled:not(.header-transparent) {
     background: var(--header-bg-color);
-    border-bottom: 1px solid var(--header-border-color);
+    border-bottom: var(--header-border-width, 1px) solid var(--header-border-color);
   }
 
   /* ============================================
@@ -1346,6 +1564,167 @@ body:has(.header-always-show) #MainContent {
   perspective: none !important;
   contain: none !important;
 }
+
+/* ========================================
+   DESKTOP OPEN NAVIGATION
+   Hidden on mobile — pixel-identical mobile behavior
+   ======================================== */
+.desktop-nav {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  /* Show desktop nav when enabled */
+  .site-header.desktop-nav-enabled .desktop-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--desktop-nav-gap, 1.5rem);
+    height: 100%;
+  }
+
+  /* Hide mobile menu toggle on desktop when open nav is enabled */
+  .site-header.desktop-nav-enabled .menu-toggle {
+    display: none !important;
+  }
+
+  /* Desktop nav links */
+  .desktop-nav__link {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--desktop-nav-color, var(--header-text-color));
+    transition: opacity 0.2s ease, color 0.2s ease;
+    white-space: nowrap;
+    padding: 0;
+  }
+
+  .desktop-nav__link:hover {
+    color: var(--desktop-nav-hover-color, var(--desktop-nav-color, var(--header-text-color)));
+    opacity: var(--desktop-nav-hover-opacity, calc(var(--hover-opacity) / 100));
+  }
+
+  /* Desktop nav text */
+  .desktop-nav__text {
+    margin: 0;
+    font-size: var(--desktop-nav-font-size, 13px);
+    font-weight: var(--desktop-nav-font-weight, 500);
+    letter-spacing: var(--desktop-nav-letter-spacing, 0.05em);
+    text-transform: var(--desktop-nav-text-transform, uppercase);
+  }
+
+  /* Chevron icon */
+  .desktop-nav__chevron {
+    width: 10px;
+    height: 6px;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .desktop-nav__dropdown.is-open .desktop-nav__chevron {
+    transform: rotate(180deg);
+  }
+
+  /* Dropdown container */
+  .desktop-nav__dropdown {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 100%;
+  }
+
+  /* Dropdown menu panel */
+  .desktop-nav__dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 200px;
+    background: var(--desktop-nav-dropdown-bg, var(--header-bg-color));
+    border: 1px solid var(--desktop-nav-dropdown-border, var(--header-border-color));
+    border-radius: var(--desktop-nav-dropdown-radius, 8px);
+    padding: 0.5rem 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+    z-index: 1001;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .desktop-nav__dropdown.is-open .desktop-nav__dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  /* Dropdown items */
+  .desktop-nav__dropdown-item {
+    display: block;
+    padding: 0.5rem 1.25rem;
+    text-decoration: none;
+    color: var(--desktop-nav-dropdown-text, var(--header-text-color));
+    transition: background 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .desktop-nav__dropdown-item:hover {
+    background: var(--desktop-nav-dropdown-hover-bg, rgba(0, 0, 0, 0.04));
+  }
+
+  .desktop-nav__dropdown-item:focus {
+    background: var(--desktop-nav-dropdown-hover-bg, rgba(0, 0, 0, 0.04));
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  .desktop-nav__dropdown-item .desktop-nav__text {
+    font-size: var(--desktop-nav-dropdown-font-size, var(--desktop-nav-font-size, 13px));
+  }
+
+  /* Font inheritance for desktop nav text HTML tags */
+  .desktop-nav__text.h1 { font-family: var(--font-h1--family, sans-serif); font-weight: var(--font-h1--weight, 500); font-style: var(--font-h1--style, normal); }
+  .desktop-nav__text.h2 { font-family: var(--font-h2--family, sans-serif); font-weight: var(--font-h2--weight, 500); font-style: var(--font-h2--style, normal); }
+  .desktop-nav__text.h3 { font-family: var(--font-h3--family, sans-serif); font-weight: var(--font-h3--weight, 500); font-style: var(--font-h3--style, normal); }
+  .desktop-nav__text.h4 { font-family: var(--font-h4--family, sans-serif); font-weight: var(--font-h4--weight, 500); font-style: var(--font-h4--style, normal); }
+  .desktop-nav__text.h5 { font-family: var(--font-h5--family, sans-serif); font-weight: var(--font-h5--weight, 500); font-style: var(--font-h5--style, normal); }
+  .desktop-nav__text.h6 { font-family: var(--font-h6--family, sans-serif); font-weight: var(--font-h6--weight, 500); font-style: var(--font-h6--style, normal); }
+  .desktop-nav__text.p { font-family: var(--font-paragraph--family, sans-serif); font-weight: var(--font-paragraph--weight, 400); font-style: var(--font-paragraph--style, normal); }
+  .desktop-nav__text.span { font-family: var(--font-span--family, sans-serif); font-weight: var(--font-span--weight, 400); font-style: var(--font-span--style, normal); }
+
+  /* ---- Transparent header color overrides for desktop nav ---- */
+  /* Transparent state (scrollline not past, or transparent page without bg visible) */
+  .site-header.header-transparent:not(.header-bg-visible) .desktop-nav__link,
+  .site-header.header-scrollline-enabled:not(.header-scrollline-past) .desktop-nav__link {
+    color: var(--header-transparent-nav, var(--header-transparent-text, #ffffff));
+  }
+
+  .site-header.header-transparent:not(.header-bg-visible) .desktop-nav__chevron,
+  .site-header.header-scrollline-enabled:not(.header-scrollline-past) .desktop-nav__chevron {
+    color: var(--header-transparent-nav, var(--header-transparent-text, #ffffff));
+  }
+
+  /* Scroll-visible state (background showing) */
+  .site-header.header-transparent.header-bg-visible .desktop-nav__link {
+    color: var(--scroll-visible-text-color, var(--desktop-nav-color, var(--header-text-color))) !important;
+  }
+
+  .site-header.header-transparent.header-bg-visible .desktop-nav__chevron {
+    color: var(--scroll-visible-text-color, var(--desktop-nav-color, var(--header-text-color))) !important;
+  }
+
+  /* Scrollline past state */
+  .site-header.header-scrollline-enabled.header-scrollline-past .desktop-nav__link {
+    color: var(--desktop-nav-color, var(--header-text-color));
+  }
+
+  .site-header.header-scrollline-enabled.header-scrollline-past .desktop-nav__chevron {
+    color: var(--desktop-nav-color, var(--header-text-color));
+  }
+}
+/* ===== END DESKTOP OPEN NAVIGATION ===== */
 
 {% endstylesheet %}
 
@@ -1867,8 +2246,331 @@ body:has(.header-always-show) #MainContent {
       }
       initHeaderOverlayState();
       window.addEventListener('pageshow', initHeaderOverlayState);
-    })()
+    })();
 
+
+    // ---------- Header BG Trigger System ----------
+    // Controls static background visibility based on optional start/end trigger sections.
+    // Uses scroll-position-based calculations with cached offsets — no per-frame layout reads.
+    // Sets --trigger-clip-top and --trigger-clip-bottom CSS variables for progressive clip reveal.
+    // Supports all 5 cases: start only, end only, neither, both (start before end), both (start after end).
+    //
+    // Root-cause fixes applied:
+    //   1. cachedH split into cachedBaseH + cachedGlassOffset so H dynamically
+    //      reflects glass-offset state via a cheap className check (no layout read).
+    //   2. Trigger positions re-cached on window.load (images/fonts settle layout)
+    //      AND after 500 ms (catches setTimeout-driven CSS-var updates and the
+    //      padding-top transition on #MainContent).
+    //   3. getEffectiveH() returns the correct height for the current scroll state
+    //      so the clip animation range always matches the rendered element height.
+    (function() {
+      function initTriggerSystem() {
+        var startEl = document.querySelector('[data-header-bg-start]');
+        var endEl = document.querySelector('[data-header-bg-end]');
+
+        // No triggers → bg behaves normally (always visible), nothing to do
+        if (!startEl && !endEl) {
+          document.documentElement.style.setProperty('--trigger-clip-top', '0');
+          document.documentElement.style.setProperty('--trigger-clip-bottom', '0');
+          window.__headerBgTriggerProgress = 1;
+          return;
+        }
+
+        var hasStart = !!startEl;
+        var hasEnd = !!endEl;
+        var staticBgEl = document.querySelector('.header-static-bg');
+        var headerEl  = document.querySelector('.site-header');
+
+        // Geometry cache — updated on init, load, resize, delayed settle, section-load
+        var cachedBaseH       = 0;   // static bg height WITHOUT glass offset
+        var cachedGlassOffset = 0;   // glass offset px (from data attribute, never changes at runtime)
+        var cachedStartY      = 0;   // start trigger absolute document Y
+        var cachedEndY        = 0;   // end trigger absolute document Y
+        var lastClipKey       = '';
+        var triggerTicking    = false;
+
+        // ---- Geometry measurement ----
+        function cachePositions() {
+          var scrollY = window.scrollY || window.pageYOffset || 0;
+
+          if (staticBgEl) {
+            // Glass offset from data attribute (set by Liquid, stable)
+            cachedGlassOffset = parseInt(staticBgEl.getAttribute('data-glass-offset') || '0', 10) || 0;
+
+            // Read the CURRENT rendered height
+            var rawH = staticBgEl.offsetHeight;
+
+            // Determine whether glass offset is currently baked into the rendered height
+            var glassActive = headerEl
+              && headerEl.classList.contains('header-scrollline-past')
+              && headerEl.classList.contains('header-glass-enabled');
+
+            // Extract the base height (without glass offset)
+            if (glassActive && cachedGlassOffset > 0 && rawH > cachedGlassOffset) {
+              cachedBaseH = rawH - cachedGlassOffset;
+            } else {
+              cachedBaseH = rawH;
+            }
+          } else {
+            cachedBaseH = (headerEl ? headerEl.offsetHeight : 60);
+            cachedGlassOffset = 0;
+          }
+
+          // Absolute document Y of each trigger element
+          if (startEl) cachedStartY = startEl.getBoundingClientRect().top + scrollY;
+          if (endEl)   cachedEndY   = endEl.getBoundingClientRect().top + scrollY;
+        }
+
+        // Initial measurement
+        cachePositions();
+
+        // Re-cache after full page load (images, fonts, lazy sections settle layout)
+        window.addEventListener('load', function() {
+          setTimeout(function() { cachePositions(); updateTrigger(); }, 100);
+        });
+
+        // Re-cache after short delay — catches the 100 ms setTimeout that updates
+        // --header-height / --announcement-height (line ~2045) AND the 0.3 s
+        // padding-top transition on #MainContent that shifts trigger positions.
+        setTimeout(function() { cachePositions(); updateTrigger(); }, 500);
+
+        // ---- Effective height (accounts for glass offset state) ----
+        // Cheap: reads className only — O(1), zero layout reads.
+        function getEffectiveH() {
+          var glassActive = headerEl
+            && headerEl.classList.contains('header-scrollline-past')
+            && headerEl.classList.contains('header-glass-enabled');
+          var H = cachedBaseH + (glassActive ? cachedGlassOffset : 0);
+          return H > 0 ? H : 60;
+        }
+
+        // ---- Clip-path fraction calculation ----
+        // Two independent clip edges:
+        //   --trigger-clip-top    controls the start boundary (clips from top, reveals bottom-first)
+        //   --trigger-clip-bottom controls the end boundary  (clips from bottom, hides bottom-first)
+        // Both directions follow page flow (content moves upward when scrolling down).
+        //
+        // Start:  topFrac    = clamp((S − scrollY) / H, 0, 1)
+        //         scrollY = S − H  →  topFrac = 1  (fully hidden)
+        //         scrollY = S      →  topFrac = 0  (fully visible)
+        //
+        // End:    bottomFrac = clamp((scrollY − E) / H, 0, 1)
+        //         scrollY = E      →  bottomFrac = 0  (fully visible)
+        //         scrollY = E + H  →  bottomFrac = 1  (fully hidden)
+        function calculateClips() {
+          var scrollY = window.scrollY || window.pageYOffset || 0;
+          var H = getEffectiveH();
+          var topFrac, bottomFrac;
+
+          if (hasStart && hasEnd && cachedStartY > cachedEndY) {
+            // Case E: Reversed order — bg visible OUTSIDE the end→start gap
+            if (scrollY <= cachedEndY || scrollY >= cachedStartY) {
+              topFrac = 0;
+              bottomFrac = 0;
+            } else {
+              // Inside gap: both clips active, caps naturally if gap < H
+              topFrac    = Math.max(0, Math.min(1, (cachedStartY - scrollY) / H));
+              bottomFrac = Math.max(0, Math.min(1, (scrollY - cachedEndY)   / H));
+            }
+          } else {
+            // Cases A–D: no trigger / single trigger / start ≤ end
+            topFrac = hasStart
+              ? Math.max(0, Math.min(1, (cachedStartY - scrollY) / H))
+              : 0;
+            bottomFrac = hasEnd
+              ? Math.max(0, Math.min(1, (scrollY - cachedEndY) / H))
+              : 0;
+          }
+
+          topFrac    = Math.round(topFrac    * 1000) / 1000;
+          bottomFrac = Math.round(bottomFrac * 1000) / 1000;
+          return { top: topFrac, bottom: bottomFrac };
+        }
+
+        // ---- DOM writer (batched via rAF) ----
+        function updateTrigger() {
+          var clips = calculateClips();
+          var key = clips.top + '|' + clips.bottom;
+          if (key !== lastClipKey) {
+            document.documentElement.style.setProperty('--trigger-clip-top',    String(clips.top));
+            document.documentElement.style.setProperty('--trigger-clip-bottom', String(clips.bottom));
+            window.__headerBgTriggerProgress = 1 - Math.max(clips.top, clips.bottom);
+            lastClipKey = key;
+          }
+          triggerTicking = false;
+        }
+
+        function onTriggerScroll() {
+          if (triggerTicking) return;
+          triggerTicking = true;
+          window.requestAnimationFrame(updateTrigger);
+        }
+
+        window.addEventListener('scroll', onTriggerScroll, { passive: true });
+        window.addEventListener('resize', function() {
+          cachePositions();
+          updateTrigger();
+        });
+
+        // Initial state
+        updateTrigger();
+      }
+
+      initTriggerSystem();
+      // Re-init when sections reload in theme editor
+      document.addEventListener('shopify:section:load', function() {
+        setTimeout(initTriggerSystem, 50);
+      });
+    })();
+
+    // ---------- Scroll Fade Header Background ----------
+    // Progressively fades header bg overlay opacity based on scroll distance.
+    // Uses a single CSS variable (--scroll-fade-progress) updated efficiently.
+    (function() {
+      if (!header.classList.contains('header-scroll-fade-enabled')) return;
+
+      var fadeStart = parseInt(header.getAttribute('data-scroll-fade-start') || '0', 10);
+      var fadeEnd = parseInt(header.getAttribute('data-scroll-fade-end') || '200', 10);
+      var fadeMaxRaw = parseInt(header.getAttribute('data-scroll-fade-max') || '100', 10);
+      var fadeMax = Math.min(fadeMaxRaw, 100) / 100;
+
+      if (fadeEnd <= fadeStart) fadeEnd = fadeStart + 1;
+      var fadeRange = fadeEnd - fadeStart;
+      var lastProgress = -1;
+
+      function updateScrollFade() {
+        var scrollY = window.scrollY || window.pageYOffset || 0;
+
+        // Calculate progress (0 to 1) based purely on scroll distance
+        var raw = (scrollY - fadeStart) / fadeRange;
+        var progress = Math.max(0, Math.min(1, raw)) * fadeMax;
+        progress = Math.round(progress * 100) / 100;
+
+        if (progress !== lastProgress) {
+          header.style.setProperty('--scroll-fade-progress', progress);
+          lastProgress = progress;
+        }
+      }
+
+      // Throttle with rAF
+      var fadeTicking = false;
+      function onFadeScroll() {
+        if (fadeTicking) return;
+        fadeTicking = true;
+        window.requestAnimationFrame(function() {
+          updateScrollFade();
+          fadeTicking = false;
+        });
+      }
+
+      window.addEventListener('scroll', onFadeScroll, { passive: true });
+      // Initial state
+      updateScrollFade();
+    })();
+
+    // ---------- Context-Aware Header Styling ----------
+    // Sections with data-header-skin, data-header-bg, data-header-border
+    // control header appearance when overlapping the header.
+    // Uses IntersectionObserver — no scroll listeners.
+    (function() {
+      // Find all sections that declare header overrides
+      var contextSections = document.querySelectorAll(
+        '[data-header-skin], [data-header-bg], [data-header-border]'
+      );
+      if (!contextSections.length) return;
+
+      // All context classes that can be toggled
+      var contextClasses = [
+        'header--skin-light', 'header--skin-dark',
+        'header--bg-transparent', 'header--bg-solid',
+        'header--border-hidden', 'header--border-visible'
+      ];
+
+      // Track which section is currently "active" (intersecting the header region)
+      var activeSections = new Set();
+
+      function clearContextClasses() {
+        contextClasses.forEach(function(cls) {
+          header.classList.remove(cls);
+        });
+      }
+
+      function applySection(el) {
+        clearContextClasses();
+
+        var skin = el.getAttribute('data-header-skin');
+        var bg = el.getAttribute('data-header-bg');
+        var border = el.getAttribute('data-header-border');
+
+        if (skin === 'light') header.classList.add('header--skin-light');
+        if (skin === 'dark') header.classList.add('header--skin-dark');
+        if (bg === 'transparent') header.classList.add('header--bg-transparent');
+        if (bg === 'solid') header.classList.add('header--bg-solid');
+        if (border === 'false' || border === 'hidden') header.classList.add('header--border-hidden');
+        if (border === 'true' || border === 'visible') header.classList.add('header--border-visible');
+      }
+
+      function updateActiveSection() {
+        if (activeSections.size === 0) {
+          clearContextClasses();
+          return;
+        }
+
+        // Find the topmost active section (closest to the header)
+        var topSection = null;
+        var topOffset = Infinity;
+        activeSections.forEach(function(el) {
+          var rect = el.getBoundingClientRect();
+          var distance = Math.abs(rect.top);
+          if (distance < topOffset) {
+            topOffset = distance;
+            topSection = el;
+          }
+        });
+
+        if (topSection) {
+          applySection(topSection);
+        }
+      }
+
+      // Create observer that detects sections overlapping the header region
+      var headerHeight = header.offsetHeight || 60;
+      var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            activeSections.add(entry.target);
+          } else {
+            activeSections.delete(entry.target);
+          }
+        });
+        updateActiveSection();
+      }, {
+        root: null,
+        // Only observe the header region at the top of the viewport
+        rootMargin: '0px 0px -' + (window.innerHeight - headerHeight) + 'px 0px',
+        threshold: 0
+      });
+
+      contextSections.forEach(function(el) {
+        observer.observe(el);
+      });
+
+      // Rebuild on section changes in theme editor
+      document.addEventListener('shopify:section:load', function() {
+        // Disconnect old observations
+        observer.disconnect();
+        activeSections.clear();
+        clearContextClasses();
+
+        // Re-query and observe
+        var newSections = document.querySelectorAll(
+          '[data-header-skin], [data-header-bg], [data-header-border]'
+        );
+        newSections.forEach(function(el) {
+          observer.observe(el);
+        });
+      });
+    })();
 
     // ---------- Scroll Line Transparency: transparent at top, visible after threshold ----------
     (function() {
@@ -1996,7 +2698,7 @@ body:has(.header-always-show) #MainContent {
             headerEl.classList.toggle('header-scrollline-past', past);
 
             // Under the line: header background should be visible and stay visible.
-            // Above the line: background should be invisible (content stays visible).
+            // Above the line: background should be invisible.
             if (past) {
               headerEl.classList.add('header-bg-visible');
             } else {
@@ -2055,6 +2757,114 @@ body:has(.header-always-show) #MainContent {
       e.preventDefault();
       if (window.searchDrawer && typeof window.searchDrawer.open === 'function') {
         window.searchDrawer.open();
+      }
+    });
+  })();
+
+  // Desktop nav dropdown — delegated listener that survives section re-renders
+  // Handles: hover open/close, click toggle, ESC close, outside-click close, keyboard navigation
+  (function() {
+    if (window.__stackdDesktopDropdownBound) return;
+    window.__stackdDesktopDropdownBound = true;
+
+    var hoverTimeout = null;
+    var HOVER_DELAY = 150;
+
+    function openDropdown(dropdown) {
+      dropdown.classList.add('is-open');
+      var toggle = dropdown.querySelector('[data-desktop-dropdown-toggle]');
+      if (toggle) toggle.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeDropdown(dropdown) {
+      dropdown.classList.remove('is-open');
+      var toggle = dropdown.querySelector('[data-desktop-dropdown-toggle]');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    }
+
+    function closeAllDropdowns() {
+      document.querySelectorAll('[data-desktop-dropdown].is-open').forEach(function(d) {
+        closeDropdown(d);
+      });
+    }
+
+    // Hover: open on mouseenter, close on mouseleave with delay
+    document.addEventListener('mouseenter', function(e) {
+      var dropdown = e.target.closest('[data-desktop-dropdown]');
+      if (!dropdown) return;
+      clearTimeout(hoverTimeout);
+      openDropdown(dropdown);
+    }, true);
+
+    document.addEventListener('mouseleave', function(e) {
+      var dropdown = e.target.closest('[data-desktop-dropdown]');
+      if (!dropdown) return;
+      clearTimeout(hoverTimeout);
+      hoverTimeout = setTimeout(function() {
+        closeDropdown(dropdown);
+      }, HOVER_DELAY);
+    }, true);
+
+    // Click toggle
+    document.addEventListener('click', function(e) {
+      var toggle = e.target.closest('[data-desktop-dropdown-toggle]');
+      if (toggle) {
+        e.preventDefault();
+        var dropdown = toggle.closest('[data-desktop-dropdown]');
+        if (dropdown) {
+          if (dropdown.classList.contains('is-open')) {
+            closeDropdown(dropdown);
+          } else {
+            closeAllDropdowns();
+            openDropdown(dropdown);
+          }
+        }
+        return;
+      }
+      // Click outside closes all
+      if (!e.target.closest('[data-desktop-dropdown]')) {
+        closeAllDropdowns();
+      }
+    });
+
+    // ESC key closes dropdown
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        var openDd = document.querySelector('[data-desktop-dropdown].is-open');
+        if (openDd) {
+          closeDropdown(openDd);
+          var toggle = openDd.querySelector('[data-desktop-dropdown-toggle]');
+          if (toggle) toggle.focus();
+        }
+      }
+      // Arrow key navigation inside dropdown
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        var openDd = document.querySelector('[data-desktop-dropdown].is-open');
+        if (!openDd) return;
+        var items = openDd.querySelectorAll('[role="menuitem"]');
+        if (!items.length) return;
+        e.preventDefault();
+        var focused = openDd.querySelector('[role="menuitem"]:focus');
+        var idx = Array.prototype.indexOf.call(items, focused);
+        if (e.key === 'ArrowDown') {
+          idx = (idx + 1) % items.length;
+        } else {
+          idx = idx <= 0 ? items.length - 1 : idx - 1;
+        }
+        items[idx].focus();
+      }
+      // Enter/Space on toggle opens and focuses first item
+      if (e.key === 'Enter' || e.key === ' ') {
+        var toggle = e.target.closest('[data-desktop-dropdown-toggle]');
+        if (toggle) {
+          e.preventDefault();
+          var dropdown = toggle.closest('[data-desktop-dropdown]');
+          if (dropdown && !dropdown.classList.contains('is-open')) {
+            openDropdown(dropdown);
+            var firstItem = dropdown.querySelector('[role="menuitem"]');
+            if (firstItem) setTimeout(function() { firstItem.focus(); }, 50);
+          }
+        }
       }
     });
   })();
@@ -2431,10 +3241,85 @@ body:has(.header-always-show) #MainContent {
       "default": "#000000"
     },
     {
+      "type": "header",
+      "content": "Header Border"
+    },
+    {
+      "type": "checkbox",
+      "id": "header_border_enable",
+      "label": "Show Header Border",
+      "default": true,
+      "info": "Master toggle for all header borders. Controls the bottom border in normal mode and the container border in glass mode."
+    },
+    {
       "type": "color",
       "id": "header_border_color",
       "label": "Border Color",
       "default": "#e5e5e5"
+    },
+    {
+      "type": "range",
+      "id": "header_border_width",
+      "label": "Border Width",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "header_border_opacity",
+      "label": "Border Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 100,
+      "info": "Transparency of the header border. 0% = invisible, 100% = fully opaque."
+    },
+    {
+      "type": "header",
+      "content": "Glass Border"
+    },
+    {
+      "type": "paragraph",
+      "content": "Controls the border around the glass header container (only visible when Glass Header is enabled)."
+    },
+    {
+      "type": "checkbox",
+      "id": "glass_border_enable",
+      "label": "Show Glass Border",
+      "default": true,
+      "info": "Legacy setting — border visibility is now controlled by the main 'Show Header Border' toggle above. This setting is kept for backward compatibility."
+    },
+    {
+      "type": "color",
+      "id": "glass_border_color",
+      "label": "Glass Border Color",
+      "default": "#e5e5e5",
+      "info": "Base color for the glass container border."
+    },
+    {
+      "type": "range",
+      "id": "glass_border_width",
+      "label": "Glass Border Width",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "px",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "glass_border_opacity",
+      "label": "Glass Border Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 60,
+      "info": "Transparency of the glass border. 0% = invisible, 100% = fully opaque."
     },
     {
       "type": "range",
@@ -2527,6 +3412,54 @@ body:has(.header-always-show) #MainContent {
     },
     {
       "type": "header",
+      "content": "Scroll Fade Background"
+    },
+    {
+      "type": "paragraph",
+      "content": "Progressively fades the header background from transparent to solid as the user scrolls. Creates a smooth transition instead of an instant switch."
+    },
+    {
+      "type": "checkbox",
+      "id": "scroll_fade_enable",
+      "label": "Enable Scroll Fade",
+      "default": false,
+      "info": "When enabled, the header background fades in progressively based on scroll distance."
+    },
+    {
+      "type": "range",
+      "id": "scroll_fade_start",
+      "label": "Fade Start Scroll",
+      "min": 0,
+      "max": 400,
+      "step": 10,
+      "unit": "px",
+      "default": 0,
+      "info": "Scroll distance where the fade begins (opacity starts at 0)."
+    },
+    {
+      "type": "range",
+      "id": "scroll_fade_end",
+      "label": "Fade End Scroll",
+      "min": 10,
+      "max": 600,
+      "step": 10,
+      "unit": "px",
+      "default": 200,
+      "info": "Scroll distance where the fade completes (opacity reaches maximum)."
+    },
+    {
+      "type": "range",
+      "id": "scroll_fade_max_opacity",
+      "label": "Maximum Opacity",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 100,
+      "info": "The maximum opacity the header background reaches at full fade."
+    },
+    {
+      "type": "header",
       "content": "Transparent Until Scroll Line"
     },
     {
@@ -2545,6 +3478,76 @@ body:has(.header-always-show) #MainContent {
       "step": 10,
       "default": 80,
       "info": "Distance from the top of the page. Above this line the header is transparent; below it the header stays visible."
+    },
+    {
+      "type": "header",
+      "content": "Static Background Behind Header"
+    },
+    {
+      "type": "paragraph",
+      "content": "Adds a solid color strip behind the header area. Useful when the header is transparent — provides a visible backdrop without changing header transparency settings."
+    },
+    {
+      "type": "checkbox",
+      "id": "header_static_bg_enable",
+      "label": "Enable Static Background",
+      "default": false,
+      "info": "Adds a colored background layer behind the header. Does not block clicks."
+    },
+    {
+      "type": "color",
+      "id": "header_static_bg_color",
+      "label": "Background Color",
+      "default": "#f5f5f5"
+    },
+    {
+      "type": "range",
+      "id": "header_static_bg_opacity",
+      "label": "Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 100
+    },
+    {
+      "type": "range",
+      "id": "header_static_bg_height",
+      "label": "Static Background Height",
+      "min": 0,
+      "max": 180,
+      "step": 2,
+      "unit": "px",
+      "default": 0,
+      "info": "Custom height for the static background. Set to 0 to auto-match the header height."
+    },
+    {
+      "type": "header",
+      "content": "Show Static Background On"
+    },
+    {
+      "type": "checkbox",
+      "id": "header_static_bg_on_home",
+      "label": "Home page",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "header_static_bg_on_collection",
+      "label": "Collection pages",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "header_static_bg_on_product",
+      "label": "Product pages",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "header_static_bg_on_page",
+      "label": "Custom pages",
+      "default": false
     },
     {
       "type": "header",
@@ -2843,6 +3846,212 @@ body:has(.header-always-show) #MainContent {
       "id": "menu",
       "label": "Navigation Menu",
       "default": "main-menu"
+    },
+    {
+      "type": "header",
+      "content": "Desktop Open Navigation"
+    },
+    {
+      "type": "paragraph",
+      "content": "Shows horizontal navigation links on desktop instead of the hamburger menu. Mobile layout remains unchanged."
+    },
+    {
+      "type": "checkbox",
+      "id": "desktop_nav_enable",
+      "label": "Enable Desktop Navigation",
+      "default": false,
+      "info": "Shows horizontal nav links on desktop (≥769px). The hamburger menu is hidden on desktop when enabled."
+    },
+    {
+      "type": "text",
+      "id": "desktop_nav_link_1_text",
+      "label": "Link 1 Text",
+      "default": "CHARMS"
+    },
+    {
+      "type": "url",
+      "id": "desktop_nav_link_1_url",
+      "label": "Link 1 URL"
+    },
+    {
+      "type": "text",
+      "id": "desktop_nav_link_2_text",
+      "label": "Link 2 Text",
+      "default": "BUILDER"
+    },
+    {
+      "type": "url",
+      "id": "desktop_nav_link_2_url",
+      "label": "Link 2 URL"
+    },
+    {
+      "type": "text",
+      "id": "desktop_nav_link_3_text",
+      "label": "Link 3 Text",
+      "default": "STACKS"
+    },
+    {
+      "type": "url",
+      "id": "desktop_nav_link_3_url",
+      "label": "Link 3 URL"
+    },
+    {
+      "type": "text",
+      "id": "desktop_nav_dropdown_text",
+      "label": "Dropdown Label",
+      "default": "INFO",
+      "info": "Text for the dropdown trigger. Leave blank to hide the dropdown."
+    },
+    {
+      "type": "link_list",
+      "id": "desktop_nav_dropdown_menu",
+      "label": "Dropdown Menu",
+      "default": "main-menu",
+      "info": "Select a navigation menu for the dropdown items (e.g. FAQ, Care Guide, etc.)."
+    },
+    {
+      "type": "header",
+      "content": "Desktop Nav Typography"
+    },
+    {
+      "type": "range",
+      "id": "desktop_nav_font_size",
+      "label": "Font Size",
+      "min": 10,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 13
+    },
+    {
+      "type": "range",
+      "id": "desktop_nav_letter_spacing",
+      "label": "Letter Spacing",
+      "min": 0,
+      "max": 0.4,
+      "step": 0.1,
+      "unit": "em",
+      "default": 0.1
+    },
+    {
+      "type": "select",
+      "id": "desktop_nav_font_weight",
+      "label": "Font Weight",
+      "default": "500",
+      "options": [
+        { "value": "300", "label": "Light" },
+        { "value": "400", "label": "Regular" },
+        { "value": "500", "label": "Medium" },
+        { "value": "600", "label": "Semi-Bold" },
+        { "value": "700", "label": "Bold" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "desktop_nav_text_transform",
+      "label": "Text Transform",
+      "default": "uppercase",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "uppercase", "label": "Uppercase" },
+        { "value": "lowercase", "label": "Lowercase" },
+        { "value": "capitalize", "label": "Capitalize" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "desktop_nav_text_tag",
+      "label": "HTML Tag",
+      "default": "span",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "h4", "label": "H4" },
+        { "value": "h5", "label": "H5" },
+        { "value": "h6", "label": "H6" },
+        { "value": "p", "label": "Paragraph" },
+        { "value": "span", "label": "Span" }
+      ],
+      "info": "HTML tag for desktop nav text (inherits font from Typography settings)"
+    },
+    {
+      "type": "header",
+      "content": "Desktop Nav Colors"
+    },
+    {
+      "type": "color",
+      "id": "desktop_nav_color",
+      "label": "Link Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "desktop_nav_hover_color",
+      "label": "Link Hover Color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "desktop_nav_hover_opacity",
+      "label": "Hover Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "unit": "%",
+      "default": 70
+    },
+    {
+      "type": "header",
+      "content": "Desktop Nav Dropdown Style"
+    },
+    {
+      "type": "color",
+      "id": "desktop_nav_dropdown_bg",
+      "label": "Dropdown Background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "desktop_nav_dropdown_text_color",
+      "label": "Dropdown Text Color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "desktop_nav_dropdown_border",
+      "label": "Dropdown Border Color",
+      "default": "#e5e5e5"
+    },
+    {
+      "type": "range",
+      "id": "desktop_nav_dropdown_radius",
+      "label": "Dropdown Corner Radius",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 8
+    },
+    {
+      "type": "range",
+      "id": "desktop_nav_dropdown_font_size",
+      "label": "Dropdown Font Size",
+      "min": 10,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 13
+    },
+    {
+      "type": "range",
+      "id": "desktop_nav_gap",
+      "label": "Gap Between Links",
+      "min": 8,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 24
     },
     {
       "type": "header",

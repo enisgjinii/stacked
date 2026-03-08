@@ -182,7 +182,7 @@
         "image_radius": 6,
         "image_radius_mobile": 6,
         "image_bg_transparent": false,
-        "image_bg_color": "#f6f6f6",
+        "image_bg_color": "#ffffff",
         "image_glow_enable": false,
         "image_glow_color": "#000000",
         "image_glow_blur": 15,

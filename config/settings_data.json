@@ -41,7 +41,7 @@
     "type_span_font": "mona_sans_n4",
     "span_custom_font_name": "SpaceMono",
     "span_custom_font_url": "https://cdn.shopify.com/s/files/1/0977/3734/3350/files/SpaceMono-Regular_1.woff2?v=1771275966",
-    "background_color": "#ffffff",
+    "background_color": "#f8f6f2",
     "foreground_color": "#333333",
     "enable_custom_cursor": false,
     "cursor_default": "",
