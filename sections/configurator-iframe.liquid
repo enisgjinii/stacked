@@ -1,0 +1,422 @@
+{% comment %}
+  Embedded Configurator
+  Renders the deployed STACKED configurator inside an iframe so it can be placed on any theme template.
+{% endcomment %}
+
+<section class="configurator-iframe-section" id="configurator-iframe-{{ section.id }}">
+  <style>
+    #configurator-iframe-{{ section.id }} {
+      padding: {{ section.settings.padding_top }}px {{ section.settings.padding_horizontal }}px {{ section.settings.padding_bottom }}px;
+      background: {{ section.settings.background_color }};
+      color: {{ section.settings.text_color }};
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__container {
+      max-width: {{ section.settings.max_width }}px;
+      margin: 0 auto;
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__copy {
+      max-width: {{ section.settings.copy_width }}px;
+      margin-bottom: 24px;
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__eyebrow {
+      margin: 0 0 10px;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.75;
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__heading {
+      margin: 0;
+      font-size: {{ section.settings.heading_size }}px;
+      line-height: 1;
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__body {
+      margin: 14px 0 0;
+      font-size: {{ section.settings.body_size }}px;
+      line-height: 1.6;
+      opacity: 0.82;
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__frame-wrap {
+      position: relative;
+      overflow: hidden;
+      border-radius: {{ section.settings.corner_radius }}px;
+      border: 1px solid {{ section.settings.frame_border_color }};
+      background: {{ section.settings.frame_background_color }};
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.12);
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__frame {
+      display: block;
+      width: 100%;
+      height: {{ section.settings.iframe_height_desktop }}px;
+      border: 0;
+      background: transparent;
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__actions {
+      margin-top: 16px;
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 18px;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      color: inherit;
+      text-decoration: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__link:hover {
+      opacity: 0.72;
+      transform: translateY(-1px);
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__empty {
+      padding: 28px;
+      border: 1px dashed {{ section.settings.frame_border_color }};
+      border-radius: {{ section.settings.corner_radius }}px;
+      font-size: {{ section.settings.body_size }}px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 768px) {
+      #configurator-iframe-{{ section.id }} {
+        padding: {{ section.settings.padding_top_mobile }}px {{ section.settings.padding_horizontal_mobile }}px {{ section.settings.padding_bottom_mobile }}px;
+      }
+
+      #configurator-iframe-{{ section.id }} .configurator-iframe__copy {
+        margin-bottom: 18px;
+      }
+
+      #configurator-iframe-{{ section.id }} .configurator-iframe__heading {
+        font-size: {{ section.settings.heading_size_mobile }}px;
+      }
+
+      #configurator-iframe-{{ section.id }} .configurator-iframe__body {
+        font-size: {{ section.settings.body_size_mobile }}px;
+      }
+
+      #configurator-iframe-{{ section.id }} .configurator-iframe__frame {
+        height: {{ section.settings.iframe_height_mobile }}px;
+      }
+    }
+  </style>
+
+  <div class="configurator-iframe__container">
+    {% if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.body != blank %}
+      <div class="configurator-iframe__copy">
+        {% if section.settings.eyebrow != blank %}
+          <p class="configurator-iframe__eyebrow">{{ section.settings.eyebrow }}</p>
+        {% endif %}
+
+        {% if section.settings.heading != blank %}
+          <{{ section.settings.heading_tag }} class="configurator-iframe__heading">{{ section.settings.heading }}</{{ section.settings.heading_tag }}>
+        {% endif %}
+
+        {% if section.settings.body != blank %}
+          <div class="configurator-iframe__body rte">{{ section.settings.body }}</div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if section.settings.configurator_url != blank %}
+      <div class="configurator-iframe__frame-wrap">
+        <iframe
+          class="configurator-iframe__frame"
+          src="{{ section.settings.configurator_url | escape }}"
+          title="{{ section.settings.iframe_title | escape }}"
+          loading="lazy"
+          allow="clipboard-write; fullscreen; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        ></iframe>
+      </div>
+
+      {% if section.settings.show_open_link %}
+        <div class="configurator-iframe__actions">
+          <a
+            class="configurator-iframe__link"
+            href="{{ section.settings.configurator_url | escape }}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ section.settings.open_link_label }}
+          </a>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="configurator-iframe__empty">
+        Add the deployed configurator URL in this section's settings to render the iframe.
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Configurator Iframe",
+  "tag": "section",
+  "class": "section-configurator-iframe",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Content"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "STACKED"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Build your stack"
+    },
+    {
+      "type": "select",
+      "id": "heading_tag",
+      "label": "Heading tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "p", "label": "Paragraph" }
+      ],
+      "default": "h1"
+    },
+    {
+      "type": "richtext",
+      "id": "body",
+      "label": "Body",
+      "default": "<p>Select up to six charms and pendants, then add the completed set to cart.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Iframe"
+    },
+    {
+      "type": "text",
+      "id": "configurator_url",
+      "label": "Configurator URL",
+      "default": "https://stacked-v2.vercel.app/",
+      "info": "Use the fully qualified URL for the deployed configurator."
+    },
+    {
+      "type": "text",
+      "id": "iframe_title",
+      "label": "Iframe title",
+      "default": "STACKED configurator"
+    },
+    {
+      "type": "range",
+      "id": "iframe_height_desktop",
+      "label": "Iframe height on desktop",
+      "min": 600,
+      "max": 1800,
+      "step": 20,
+      "unit": "px",
+      "default": 1120
+    },
+    {
+      "type": "range",
+      "id": "iframe_height_mobile",
+      "label": "Iframe height on mobile",
+      "min": 500,
+      "max": 1600,
+      "step": 20,
+      "unit": "px",
+      "default": 960
+    },
+    {
+      "type": "checkbox",
+      "id": "show_open_link",
+      "label": "Show fallback link below iframe",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "open_link_label",
+      "label": "Fallback link label",
+      "default": "Open configurator in a new tab"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "max_width",
+      "label": "Content width",
+      "min": 900,
+      "max": 1800,
+      "step": 20,
+      "unit": "px",
+      "default": 1440
+    },
+    {
+      "type": "range",
+      "id": "copy_width",
+      "label": "Text width",
+      "min": 320,
+      "max": 960,
+      "step": 20,
+      "unit": "px",
+      "default": 720
+    },
+    {
+      "type": "range",
+      "id": "corner_radius",
+      "label": "Frame corner radius",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top padding",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom padding",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_horizontal",
+      "label": "Horizontal padding",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "padding_top_mobile",
+      "label": "Top padding on mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom_mobile",
+      "label": "Bottom padding on mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "padding_horizontal_mobile",
+      "label": "Horizontal padding on mobile",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "header",
+      "content": "Style"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Section background",
+      "default": "#f6f3ee"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "#111111"
+    },
+    {
+      "type": "color",
+      "id": "frame_background_color",
+      "label": "Frame background",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "frame_border_color",
+      "label": "Frame border color",
+      "default": "#d9d3cb"
+    },
+    {
+      "type": "range",
+      "id": "heading_size",
+      "label": "Heading size",
+      "min": 24,
+      "max": 88,
+      "step": 2,
+      "unit": "px",
+      "default": 52
+    },
+    {
+      "type": "range",
+      "id": "heading_size_mobile",
+      "label": "Heading size on mobile",
+      "min": 20,
+      "max": 56,
+      "step": 2,
+      "unit": "px",
+      "default": 34
+    },
+    {
+      "type": "range",
+      "id": "body_size",
+      "label": "Body size",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "body_size_mobile",
+      "label": "Body size on mobile",
+      "min": 12,
+      "max": 22,
+      "step": 1,
+      "unit": "px",
+      "default": 15
+    }
+  ],
+  "presets": [
+    {
+      "name": "Configurator Iframe"
+    }
+  ]
+}
+{% endschema %}

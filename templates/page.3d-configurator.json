@@ -9,6 +9,38 @@
  */
 {
   "sections": {
+    "configurator_iframe_C9pW4N": {
+      "type": "configurator-iframe",
+      "settings": {
+        "eyebrow": "STACKED",
+        "heading": "Build your stack",
+        "heading_tag": "h1",
+        "body": "<p>Select up to six charms and pendants, then add the completed set to cart.</p>",
+        "configurator_url": "https://stacked-v2.vercel.app/",
+        "iframe_title": "STACKED configurator",
+        "iframe_height_desktop": 1120,
+        "iframe_height_mobile": 960,
+        "show_open_link": true,
+        "open_link_label": "Open configurator in a new tab",
+        "max_width": 1440,
+        "copy_width": 720,
+        "corner_radius": 20,
+        "padding_top": 40,
+        "padding_bottom": 40,
+        "padding_horizontal": 24,
+        "padding_top_mobile": 24,
+        "padding_bottom_mobile": 24,
+        "padding_horizontal_mobile": 16,
+        "background_color": "#f6f3ee",
+        "text_color": "#111111",
+        "frame_background_color": "#ffffff",
+        "frame_border_color": "#d9d3cb",
+        "heading_size": 52,
+        "heading_size_mobile": 34,
+        "body_size": 16,
+        "body_size_mobile": 15
+      }
+    },
     "blocks_Rh8Hn9": {
       "type": "_blocks",
       "blocks": {
@@ -50,6 +82,7 @@
     }
   },
   "order": [
+    "configurator_iframe_C9pW4N",
     "blocks_Rh8Hn9"
   ]
 }
