@@ -1,0 +1,1593 @@
+{%- comment -%}
+  sections/featured-tabs.liquid
+  Phase 1 — Structure, schema, safe rendering.
+  Phase 2 — Scroll-snap carousel, tab switching, arrow navigation.
+  Phase 3 — Structural hardening, data-attribute contract, deep linking, accessibility.
+  Phase 4 — Swiper migration: replaced custom scroll/marquee with Swiper.js.
+  Phase 5 — Single-carousel refactor: one live Swiper, dataset swapping via <template>, per-tab CTA.
+{%- endcomment -%}
+
+{%- liquid
+  assign lazy = section.settings.lazy
+  assign products_limit = section.settings.products_show | default: 10
+
+  comment
+    ── Resolve default active tab ──
+    tabs_default is 1-based. Find the Nth enabled block.
+  endcomment
+  assign _default_pos = section.settings.tabs_default | default: 1
+  assign _enabled_count = 0
+  assign _active_block_index = -1
+  assign _active_ds_index = 0
+
+  for block in section.blocks
+    if block.settings.tab_enabled
+      assign _enabled_count = _enabled_count | plus: 1
+      if _enabled_count == _default_pos and _active_block_index == -1
+        assign _active_block_index = forloop.index0
+        assign _active_ds_index = _enabled_count | minus: 1
+      endif
+    endif
+  endfor
+
+  if _active_block_index == -1
+    for block in section.blocks
+      if block.settings.tab_enabled
+        assign _active_block_index = forloop.index0
+        assign _active_ds_index = 0
+        break
+      endif
+    endfor
+  endif
+
+  assign _total_enabled = _enabled_count
+
+  if section.settings.background_style == 'gradient' and section.settings.background_gradient != blank
+    assign _bg = section.settings.background_gradient
+  else
+    assign _bg = section.settings.background_color | default: '#FFFFFF'
+  endif
+-%}
+
+{%- render 'stackd-product-card-css', section_id: section.id -%}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+
+<style>
+  /* ── Section ── */
+  .ft-{{ section.id }} {
+    --ft-pad-x: {{ section.settings.padding_horizontal | default: 5 }}rem;
+    --ft-slider-mt: {{ section.settings.slider_mt | default: 40 }}px;
+    --ft-tabs-gap: {{ section.settings.tabs_gap | default: 2 }}px;
+    --ft-header-tabs-gap: {{ section.settings.header_tabs_gap | default: 16 }}px;
+    --ft-tab-text: {{ section.settings.tab_text_color | default: '#9CA3AF' }};
+    --ft-tab-active-text: {{ section.settings.tab_active_text_color | default: '#121212' }};
+    --ft-tab-bg: {{ section.settings.tab_bg_color | default: '#E8E8E8' }};
+    --ft-tab-active-bg: {{ section.settings.tab_active_bg_color | default: '#FFFFFF' }};
+    --ft-tab-hover-bg: {{ section.settings.tab_hover_bg_color | default: '#D8D8D8' }};
+    --ft-tab-border: {{ section.settings.tab_border_color | default: '#E0E0E0' }};
+    --ft-tab-active-border: {{ section.settings.tab_active_border_color | default: 'transparent' }};
+    --ft-tab-radius: {{ section.settings.tab_radius | default: 8 }}px;
+    --ft-arrow-size: {{ section.settings.arrow_size | default: 48 }}px;
+    --ft-arrow-icon: {{ section.settings.arrow_icon_size | default: 10 }}px;
+    --ft-arrow-radius: {{ section.settings.arrow_radius | default: 100 }}px;
+    --ft-arrow-color: {{ section.settings.arrow_color | default: '#7B7B7B' }};
+    --ft-arrow-bg: {{ section.settings.arrow_bg_color | default: '#EBEBEB' }};
+    --ft-arrow-bg-hover: {{ section.settings.arrow_bg_hover_color | default: '#F5F5F5' }};
+    --ft-arrow-border: {{ section.settings.arrow_border_color | default: '#CFCFCF' }};
+    --ft-btn-mt: {{ section.settings.button_mt | default: 16 }}px;
+
+    margin: {{ section.settings.margin_top | default: 0 }}px {{ section.settings.margin_horizontal | default: 0 }}rem {{ section.settings.margin_bottom | default: 0 }}px;
+    padding: {{ section.settings.padding_top | default: 36 }}px var(--ft-pad-x) {{ section.settings.padding_bottom | default: 36 }}px;
+    background: {{ _bg }};
+    border-radius: {{ section.settings.section_radius | default: 0 }}px;
+    {%- if section.settings.border_thickness > 0 %}
+    border: {{ section.settings.border_thickness }}px solid {{ section.settings.border_color | default: '#121212' }};
+    {%- endif %}
+  }
+
+  /* ── Header row (3-zone grid) ── */
+  .ft-header-{{ section.id }} {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: var(--ft-header-tabs-gap);
+    margin-bottom: {{ section.settings.header_mb | default: 0 }}px;
+  }
+
+  .ft-heading-{{ section.id }} {
+    grid-column: 1;
+    margin: 0;
+    line-height: 1.2;
+    min-width: 0;
+  }
+
+  /* ── Tab selector (segmented control) ── */
+  .ft-header__tabs-{{ section.id }} {
+    grid-column: 2;
+    justify-self: center;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: stretch;
+    gap: var(--ft-tabs-gap);
+    padding: 4px;
+    background: var(--ft-tab-bg);
+    border-radius: calc(var(--ft-tab-radius) + 4px);
+    border: 1px solid var(--ft-tab-border);
+  }
+
+  .ft-tab-{{ section.id }} {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ft-tab-text);
+    padding: 10px 24px;
+    border-radius: var(--ft-tab-radius);
+    cursor: pointer;
+    white-space: nowrap;
+    text-align: center;
+    font: inherit;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1.4;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s;
+  }
+
+  .ft-tab-{{ section.id }}:hover {
+    background: var(--ft-tab-hover-bg);
+  }
+
+  .ft-tab-{{ section.id }}[aria-selected="true"] {
+    background: var(--ft-tab-active-bg);
+    color: var(--ft-tab-active-text);
+    border: 1px solid var(--ft-tab-active-border);
+    {%- if section.settings.tab_active_shadow_enable %}
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    {%- endif %}
+    {%- if section.settings.tab_active_scale and section.settings.tab_active_scale != 100 %}
+    transform: scale({{ section.settings.tab_active_scale | times: 0.01 }});
+    {%- endif %}
+  }
+
+  /* ── Desktop arrows ── */
+  .ft-header__arrows-{{ section.id }} {
+    grid-column: 3;
+    display: none;
+    gap: 8px;
+  }
+
+  .ft-arrow-{{ section.id }} {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ft-arrow-size);
+    height: var(--ft-arrow-size);
+    border-radius: var(--ft-arrow-radius);
+    border: 1px solid var(--ft-arrow-border);
+    background: var(--ft-arrow-bg);
+    color: var(--ft-arrow-color);
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.2s;
+  }
+
+  .ft-arrow-{{ section.id }}:hover {
+    background: var(--ft-arrow-bg-hover);
+  }
+
+  .ft-arrow-{{ section.id }}[disabled] {
+    opacity: 0.3;
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .ft-arrow-{{ section.id }} svg {
+    width: var(--ft-arrow-icon);
+    height: var(--ft-arrow-icon);
+    display: block;
+  }
+
+  /* ── Carousel ── */
+  .ft-carousel-{{ section.id }} {
+    margin-top: var(--ft-slider-mt);
+  }
+
+  .ft-track-{{ section.id }} {
+    overflow: hidden;
+    position: relative;
+  }
+
+  .ft-slide-{{ section.id }} {
+    min-width: 0;
+  }
+
+  {%- if section.settings.enable_marquee_autoscroll %}
+  /* ── Marquee: linear timing for continuous conveyor-belt motion ── */
+  .ft-track-{{ section.id }} .swiper-wrapper {
+    transition-timing-function: linear;
+  }
+  {%- endif %}
+
+  /* ── CTA ── */
+  .ft-cta-{{ section.id }} {
+    margin-top: var(--ft-btn-mt);
+    display: flex;
+    justify-content: {{ section.settings.button_align | default: 'center' }};
+  }
+
+  .ft-cta__btn-{{ section.id }} {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px 32px;
+    border: 1px solid {{ section.settings.border_color | default: '#E5E7EB' }};
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    text-decoration: none;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    {%- assign _btn_w = section.settings.button_width | default: 'fit' -%}
+    {%- case _btn_w -%}
+      {%- when 'full' %} width: 100%;
+      {%- when '50' %} width: 50%;
+      {%- when '75' %} width: 75%;
+      {%- else %} width: auto;
+    {%- endcase %}
+  }
+
+  {%- if section.settings.button_hover_effect == 'underline' %}
+  .ft-cta__btn-{{ section.id }}:hover { text-decoration: underline; }
+  {%- elsif section.settings.button_hover_effect == 'lift' %}
+  .ft-cta__btn-{{ section.id }}:hover { transform: translateY(-2px); }
+  {%- elsif section.settings.button_hover_effect == 'color' %}
+  .ft-cta__btn-{{ section.id }}:hover { background: rgba(0,0,0,0.03); }
+  {%- endif %}
+
+  /* ── Desktop (750px+) ── */
+  @media (min-width: 750px) {
+    {%- if section.settings.arrow_show_desktop %}
+    .ft-header__arrows-{{ section.id }} {
+      display: flex;
+    }
+    {%- endif %}
+  }
+
+  /* ── Mobile (≤749px) ── */
+  @media (max-width: 749px) {
+    .ft-{{ section.id }} {
+      --ft-pad-x: {{ section.settings.padding_horizontal_mobile | default: 1.5 }}rem;
+      --ft-slider-mt: {{ section.settings.slider_mt_mobile | default: 32 }}px;
+      --ft-tabs-gap: {{ section.settings.tabs_gap_mobile | default: 2 }}px;
+      --ft-header-tabs-gap: {{ section.settings.header_tabs_gap_mobile | default: 8 }}px;
+      --ft-btn-mt: {{ section.settings.button_mt_mobile | default: 16 }}px;
+      margin-left: {{ section.settings.margin_horizontal_mobile | default: 0 }}rem;
+      margin-right: {{ section.settings.margin_horizontal_mobile | default: 0 }}rem;
+    }
+
+    .ft-header-{{ section.id }} {
+      grid-template-columns: 1fr auto;
+      flex-wrap: nowrap;
+      margin-bottom: {{ section.settings.header_mb_mobile | default: 0 }}px;
+    }
+
+    .ft-heading-{{ section.id }} {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ft-header__tabs-{{ section.id }} {
+      justify-self: end;
+    }
+
+    .ft-header__arrows-{{ section.id }} {
+      display: none;
+    }
+
+    .ft-tab-{{ section.id }} {
+      padding: 8px 18px;
+      font-size: 0.85em;
+    }
+
+    .ft-cta-{{ section.id }} {
+      justify-content: {{ section.settings.button_align_mobile | default: 'center' }};
+    }
+
+    .ft-cta__btn-{{ section.id }} {
+      {%- assign _btn_w_m = section.settings.button_width_mobile | default: 'full' -%}
+      {%- case _btn_w_m -%}
+        {%- when 'full' %} width: 100%;
+        {%- when '50' %} width: 50%;
+        {%- when '75' %} width: 75%;
+        {%- else %} width: auto;
+      {%- endcase %}
+    }
+  }
+</style>
+
+{%- comment -%} ── HTML ── {%- endcomment -%}
+
+<div class="ft-{{ section.id }}" data-ft-root="{{ section.id }}" data-ft-initial="{{ _active_ds_index }}">
+
+  {%- comment -%} ── Header row ── {%- endcomment -%}
+  <div class="ft-header-{{ section.id }}">
+
+    {%- if section.settings.heading != blank -%}
+      <h2 class="ft-heading-{{ section.id }}">{{ section.settings.heading }}</h2>
+    {%- endif -%}
+
+    {%- if _total_enabled > 0 -%}
+      <div class="ft-header__tabs-{{ section.id }}" role="tablist" data-ft-tablist>
+        {%- assign _tab_index = 0 -%}
+        {%- for block in section.blocks -%}
+          {%- if block.settings.tab_enabled -%}
+            {%- assign _is_active = false -%}
+            {%- if forloop.index0 == _active_block_index -%}
+              {%- assign _is_active = true -%}
+            {%- endif -%}
+            {%- assign _tab_slug = block.settings.tab_label | handleize -%}
+            <button
+              class="ft-tab-{{ section.id }}"
+              role="tab"
+              id="ft-tab-{{ section.id }}-{{ _tab_index }}"
+              aria-selected="{{ _is_active }}"
+              aria-controls="ft-carousel-{{ section.id }}"
+              tabindex="{% if _is_active %}0{% else %}-1{% endif %}"
+              data-ft-tab="{{ _tab_index }}"
+              data-ft-slug="{{ _tab_slug }}"
+              {%- if block.settings.tab_cta_url != blank %} data-ft-cta-url="{{ block.settings.tab_cta_url }}"{% endif -%}
+              {%- if block.settings.tab_cta_label != blank %} data-ft-cta-label="{{ block.settings.tab_cta_label | escape }}"{% endif -%}
+              {{ block.shopify_attributes }}
+            >
+              {{- block.settings.tab_label | escape -}}
+            </button>
+            {%- assign _tab_index = _tab_index | plus: 1 -%}
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+
+    {%- if section.settings.arrow_show_desktop -%}
+      <div class="ft-header__arrows-{{ section.id }}">
+        <button class="ft-arrow-{{ section.id }} ft-arrow-prev-{{ section.id }}" data-ft-prev aria-label="Previous">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button class="ft-arrow-{{ section.id }} ft-arrow-next-{{ section.id }}" data-ft-next aria-label="Next">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    {%- endif -%}
+
+  </div>
+
+  {%- comment -%} ── Carousel ── {%- endcomment -%}
+  <div class="ft-carousel-{{ section.id }}">
+
+    {%- comment -%} Dataset templates (inert DOM storage per tab) {%- endcomment -%}
+    {%- assign _ds_index = 0 -%}
+    {%- assign _active_slides = '' -%}
+    {%- for block in section.blocks -%}
+      {%- if block.settings.tab_enabled -%}
+        {%- capture _slides -%}
+          {%- case block.settings.tab_source -%}
+            {%- when 'collection' -%}
+              {%- if block.settings.tab_collection != blank -%}
+                {%- for product in block.settings.tab_collection.products limit: products_limit -%}
+                  <div class="ft-slide-{{ section.id }} swiper-slide" data-ft-slide>
+                    {%- render 'stackd-product-card',
+                      product: product,
+                      section_id: section.id,
+                      lazy: lazy
+                    -%}
+                  </div>
+                {%- endfor -%}
+              {%- endif -%}
+            {%- when 'manual' -%}
+              {%- if block.settings.tab_products != blank -%}
+                {%- for product in block.settings.tab_products limit: products_limit -%}
+                  <div class="ft-slide-{{ section.id }} swiper-slide" data-ft-slide>
+                    {%- render 'stackd-product-card',
+                      product: product,
+                      section_id: section.id,
+                      lazy: lazy
+                    -%}
+                  </div>
+                {%- endfor -%}
+              {%- endif -%}
+            {%- when 'tag' -%}
+              {%- if block.settings.tab_collection != blank and block.settings.tab_tag != blank -%}
+                {%- assign _tag_rendered = 0 -%}
+                {%- for product in block.settings.tab_collection.products -%}
+                  {%- if product.tags contains block.settings.tab_tag -%}
+                    <div class="ft-slide-{{ section.id }} swiper-slide" data-ft-slide>
+                      {%- render 'stackd-product-card',
+                        product: product,
+                        section_id: section.id,
+                        lazy: lazy
+                      -%}
+                    </div>
+                    {%- assign _tag_rendered = _tag_rendered | plus: 1 -%}
+                    {%- if _tag_rendered >= products_limit -%}{%- break -%}{%- endif -%}
+                  {%- endif -%}
+                {%- endfor -%}
+              {%- endif -%}
+          {%- endcase -%}
+        {%- endcapture -%}
+
+        {%- if forloop.index0 == _active_block_index -%}
+          {%- assign _active_slides = _slides -%}
+        {%- endif -%}
+
+        <template data-ft-dataset="{{ _ds_index }}">{{ _slides }}</template>
+        {%- assign _ds_index = _ds_index | plus: 1 -%}
+      {%- endif -%}
+    {%- endfor -%}
+
+    {%- comment -%} Live Swiper (SSR with default tab's slides) {%- endcomment -%}
+    <div class="ft-track-{{ section.id }} swiper"
+         id="ft-carousel-{{ section.id }}"
+         role="tabpanel"
+         aria-labelledby="ft-tab-{{ section.id }}-{{ _active_ds_index }}"
+         data-ft-track>
+      <div class="swiper-wrapper">
+        {{ _active_slides }}
+      </div>
+    </div>
+
+  </div>
+
+  {%- comment -%} ── CTA ── {%- endcomment -%}
+  {%- if section.settings.use_button and section.settings.button != blank -%}
+    <div class="ft-cta-{{ section.id }}">
+      <a
+        class="ft-cta__btn-{{ section.id }}"
+        data-ft-cta-link
+        {% if section.settings.custom_url != blank %}href="{{ section.settings.custom_url }}"{% endif %}
+        {% if section.settings.button_open_in_new_tab %}target="_blank" rel="noopener"{% endif %}
+      >
+        {{- section.settings.button | escape -}}
+      </a>
+    </div>
+  {%- endif -%}
+
+</div>
+
+<script>
+  (function() {
+    var SID = '{{ section.id }}';
+    var root = document.querySelector('[data-ft-root="' + SID + '"]');
+    if (!root || root.dataset.ftInit) return;
+
+    /* ── Config from section schema ── */
+    var CFG = {
+      view:       {{ section.settings.slider_view | default: 3.5 }},
+      viewMobile: {{ section.settings.slider_view_mobile | default: 1.8 }},
+      gap:        {{ section.settings.slider_gap | default: 10 }},
+      gapMobile:  {{ section.settings.slider_gap_mobile | default: 10 }},
+      autoplay:   {{ section.settings.enable_marquee_autoscroll | default: false }},
+      speed:      {{ section.settings.marquee_speed | default: 30 }},
+      ctaUrl:     {{ section.settings.custom_url | default: '' | json }},
+      ctaLabel:   {{ section.settings.button | default: '' | json }}
+    };
+
+    /* ── Load Swiper JS on demand ── */
+    function ensureSwiper(cb) {
+      if (window.Swiper) return cb();
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js';
+      s.onload = cb;
+      s.onerror = function() { console.warn('Featured Tabs: Swiper failed to load.'); };
+      document.head.appendChild(s);
+    }
+
+    function init() {
+      root.dataset.ftInit = '1';
+
+      var tablist  = root.querySelector('[data-ft-tablist]');
+      var tabs     = tablist ? [].slice.call(tablist.querySelectorAll('[data-ft-tab]')) : [];
+      var datasets = [].slice.call(root.querySelectorAll('[data-ft-dataset]'));
+      var track    = root.querySelector('[data-ft-track]');
+      var wrapper  = track ? track.querySelector('.swiper-wrapper') : null;
+      var prevBtn  = root.querySelector('[data-ft-prev]');
+      var nextBtn  = root.querySelector('[data-ft-next]');
+      var ctaLink  = root.querySelector('[data-ft-cta-link]');
+
+      var swiper        = null;
+      var activeIndex   = parseInt(root.dataset.ftInitial, 10) || 0;
+      var hovered       = false;
+      var marqueeSpeed       = 0;    /* canonical marquee speed — set once in buildSwiperConfig */
+      var arrowResumeTimer   = null; /* pending resume from arrow navigation  */
+      var freshKickTimer     = null; /* safety slideNext in startMarqueeFresh */
+      var touchResumeTimer   = null; /* pending resume from touch-end         */
+
+      /* ── Deep link resolution ── */
+
+      function resolveDeepLink() {
+        var hash = window.location.hash;
+        if (hash && hash.indexOf('#featured-tabs=') === 0) {
+          var slug = hash.substring(15);
+          for (var i = 0; i < tabs.length; i++) {
+            if (tabs[i].dataset.ftSlug === slug) return i;
+          }
+        }
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var tabParam = params.get('tab');
+          if (tabParam) {
+            for (var i = 0; i < tabs.length; i++) {
+              if (tabs[i].dataset.ftSlug === tabParam) return i;
+            }
+          }
+        } catch(e) {}
+        return -1;
+      }
+
+      /* ── Swiper lifecycle ── */
+
+      function buildSwiperConfig() {
+        var conf = {
+          slidesPerView: CFG.viewMobile,
+          spaceBetween:  CFG.gapMobile,
+          loop:          true,
+          loopAdditionalSlides: 1,
+          grabCursor:    true,
+          watchSlidesProgress: true,
+          breakpoints: {
+            750: {
+              slidesPerView: CFG.view,
+              spaceBetween:  CFG.gap
+            }
+          }
+        };
+
+        if (CFG.autoplay) {
+          /* ── Continuous marquee: delay 0, long speed, freeMode, linear CSS ── */
+          marqueeSpeed  = Math.round(120000 / Math.max(CFG.speed, 10));
+          conf.speed    = marqueeSpeed;
+          conf.freeMode = { enabled: true, momentum: false };
+          conf.autoplay = {
+            delay:                0,
+            disableOnInteraction: false,
+            pauseOnMouseEnter:    false   /* handled manually for instant freeze */
+          };
+          /* PATH C — Touch/drag resume.
+             After a drag/swipe, freeMode may leave the wrapper at a
+             position where the delay:0 chain stalls.  A short delay
+             lets the interaction settle, then startMarqueeFresh kicks
+             the chain.  canAutoplay() inside the helper gates it.   */
+          conf.on = {
+            touchEnd: function() {
+              if (touchResumeTimer) { clearTimeout(touchResumeTimer); touchResumeTimer = null; }
+              touchResumeTimer = setTimeout(function() {
+                touchResumeTimer = null;
+                startMarqueeFresh();
+              }, 300);
+            }
+          };
+        } else {
+          conf.speed = 600;
+        }
+
+        return conf;
+      }
+
+      function destroySwiper() {
+        cancelPendingResume();
+        if (swiper) {
+          swiper.destroy(true, true);
+          swiper = null;
+        }
+      }
+
+      function createSwiper() {
+        if (!track) return null;
+        swiper = new Swiper(track, buildSwiperConfig());
+        return swiper;
+      }
+
+      function loadDataset(idx) {
+        if (!wrapper || !datasets[idx]) return;
+        wrapper.innerHTML = '';
+        var content = datasets[idx].content.cloneNode(true);
+        wrapper.appendChild(content);
+      }
+
+      /* ── Motion lifecycle helpers ──
+         Different interaction paths need different restart strategies.
+         canAutoplay()       — central guard: is marquee allowed right now?
+         cancelPendingResume — cancel any pending resume timers/handlers
+         startMarqueeFresh   — aggressive chain kick (fresh start, post-arrow,
+                               touch-end, visibility re-entry)
+         resumeMarquee       — gentle pure restart (hover-leave only)       */
+
+      function canAutoplay() {
+        return CFG.autoplay
+          && swiper && !swiper.destroyed
+          && !hovered
+          && !arrowResumeTimer;
+      }
+
+      function cancelPendingResume() {
+        if (arrowResumeTimer)  { clearTimeout(arrowResumeTimer);  arrowResumeTimer  = null; }
+        if (freshKickTimer)    { clearTimeout(freshKickTimer);    freshKickTimer    = null; }
+        if (touchResumeTimer)  { clearTimeout(touchResumeTimer);  touchResumeTimer  = null; }
+      }
+
+      /* PATH A — Fresh start / chain kick.
+         Used for: initial load, tab activation, post-arrow navigation,
+         touch-end recovery, viewport re-entry.
+         Aggressive: ensures the delay:0 autoplay chain is alive and
+         includes a safety slideNext if the chain doesn't fire.        */
+      function startMarqueeFresh() {
+        if (!canAutoplay()) return;
+        if (freshKickTimer) { clearTimeout(freshKickTimer); freshKickTimer = null; }
+        swiper.params.speed = marqueeSpeed;            /* restore canonical speed */
+        if (swiper.autoplay.running) swiper.autoplay.stop();
+        swiper.autoplay.start();
+        freshKickTimer = setTimeout(function() {
+          freshKickTimer = null;
+          if (canAutoplay() && !swiper.animating) {
+            swiper.slideNext(swiper.params.speed, true, true);
+          }
+        }, 200);
+      }
+
+      /* PATH B — Hover-resume: pure autoplay restart.
+         Used ONLY for: mouseleave after hover-pause.
+         Gentle: restarts the autoplay module from the exact frozen
+         position.  No translateTo shove, no snap, no extra slideNext.
+         The delay:0 chain fires slideNext internally when
+         autoplay.start() calls run().  swiper.animating was reset to
+         false in the mouseenter handler so slideNext does not bail.   */
+      function resumeMarquee() {
+        if (!canAutoplay()) return;
+        if (swiper.autoplay.running) swiper.autoplay.stop();
+
+        /* ── Proportional-speed first tick ──
+           slideNext advances one full grid step.  If the wrapper was
+           frozen mid-slide the remaining distance is a fraction of a
+           full step.  Using full speed for that shorter distance tanks
+           the apparent velocity.  Scale speed to the remaining fraction
+           so px/ms stays constant.                                     */
+        swiper.params.speed = marqueeSpeed;              /* restore baseline */
+        var slideWidth = swiper.slidesSizesGrid[0] || 0;
+        var gap        = swiper.params.spaceBetween || 0;
+        var step       = slideWidth + gap;
+
+        if (step > 0) {
+          var grid     = swiper.slidesGrid;
+          var idx      = swiper.activeIndex;
+          var pastSnap = Math.abs(swiper.getTranslate()) - (grid[idx] || 0);
+          var remain   = step - pastSnap;
+          if (remain > 1 && remain < step - 1) {
+            swiper.params.speed = Math.max(Math.round(marqueeSpeed * (remain / step)), 50);
+          }
+        }
+
+        swiper.autoplay.start();
+
+        /* Restore canonical speed after the first tick completes.
+           swiper.once is cleaned up by destroy(), so no leak risk.     */
+        if (swiper.params.speed !== marqueeSpeed) {
+          swiper.once('transitionEnd', function() {
+            if (swiper && !swiper.destroyed) swiper.params.speed = marqueeSpeed;
+          });
+        }
+      }
+
+      /* ── CTA update ── */
+
+      function updateCta(idx) {
+        if (!ctaLink) return;
+        var tab   = tabs[idx];
+        var url   = (tab && tab.dataset.ftCtaUrl)   || CFG.ctaUrl   || '';
+        var label = (tab && tab.dataset.ftCtaLabel)  || CFG.ctaLabel || '';
+        if (url) {
+          ctaLink.setAttribute('href', url);
+        } else {
+          ctaLink.removeAttribute('href');
+        }
+        if (label) ctaLink.textContent = label;
+      }
+
+      /* ── Tab activation ── */
+
+      function activateTab(index, updateHash) {
+        if (index < 0 || index >= tabs.length) return;
+
+        /* Destroy outgoing Swiper */
+        destroySwiper();
+
+        /* Update tab ARIA states */
+        tabs.forEach(function(t) {
+          t.setAttribute('aria-selected', 'false');
+          t.tabIndex = -1;
+        });
+        tabs[index].setAttribute('aria-selected', 'true');
+        tabs[index].tabIndex = 0;
+
+        /* Update carousel ARIA label */
+        if (track) {
+          track.setAttribute('aria-labelledby', 'ft-tab-' + SID + '-' + index);
+        }
+
+        /* Swap dataset and rebuild Swiper */
+        loadDataset(index);
+        var sw = createSwiper();
+        activeIndex = index;
+
+        /* Start autoplay if enabled */
+        if (CFG.autoplay) startMarqueeFresh();
+
+        /* Update CTA for this tab */
+        updateCta(index);
+
+        /* Deep link: update URL hash */
+        if (updateHash !== false && tabs[index].dataset.ftSlug) {
+          history.replaceState(null, '', '#featured-tabs=' + tabs[index].dataset.ftSlug);
+        }
+      }
+
+      /* ── Tab click handlers ── */
+
+      tabs.forEach(function(tab, i) {
+        tab.addEventListener('click', function() { activateTab(i, true); });
+      });
+
+      /* ── Keyboard navigation (ARIA tablist pattern) ── */
+
+      if (tablist) {
+        tablist.addEventListener('keydown', function(e) {
+          var idx = -1;
+          for (var i = 0; i < tabs.length; i++) {
+            if (tabs[i] === document.activeElement) { idx = i; break; }
+          }
+          if (idx === -1) return;
+
+          var next = -1;
+          if (e.key === 'ArrowRight')      next = (idx + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft')  next = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home')       next = 0;
+          else if (e.key === 'End')        next = tabs.length - 1;
+
+          if (next !== -1) {
+            e.preventDefault();
+            tabs[next].focus();
+            activateTab(next, true);
+          }
+        });
+      }
+
+      /* ── PATH D — Arrow navigation ──
+         Arrows are INTENTIONAL manual navigation — a separate lifecycle
+         from hover-resume.  Let Swiper's snap grid handle all precision.
+         The sequence:
+           1. cancel any pending resume
+           2. stop autoplay, freeze at current visual position
+           3. sync Swiper internals, reset animating flag
+           4. slidePrev / slideNext (snap-grid landing, 300ms)
+           5. resume marquee via startMarqueeFresh after settle
+         Arrow navigation uses slidePrev/slideNext (snap-grid landing)
+         followed by startMarqueeFresh (chain kick).
+         Hover-resume uses resumeMarquee (pure autoplay restart).      */
+
+      function navigateByArrow(direction) {
+        if (!swiper || swiper.destroyed) return;
+
+        cancelPendingResume();
+
+        if (CFG.autoplay) {
+          swiper.autoplay.stop();
+
+          /* Freeze wrapper at exact current visual position */
+          var pos = swiper.getTranslate();
+          swiper.setTransition(0);
+          swiper.setTranslate(pos);
+
+          /* Sync internal state to the frozen visual position */
+          swiper.updateActiveIndex();
+          swiper.updateSlidesClasses();
+
+          /* Reset animating — the transition was killed, Swiper must
+             know it is no longer mid-animation or slidePrev/slideNext
+             bail in loop mode.                                        */
+          swiper.animating = false;
+        }
+
+        /* Navigate one slide — snap-grid destination, 300ms.          */
+        if (direction === 'prev') {
+          swiper.slidePrev(CFG.autoplay ? 300 : undefined);
+        } else {
+          swiper.slideNext(CFG.autoplay ? 300 : undefined);
+        }
+
+        /* Resume marquee after 300ms navigation + 100ms settle */
+        if (CFG.autoplay) {
+          arrowResumeTimer = setTimeout(function() {
+            arrowResumeTimer = null;
+            startMarqueeFresh();
+          }, 400);
+        }
+      }
+
+      if (prevBtn) prevBtn.addEventListener('click', function() {
+        navigateByArrow('prev');
+      });
+
+      if (nextBtn) nextBtn.addEventListener('click', function() {
+        navigateByArrow('next');
+      });
+
+      /* ── Hover: instant freeze / pure resume ── */
+
+      if (CFG.autoplay && track) {
+        track.addEventListener('mouseenter', function() {
+          if (!swiper || swiper.destroyed) return;
+          hovered = true;
+          swiper.autoplay.stop();
+          cancelPendingResume();
+          swiper.params.speed = marqueeSpeed;  /* restore if interrupted mid-proportional-tick */
+
+          /* Freeze wrapper at exact current visual position */
+          var pos = swiper.getTranslate();
+          swiper.setTransition(0);
+          swiper.setTranslate(pos);
+
+          /* Reset animating — the CSS transition was killed.
+             Essential: without this, the pure autoplay restart in
+             resumeMarquee would stall because slideNext bails when
+             animating===true in loop mode.                          */
+          swiper.animating = false;
+
+          swiper.updateActiveIndex();
+          swiper.updateSlidesClasses();
+        });
+
+        /* PATH B — mouseleave: pure resume from exact frozen position.
+           No translateTo shove, no snap, no slide-width advance.
+           Just restarts the autoplay module — its internal delay:0
+           run() fires slideNext from wherever the wrapper was frozen.  */
+        track.addEventListener('mouseleave', function() {
+          hovered = false;
+          if (!swiper || swiper.destroyed) return;
+          resumeMarquee();
+        });
+      }
+
+      /* ── PATH E — Visibility observer: pause off-screen, resume on entry ── */
+
+      var visObs = null;
+      if (CFG.autoplay && 'IntersectionObserver' in window) {
+        visObs = new IntersectionObserver(function(entries) {
+          if (!swiper || !swiper.autoplay) return;
+          if (entries[0].isIntersecting) {
+            if (!hovered) startMarqueeFresh();
+          } else {
+            /* Freeze wrapper on viewport exit so no stale CSS
+               transition drifts the position while off-screen. */
+            cancelPendingResume();
+            swiper.autoplay.stop();
+            var pos = swiper.getTranslate();
+            swiper.setTransition(0);
+            swiper.setTranslate(pos);
+            swiper.animating = false;
+            swiper.params.speed = marqueeSpeed;
+          }
+        });
+        visObs.observe(root);
+      }
+
+      /* ── Deep link or default init ── */
+
+      var deepIdx = resolveDeepLink();
+      if (deepIdx !== -1) {
+        activateTab(deepIdx, false);
+      } else {
+        /* SSR markup is already correct for default tab — just init Swiper */
+        createSwiper();
+        if (CFG.autoplay) startMarqueeFresh();
+      }
+
+      /* ── Theme Editor lifecycle ── */
+
+      if (window.Shopify && Shopify.designMode) {
+        function onBlockSelect(e) {
+          if (!root.contains(e.target)) return;
+          tabs.forEach(function(tab, i) {
+            var attr = tab.getAttribute('data-shopify-editor-block');
+            if (!attr) return;
+            try {
+              if (JSON.parse(attr).id === e.detail.blockId) activateTab(i, false);
+            } catch(err) {}
+          });
+        }
+
+        document.addEventListener('shopify:block:select', onBlockSelect);
+
+        document.addEventListener('shopify:section:unload', function onUnload(e) {
+          if (e.detail.sectionId !== SID) return;
+          destroySwiper();
+          if (visObs) { visObs.disconnect(); visObs = null; }
+          document.removeEventListener('shopify:block:select', onBlockSelect);
+          document.removeEventListener('shopify:section:unload', onUnload);
+        });
+      }
+    }
+
+    /* ── Deferred init: IntersectionObserver + lazy Swiper load ── */
+    /* Skip observer in Theme Editor — sections may load off-screen during reorder */
+
+    if (window.Shopify && Shopify.designMode) {
+      ensureSwiper(init);
+    } else if ('IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(function(entries) {
+        if (entries[0].isIntersecting) {
+          observer.disconnect();
+          ensureSwiper(init);
+        }
+      }, { rootMargin: '200px 0px' });
+      observer.observe(root);
+    } else {
+      ensureSwiper(init);
+    }
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Featured Tabs",
+  "tag": "section",
+  "class": "featured-tabs-section",
+  "max_blocks": 4,
+  "settings": [
+    {
+      "type": "header",
+      "content": "Content"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Featured"
+    },
+    {
+      "type": "range",
+      "id": "products_show",
+      "min": 4,
+      "max": 20,
+      "step": 1,
+      "label": "Products to show",
+      "default": 10
+    },
+    {
+      "type": "checkbox",
+      "id": "use_button",
+      "label": "Show button",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "button",
+      "label": "Button label",
+      "default": "Shop all",
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "url",
+      "id": "custom_url",
+      "label": "Button link",
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "button_open_in_new_tab",
+      "label": "Open link in new tab",
+      "default": false,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "button_hover_effect",
+      "label": "Button hover effect",
+      "default": "color",
+      "options": [
+        { "label": "Color change", "value": "color" },
+        { "label": "Underline", "value": "underline" },
+        { "label": "Lift", "value": "lift" },
+        { "label": "None", "value": "none" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "header_mb",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Header bottom margin",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "header_mb_mobile",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Header bottom margin — mobile",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "slider_mt",
+      "min": 0,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "label": "Heading to cards spacing",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "slider_mt_mobile",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Heading to cards spacing — mobile",
+      "default": 32
+    },
+    {
+      "type": "range",
+      "id": "margin_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Margin top",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "margin_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Margin bottom",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "margin_horizontal",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "rem",
+      "label": "Margin sides",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "margin_horizontal_mobile",
+      "min": 0,
+      "max": 15,
+      "step": 0.5,
+      "unit": "rem",
+      "label": "Margin sides — mobile",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding top",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding bottom",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_horizontal",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "rem",
+      "label": "Padding sides",
+      "default": 5
+    },
+    {
+      "type": "range",
+      "id": "padding_horizontal_mobile",
+      "min": 0,
+      "max": 15,
+      "step": 0.5,
+      "unit": "rem",
+      "label": "Padding sides — mobile",
+      "default": 1.5
+    },
+    {
+      "type": "range",
+      "id": "section_radius",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "label": "Section roundness",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "border_thickness",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Border thickness",
+      "default": 0
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "Border color",
+      "default": "#121212"
+    },
+    {
+      "type": "select",
+      "id": "background_style",
+      "label": "Background style",
+      "default": "solid",
+      "options": [
+        { "label": "Solid", "value": "solid" },
+        { "label": "Gradient", "value": "gradient" }
+      ]
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#FFFFFF",
+      "visible_if": "{{ section.settings.background_style == 'solid' }}"
+    },
+    {
+      "type": "color_background",
+      "id": "background_gradient",
+      "label": "Gradient",
+      "default": "linear-gradient(180deg, #FFFFFF 0%, #F2F2F2 100%)",
+      "visible_if": "{{ section.settings.background_style == 'gradient' }}"
+    },
+    {
+      "type": "header",
+      "content": "Carousel layout"
+    },
+    {
+      "type": "range",
+      "id": "slider_view",
+      "min": 1,
+      "max": 8,
+      "step": 0.5,
+      "label": "Products per view",
+      "default": 3.5
+    },
+    {
+      "type": "range",
+      "id": "slider_view_mobile",
+      "min": 1,
+      "max": 3,
+      "step": 0.1,
+      "label": "Products per view — mobile",
+      "default": 1.8
+    },
+    {
+      "type": "range",
+      "id": "slider_gap",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Gap",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "slider_gap_mobile",
+      "min": 0,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "label": "Gap — mobile",
+      "default": 10
+    },
+    {
+      "type": "checkbox",
+      "id": "lazy",
+      "label": "Lazy load images",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Tabs"
+    },
+    {
+      "type": "range",
+      "id": "tabs_default",
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "label": "Default active tab",
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "tabs_gap",
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "unit": "px",
+      "label": "Gap between tabs",
+      "default": 2
+    },
+    {
+      "type": "range",
+      "id": "tabs_gap_mobile",
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "unit": "px",
+      "label": "Gap between tabs — mobile",
+      "default": 2
+    },
+    {
+      "type": "range",
+      "id": "header_tabs_gap",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Heading to tabs gap",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "header_tabs_gap_mobile",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Heading to tabs gap — mobile",
+      "default": 8
+    },
+    {
+      "type": "color",
+      "id": "tab_text_color",
+      "label": "Tab text color",
+      "default": "#9CA3AF"
+    },
+    {
+      "type": "color",
+      "id": "tab_active_text_color",
+      "label": "Active tab text color",
+      "default": "#121212"
+    },
+    {
+      "type": "color",
+      "id": "tab_bg_color",
+      "label": "Tab track background",
+      "default": "#E8E8E8"
+    },
+    {
+      "type": "color",
+      "id": "tab_active_bg_color",
+      "label": "Active tab background",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "tab_hover_bg_color",
+      "label": "Tab hover background",
+      "default": "#D8D8D8"
+    },
+    {
+      "type": "color",
+      "id": "tab_border_color",
+      "label": "Tab track border color",
+      "default": "#E0E0E0"
+    },
+    {
+      "type": "color",
+      "id": "tab_active_border_color",
+      "label": "Active tab border color",
+      "default": "transparent"
+    },
+    {
+      "type": "range",
+      "id": "tab_radius",
+      "min": 0,
+      "max": 50,
+      "step": 2,
+      "unit": "px",
+      "label": "Tab roundness",
+      "default": 8
+    },
+    {
+      "type": "checkbox",
+      "id": "tab_active_shadow_enable",
+      "label": "Shadow on active tab",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "tab_active_scale",
+      "min": 100,
+      "max": 120,
+      "step": 1,
+      "unit": "%",
+      "label": "Active tab scale",
+      "default": 100
+    },
+    {
+      "type": "header",
+      "content": "Arrows"
+    },
+    {
+      "type": "checkbox",
+      "id": "arrow_show_desktop",
+      "label": "Show arrows on desktop",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "arrow_size",
+      "min": 24,
+      "max": 64,
+      "step": 2,
+      "unit": "px",
+      "label": "Arrow button size",
+      "default": 48,
+      "visible_if": "{{ section.settings.arrow_show_desktop }}"
+    },
+    {
+      "type": "range",
+      "id": "arrow_icon_size",
+      "min": 6,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Arrow icon size",
+      "default": 10,
+      "visible_if": "{{ section.settings.arrow_show_desktop }}"
+    },
+    {
+      "type": "range",
+      "id": "arrow_radius",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "label": "Arrow roundness",
+      "default": 100,
+      "visible_if": "{{ section.settings.arrow_show_desktop }}"
+    },
+    {
+      "type": "color",
+      "id": "arrow_color",
+      "label": "Arrow icon color",
+      "default": "#7B7B7B",
+      "visible_if": "{{ section.settings.arrow_show_desktop }}"
+    },
+    {
+      "type": "color",
+      "id": "arrow_bg_color",
+      "label": "Arrow background",
+      "default": "#EBEBEB",
+      "visible_if": "{{ section.settings.arrow_show_desktop }}"
+    },
+    {
+      "type": "color",
+      "id": "arrow_bg_hover_color",
+      "label": "Arrow hover background",
+      "default": "#F5F5F5",
+      "visible_if": "{{ section.settings.arrow_show_desktop }}"
+    },
+    {
+      "type": "color",
+      "id": "arrow_border_color",
+      "label": "Arrow border color",
+      "default": "#CFCFCF",
+      "visible_if": "{{ section.settings.arrow_show_desktop }}"
+    },
+    {
+      "type": "header",
+      "content": "Marquee"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_marquee_autoscroll",
+      "label": "Enable marquee auto-scroll",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "marquee_speed",
+      "min": 10,
+      "max": 120,
+      "step": 5,
+      "label": "Scroll speed",
+      "default": 30,
+      "visible_if": "{{ section.settings.enable_marquee_autoscroll }}"
+    },
+    {
+      "type": "header",
+      "content": "Button layout"
+    },
+    {
+      "type": "range",
+      "id": "button_mt",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Button margin top",
+      "default": 24,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "range",
+      "id": "button_mt_mobile",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Button margin top — mobile",
+      "default": 20,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "button_width",
+      "label": "Button width",
+      "default": "full",
+      "options": [
+        { "label": "Fit content", "value": "fit" },
+        { "label": "Full width", "value": "full" },
+        { "label": "50%", "value": "50" },
+        { "label": "75%", "value": "75" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "button_width_mobile",
+      "label": "Button width — mobile",
+      "default": "full",
+      "options": [
+        { "label": "Fit content", "value": "fit" },
+        { "label": "Full width", "value": "full" },
+        { "label": "50%", "value": "50" },
+        { "label": "75%", "value": "75" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "button_align",
+      "label": "Button alignment",
+      "default": "center",
+      "options": [
+        { "label": "Left", "value": "left" },
+        { "label": "Center", "value": "center" },
+        { "label": "Right", "value": "right" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "button_align_mobile",
+      "label": "Button alignment — mobile",
+      "default": "center",
+      "options": [
+        { "label": "Left", "value": "left" },
+        { "label": "Center", "value": "center" },
+        { "label": "Right", "value": "right" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "tab",
+      "name": "Tab",
+      "settings": [
+        {
+          "type": "text",
+          "id": "tab_label",
+          "label": "Tab label",
+          "default": "New Tab"
+        },
+        {
+          "type": "checkbox",
+          "id": "tab_enabled",
+          "label": "Enable tab",
+          "default": true
+        },
+        {
+          "type": "select",
+          "id": "tab_source",
+          "label": "Product source",
+          "default": "collection",
+          "options": [
+            { "label": "Collection", "value": "collection" },
+            { "label": "Manual product list", "value": "manual" },
+            { "label": "Tag (within collection)", "value": "tag" }
+          ]
+        },
+        {
+          "type": "collection",
+          "id": "tab_collection",
+          "label": "Collection",
+          "info": "Required for Collection and Tag source types."
+        },
+        {
+          "type": "text",
+          "id": "tab_tag",
+          "label": "Product tag",
+          "info": "Filter by this tag (case-sensitive). Requires a collection."
+        },
+        {
+          "type": "product_list",
+          "id": "tab_products",
+          "label": "Products",
+          "info": "Used when source is Manual."
+        },
+        {
+          "type": "header",
+          "content": "CTA override"
+        },
+        {
+          "type": "text",
+          "id": "tab_cta_label",
+          "label": "CTA label override",
+          "info": "Overrides section-level CTA label when this tab is active."
+        },
+        {
+          "type": "url",
+          "id": "tab_cta_url",
+          "label": "CTA link override",
+          "info": "Overrides section-level CTA link when this tab is active."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Featured Tabs"
+    }
+  ]
+}
+{% endschema %}

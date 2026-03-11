@@ -1,0 +1,477 @@
+{% comment %}
+  stackd-product-card-css.liquid — Scoped card CSS
+  ─────────────────────────────────────────────────
+  Call ONCE per section, before card markup.
+
+  Required:
+    section_id — section ID for class scoping
+
+  Optional overrides (fall back to global theme settings):
+    slide_content_align        — card info text-align (desktop)
+    slide_content_align_mobile — card info text-align (mobile)
+    title_color / vendor_color / price_color / price_original_color
+    image_area_bg              — image area background color
+    image_zoom                 — image zoom level (10–18, maps to 1.0×–1.8×)
+{% endcomment %}
+
+{%- liquid
+  assign _sid = section_id
+
+  comment
+    ── Card shape & spacing ──
+  endcomment
+  assign _card_radius = settings.stackd_card_radius | default: 18
+  assign _card_bg_color = settings.stackd_card_bg_color | default: '#F7F7F7'
+  assign _card_shadow_y = settings.stackd_card_shadow_y | default: 0
+  assign _card_shadow_blur = settings.stackd_card_shadow_blur | default: 0
+  assign _card_shadow_opacity = settings.stackd_card_shadow_opacity | default: 0
+  assign _card_padding_top = settings.stackd_card_padding_top | default: 0
+  assign _card_padding_right = settings.stackd_card_padding_right | default: 0
+  assign _card_padding_bottom = settings.stackd_card_padding_bottom | default: 0
+  assign _card_padding_left = settings.stackd_card_padding_left | default: 0
+  assign _info_padding_top = settings.stackd_card_info_padding_top | default: 12
+  assign _info_padding_right = settings.stackd_card_info_padding_right | default: 14
+  assign _info_padding_bottom = settings.stackd_card_info_padding_bottom | default: 14
+  assign _info_padding_left = settings.stackd_card_info_padding_left | default: 14
+
+  comment
+    ── Image area ──
+  endcomment
+  assign _image_area_bg = image_area_bg | default: settings.stackd_card_image_area_bg | default: '#F7F7F7'
+  assign _image_area_radius = settings.stackd_card_image_area_radius | default: 0
+  assign _image_zoom_raw = image_zoom | default: settings.stackd_card_image_zoom | default: 10
+  assign _image_zoom = _image_zoom_raw | divided_by: 10.0
+  assign _image_hover_type = settings.stackd_card_image_hover_type | default: 'none'
+  assign _box_image_area = settings.stackd_card_box_image_area
+  assign _image_box_padding = settings.stackd_card_image_box_padding | default: 8
+  assign _image_box_bg = settings.stackd_card_image_box_bg | default: '#F7F7F7'
+  assign _image_box_radius = settings.stackd_card_image_box_radius | default: 12
+
+  comment
+    ── Plus button ──
+  endcomment
+  assign _plus_size = settings.stackd_card_plus_size | default: 38
+  assign _plus_color = settings.stackd_card_plus_color | default: '#1a73e8'
+  assign _plus_icon_color = settings.stackd_card_plus_icon_color | default: '#ffffff'
+  assign _plus_radius = settings.stackd_card_plus_radius | default: 50
+  assign _plus_success_bg = settings.stackd_card_plus_success_bg | default: '#22c55e'
+  assign _plus_success_icon = settings.stackd_card_plus_success_icon | default: '#ffffff'
+  assign _plus_offset_x = settings.stackd_card_plus_offset_x | default: 0
+  assign _plus_offset_y = settings.stackd_card_plus_offset_y | default: 0
+
+  comment
+    ── Title ──
+  endcomment
+  assign _title_size = settings.stackd_card_title_size | default: 28
+  assign _title_size_mobile = settings.stackd_card_title_size_mobile | default: 24
+  assign _title_height = settings.stackd_card_title_height | default: 130
+  assign _title_color = title_color | default: settings.stackd_card_title_color | default: '#121212'
+  assign _title_tag = settings.stackd_card_title_tag | default: 'span'
+  assign _title_tag_var = _title_tag
+  if _title_tag == 'p'
+    assign _title_tag_var = 'paragraph'
+  endif
+
+  comment
+    ── Vendor ──
+  endcomment
+  assign _vendor_size = settings.stackd_card_vendor_size | default: 14
+  assign _vendor_size_mobile = settings.stackd_card_vendor_size_mobile | default: 14
+  assign _vendor_height = settings.stackd_card_vendor_height | default: 150
+  assign _vendor_color = vendor_color | default: settings.stackd_card_vendor_color | default: '#5E5E5E'
+  assign _vendor_mt = settings.stackd_card_vendor_mt | default: 16
+  assign _vendor_mt_mobile = settings.stackd_card_vendor_mt_mobile | default: 16
+  assign _vendor_tag = settings.stackd_card_vendor_tag | default: 'span'
+  assign _vendor_tag_var = _vendor_tag
+  if _vendor_tag == 'p'
+    assign _vendor_tag_var = 'paragraph'
+  endif
+
+  comment
+    ── Price ──
+  endcomment
+  assign _price_size = settings.stackd_card_price_size | default: 16
+  assign _price_size_mobile = settings.stackd_card_price_size_mobile | default: 16
+  assign _price_height = settings.stackd_card_price_height | default: 150
+  assign _price_color = price_color | default: settings.stackd_card_price_color | default: '#121212'
+  assign _price_original_color = price_original_color | default: settings.stackd_card_price_original_color | default: '#A8A8A8'
+  assign _price_mt = settings.stackd_card_price_mt | default: 16
+  assign _price_mt_mobile = settings.stackd_card_price_mt_mobile | default: 16
+  assign _price_tag = settings.stackd_card_price_tag | default: 'span'
+  assign _price_tag_var = _price_tag
+  if _price_tag == 'p'
+    assign _price_tag_var = 'paragraph'
+  endif
+
+  comment
+    ── Badges ──
+  endcomment
+  assign _badge_position = settings.stackd_card_badge_position | default: 'price'
+  assign _badge_offset_x = settings.stackd_card_badge_offset_x | default: 8
+  assign _badge_offset_y = settings.stackd_card_badge_offset_y | default: 8
+
+  comment
+    ── Info area alignment (section-specific, passed in) ──
+  endcomment
+  assign _sca = slide_content_align | default: 'center'
+  assign _scam = slide_content_align_mobile | default: 'center'
+  assign _info_flex = 'flex-start'
+  if _sca == 'center'
+    assign _info_flex = 'center'
+  elsif _sca == 'right'
+    assign _info_flex = 'flex-end'
+  endif
+  assign _info_flex_mobile = 'flex-start'
+  if _scam == 'center'
+    assign _info_flex_mobile = 'center'
+  elsif _scam == 'right'
+    assign _info_flex_mobile = 'flex-end'
+  endif
+-%}
+
+<style>
+  .fc-card-{{ _sid }}.swiper-slide {
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+
+  .fc-card-{{ _sid }} {
+    height: auto !important;
+    box-sizing: border-box !important;
+    z-index: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    padding: {{ _card_padding_top }}px {{ _card_padding_right }}px {{ _card_padding_bottom }}px {{ _card_padding_left }}px;
+  }
+
+  .fc-card-{{ _sid }}.swiper-slide-active,
+  .fc-card-{{ _sid }}.swiper-slide-duplicate-active {
+    z-index: 3;
+  }
+
+  .fc-card-inner-{{ _sid }} {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    border-radius: {{ _card_radius }}px;
+    overflow: hidden;
+    background-color: {{ _card_bg_color }};
+    box-shadow: 0 {{ _card_shadow_y }}px {{ _card_shadow_blur }}px rgba(0,0,0,{{ _card_shadow_opacity | times: 0.01 }});
+    transition: box-shadow 0.25s ease;
+    container-type: inline-size;
+  }
+
+  .fc-image-area-{{ _sid }} {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 1/1;
+    border-radius: {{ _image_area_radius }}px;
+    background-color: {{ _image_area_bg }};
+    flex-shrink: 0;
+    text-decoration: none;
+  }
+
+  .fc-image-{{ _sid }} {
+    width: 100%;
+    height: 100%;
+  }
+
+  .fc-image-{{ _sid }} img,
+  .fc-image-{{ _sid }} svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transform: scale({{ _image_zoom }});
+    transform-origin: center;
+    transition: transform 350ms ease;
+  }
+
+  .fc-image-{{ _sid }} svg {
+    background-color: #AFAFAF;
+  }
+
+  {% if _image_hover_type == 'zoom' %}
+  .fc-image-area-{{ _sid }}:hover .fc-image-{{ _sid }} img {
+    transform: scale({{ _image_zoom | times: 1.15 }});
+  }
+  {% endif %}
+
+  .fc-image-hover-{{ _sid }} {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 350ms ease;
+    z-index: 1;
+  }
+
+  .fc-image-hover-{{ _sid }} img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  {% if _image_hover_type == 'swap' %}
+  .fc-image-area-{{ _sid }}:hover .fc-image-hover-{{ _sid }} {
+    opacity: 1;
+  }
+  {% endif %}
+
+  {% if _badge_position == 'price' %}
+  .fc-badges-{{ _sid }} {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 1cqi;
+    align-items: center;
+    justify-content: flex-end;
+    pointer-events: none;
+    margin-left: auto;
+  }
+  {% else %}
+  .fc-badges-{{ _sid }} {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 1cqi;
+    z-index: 3;
+    pointer-events: none;
+    {% if _badge_position == 'image-tl' %}
+    top: {{ _badge_offset_y }}px;
+    left: {{ _badge_offset_x }}px;
+    align-items: flex-start;
+    {% elsif _badge_position == 'image-tr' %}
+    top: {{ _badge_offset_y }}px;
+    right: {{ _badge_offset_x }}px;
+    align-items: flex-end;
+    {% elsif _badge_position == 'image-bl' %}
+    bottom: {{ _badge_offset_y }}px;
+    left: {{ _badge_offset_x }}px;
+    align-items: flex-start;
+    {% elsif _badge_position == 'image-br' %}
+    bottom: {{ _badge_offset_y }}px;
+    right: {{ _badge_offset_x }}px;
+    align-items: flex-end;
+    {% endif %}
+  }
+  {% endif %}
+
+  .fc-badge-{{ _sid }} {
+    display: inline-block;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    line-height: 1;
+    white-space: nowrap;
+    margin: 0;
+  }
+
+  .fc-plus-{{ _sid }} {
+    position: absolute;
+    top: calc({{ _card_padding_top }}px + {{ _plus_offset_y }}px);
+    right: calc({{ _card_padding_right }}px + {{ _plus_offset_x }}px);
+    width: {{ _plus_size }}px;
+    height: {{ _plus_size }}px;
+    border-radius: {{ _plus_radius }}%;
+    background-color: {{ _plus_color }};
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+    padding: 0;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .fc-plus-{{ _sid }}:hover {
+    filter: brightness(0.85);
+    transform: scale(1.08);
+  }
+
+  .fc-plus-svg-{{ _sid }} {
+    width: {{ _plus_size | times: 0.45 | round: 0 }}px;
+    height: {{ _plus_size | times: 0.45 | round: 0 }}px;
+    display: block;
+  }
+
+  .fc-plus-h-{{ _sid }},
+  .fc-plus-v-{{ _sid }} {
+    stroke: {{ _plus_icon_color }};
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    transform-origin: center;
+  }
+
+  .fc-check-{{ _sid }} {
+    stroke: {{ _plus_success_icon }};
+    opacity: 0;
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    transition: opacity 0.25s ease, stroke-dashoffset 0.35s ease 0.1s;
+  }
+
+  .fc-plus-{{ _sid }}.fc-plus-success {
+    background-color: {{ _plus_success_bg }};
+  }
+
+  .fc-plus-{{ _sid }}.fc-plus-success .fc-plus-h-{{ _sid }} {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  .fc-plus-{{ _sid }}.fc-plus-success .fc-plus-v-{{ _sid }} {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+
+  .fc-plus-{{ _sid }}.fc-plus-success .fc-check-{{ _sid }} {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  .fc-plus-{{ _sid }}.fc-plus-loading .fc-plus-h-{{ _sid }},
+  .fc-plus-{{ _sid }}.fc-plus-loading .fc-plus-v-{{ _sid }} {
+    opacity: 0;
+  }
+
+  .fc-plus-{{ _sid }}.fc-plus-loading .fc-check-{{ _sid }} {
+    opacity: 0;
+  }
+
+  .fc-plus-{{ _sid }}.fc-plus-loading::after {
+    content: '';
+    position: absolute;
+    width: {{ _plus_size | times: 0.4 | round: 0 }}px;
+    height: {{ _plus_size | times: 0.4 | round: 0 }}px;
+    border: 2px solid {{ _plus_icon_color }};
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: fc-spin-{{ _sid }} 0.6s linear infinite;
+  }
+
+  @keyframes fc-spin-{{ _sid }} {
+    to { transform: rotate(360deg); }
+  }
+
+  .fc-info-{{ _sid }} {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    align-items: {{ _info_flex_mobile }};
+    padding: {{ _info_padding_top }}px {{ _info_padding_right }}px {{ _info_padding_bottom }}px {{ _info_padding_left }}px;
+    text-align: {{ _scam }};
+  }
+
+  .fc-title-{{ _sid }} {
+    margin: 0;
+    font-size: {{ _title_size_mobile }}px;
+    color: {{ _title_color }};
+    line-height: {{ _title_height }}%;
+    text-transform: unset;
+    word-break: break-word;
+    font-family: var(--font-{{ _title_tag_var }}--family);
+    font-weight: var(--font-{{ _title_tag_var }}--weight);
+    font-style: var(--font-{{ _title_tag_var }}--style);
+    {%- assign _title_2line = _title_height | times: 2.0 | divided_by: 100.0 -%}
+    height: {{ _title_2line }}em;
+    overflow: visible;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .fc-vendor-{{ _sid }} {
+    margin: 0;
+    margin-top: {{ _vendor_mt_mobile }}px;
+    font-size: {{ _vendor_size_mobile }}px;
+    color: {{ _vendor_color }};
+    line-height: {{ _vendor_height }}%;
+    text-transform: unset;
+    word-break: break-word;
+    font-family: var(--font-{{ _vendor_tag_var }}--family);
+    font-weight: var(--font-{{ _vendor_tag_var }}--weight);
+    font-style: var(--font-{{ _vendor_tag_var }}--style);
+  }
+
+  .fc-price-{{ _sid }} {
+    margin-top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+
+  .fc-price-current-{{ _sid }},
+  .fc-price-compare-{{ _sid }} {
+    margin: 0;
+    font-size: {{ _price_size_mobile }}px;
+    color: {{ _price_color }};
+    line-height: {{ _price_height }}%;
+    text-transform: unset;
+    font-style: normal;
+    font-family: var(--font-{{ _price_tag_var }}--family);
+    font-weight: var(--font-{{ _price_tag_var }}--weight);
+  }
+
+  .fc-price-compare-{{ _sid }} {
+    color: {{ _price_original_color }};
+    text-decoration: line-through;
+  }
+
+  .fc-price-row-{{ _sid }} {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+    margin-top: {{ _price_mt_mobile }}px;
+  }
+
+  @media(min-width: 1024px) {
+    .fc-info-{{ _sid }} {
+      text-align: {{ _sca }};
+      align-items: {{ _info_flex }};
+    }
+
+    .fc-title-{{ _sid }} {
+      font-size: {{ _title_size }}px;
+    }
+
+    .fc-vendor-{{ _sid }} {
+      margin-top: {{ _vendor_mt }}px;
+      font-size: {{ _vendor_size }}px;
+    }
+
+    .fc-price-{{ _sid }} {
+      margin-top: 0;
+    }
+
+    .fc-price-row-{{ _sid }} {
+      margin-top: {{ _price_mt }}px;
+    }
+
+    .fc-price-current-{{ _sid }},
+    .fc-price-compare-{{ _sid }} {
+      font-size: {{ _price_size }}px;
+    }
+  }
+
+  {% if _box_image_area %}
+  .fc-image-area-{{ _sid }} {
+    margin: {{ _image_box_padding }}px;
+    border-radius: {{ _image_box_radius }}px;
+    background-color: {{ _image_box_bg }};
+  }
+  {% endif %}
+</style>

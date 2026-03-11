@@ -990,5 +990,671 @@
         "default": "#ffffff"
       }
     ]
+  },
+  {
+    "name": "Product Cards",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Card Shape"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_radius",
+        "min": 0,
+        "max": 40,
+        "step": 2,
+        "unit": "px",
+        "label": "Border radius",
+        "default": 18
+      },
+      {
+        "type": "color",
+        "id": "stackd_card_bg_color",
+        "label": "Card background",
+        "default": "#F7F7F7",
+        "info": "Default card background. Overridden per-product via metafield 'custom.product_background_color'."
+      },
+      {
+        "type": "header",
+        "content": "Card Shadow"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_shadow_y",
+        "min": 0,
+        "max": 20,
+        "step": 1,
+        "unit": "px",
+        "label": "Shadow Y offset",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_shadow_blur",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "unit": "px",
+        "label": "Shadow blur",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_shadow_opacity",
+        "min": 0,
+        "max": 50,
+        "step": 1,
+        "unit": "%",
+        "label": "Shadow opacity",
+        "default": 0
+      },
+      {
+        "type": "header",
+        "content": "Card Spacing"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_padding_top",
+        "min": 0,
+        "max": 40,
+        "step": 2,
+        "unit": "px",
+        "label": "Card padding top",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_padding_right",
+        "min": 0,
+        "max": 40,
+        "step": 2,
+        "unit": "px",
+        "label": "Card padding right",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_padding_bottom",
+        "min": 0,
+        "max": 40,
+        "step": 2,
+        "unit": "px",
+        "label": "Card padding bottom",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_padding_left",
+        "min": 0,
+        "max": 40,
+        "step": 2,
+        "unit": "px",
+        "label": "Card padding left",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_info_padding_top",
+        "min": 0,
+        "max": 60,
+        "step": 2,
+        "unit": "px",
+        "label": "Info padding top",
+        "default": 12
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_info_padding_right",
+        "min": 0,
+        "max": 60,
+        "step": 2,
+        "unit": "px",
+        "label": "Info padding right",
+        "default": 14
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_info_padding_bottom",
+        "min": 0,
+        "max": 60,
+        "step": 2,
+        "unit": "px",
+        "label": "Info padding bottom",
+        "default": 14
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_info_padding_left",
+        "min": 0,
+        "max": 60,
+        "step": 2,
+        "unit": "px",
+        "label": "Info padding left",
+        "default": 14
+      },
+      {
+        "type": "header",
+        "content": "Image Area"
+      },
+      {
+        "type": "color",
+        "id": "stackd_card_image_area_bg",
+        "label": "Image area background",
+        "default": "#F7F7F7"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_image_area_radius",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "unit": "px",
+        "label": "Image area roundness",
+        "default": 0
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_image_zoom",
+        "min": 10,
+        "max": 18,
+        "step": 1,
+        "label": "Image zoom",
+        "default": 10,
+        "info": "Scale image within its frame. 10 = 1.0× (no zoom), 18 = 1.8× (maximum zoom)."
+      },
+      {
+        "type": "select",
+        "id": "stackd_card_image_hover_type",
+        "label": "Image hover effect",
+        "default": "none",
+        "options": [
+          { "label": "None", "value": "none" },
+          { "label": "Zoom", "value": "zoom" },
+          { "label": "Swap to alternate image", "value": "swap" }
+        ]
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_image_index",
+        "min": 1,
+        "max": 6,
+        "step": 1,
+        "label": "Primary image index",
+        "default": 1,
+        "info": "Which product image to show (1 = featured image)."
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_hover_image_index",
+        "min": 2,
+        "max": 10,
+        "step": 1,
+        "label": "Hover image position",
+        "default": 2,
+        "info": "Which product image to show on hover.",
+        "visible_if": "{{ settings.stackd_card_image_hover_type == 'swap' }}"
+      },
+      {
+        "type": "checkbox",
+        "id": "stackd_card_box_image_area",
+        "label": "Image area box",
+        "default": false,
+        "info": "Adds visible padding/frame around the image inside the card."
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_image_box_padding",
+        "min": 0,
+        "max": 30,
+        "step": 1,
+        "unit": "px",
+        "label": "Image box padding",
+        "default": 8,
+        "visible_if": "{{ settings.stackd_card_box_image_area }}"
+      },
+      {
+        "type": "color",
+        "id": "stackd_card_image_box_bg",
+        "label": "Image box background",
+        "default": "#F7F7F7",
+        "visible_if": "{{ settings.stackd_card_box_image_area }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_image_box_radius",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "unit": "px",
+        "label": "Image box roundness",
+        "default": 12,
+        "visible_if": "{{ settings.stackd_card_box_image_area }}"
+      },
+      {
+        "type": "header",
+        "content": "Quick Add Button"
+      },
+      {
+        "type": "checkbox",
+        "id": "stackd_card_show_plus",
+        "label": "Show + button",
+        "default": true
+      },
+      {
+        "type": "color",
+        "id": "stackd_card_plus_color",
+        "label": "Button background",
+        "default": "#1a73e8",
+        "visible_if": "{{ settings.stackd_card_show_plus }}"
+      },
+      {
+        "type": "color",
+        "id": "stackd_card_plus_icon_color",
+        "label": "Icon color",
+        "default": "#ffffff",
+        "visible_if": "{{ settings.stackd_card_show_plus }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_plus_radius",
+        "min": 0,
+        "max": 50,
+        "step": 1,
+        "unit": "%",
+        "label": "Button roundness",
+        "default": 50,
+        "visible_if": "{{ settings.stackd_card_show_plus }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_plus_size",
+        "min": 24,
+        "max": 60,
+        "step": 2,
+        "unit": "px",
+        "label": "Button size",
+        "default": 38,
+        "visible_if": "{{ settings.stackd_card_show_plus }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_plus_offset_x",
+        "min": -50,
+        "max": 100,
+        "step": 2,
+        "unit": "px",
+        "label": "Horizontal offset",
+        "default": 0,
+        "visible_if": "{{ settings.stackd_card_show_plus }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_plus_offset_y",
+        "min": -50,
+        "max": 100,
+        "step": 2,
+        "unit": "px",
+        "label": "Vertical offset",
+        "default": 0,
+        "visible_if": "{{ settings.stackd_card_show_plus }}"
+      },
+      {
+        "type": "color",
+        "id": "stackd_card_plus_success_bg",
+        "label": "Success background",
+        "default": "#22c55e",
+        "visible_if": "{{ settings.stackd_card_show_plus }}"
+      },
+      {
+        "type": "color",
+        "id": "stackd_card_plus_success_icon",
+        "label": "Success icon color",
+        "default": "#ffffff",
+        "visible_if": "{{ settings.stackd_card_show_plus }}"
+      },
+      {
+        "type": "header",
+        "content": "Product Title"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_title_size",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "unit": "px",
+        "label": "Font size",
+        "default": 28
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_title_size_mobile",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "unit": "px",
+        "label": "Font size - mobile",
+        "default": 24
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_title_height",
+        "min": 50,
+        "max": 200,
+        "step": 10,
+        "unit": "%",
+        "label": "Line height",
+        "default": 130
+      },
+      {
+        "type": "color",
+        "id": "stackd_card_title_color",
+        "label": "Title color",
+        "default": "#121212"
+      },
+      {
+        "type": "select",
+        "id": "stackd_card_title_tag",
+        "label": "HTML tag",
+        "default": "span",
+        "info": "Controls font inheritance from theme typography settings.",
+        "options": [
+          { "label": "H1", "value": "h1" },
+          { "label": "H2", "value": "h2" },
+          { "label": "H3", "value": "h3" },
+          { "label": "H4", "value": "h4" },
+          { "label": "H5", "value": "h5" },
+          { "label": "H6", "value": "h6" },
+          { "label": "Paragraph", "value": "p" },
+          { "label": "Span (inherit)", "value": "span" }
+        ]
+      },
+      {
+        "type": "header",
+        "content": "Vendor"
+      },
+      {
+        "type": "checkbox",
+        "id": "stackd_card_show_vendor",
+        "label": "Show vendor",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_vendor_size",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "unit": "px",
+        "label": "Font size",
+        "default": 14,
+        "visible_if": "{{ settings.stackd_card_show_vendor }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_vendor_size_mobile",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "unit": "px",
+        "label": "Font size - mobile",
+        "default": 14,
+        "visible_if": "{{ settings.stackd_card_show_vendor }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_vendor_height",
+        "min": 50,
+        "max": 200,
+        "step": 10,
+        "unit": "%",
+        "label": "Line height",
+        "default": 150,
+        "visible_if": "{{ settings.stackd_card_show_vendor }}"
+      },
+      {
+        "type": "color",
+        "id": "stackd_card_vendor_color",
+        "label": "Vendor color",
+        "default": "#5E5E5E",
+        "visible_if": "{{ settings.stackd_card_show_vendor }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_vendor_mt",
+        "min": 0,
+        "max": 100,
+        "step": 2,
+        "unit": "px",
+        "label": "Margin top",
+        "default": 16,
+        "visible_if": "{{ settings.stackd_card_show_vendor }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_vendor_mt_mobile",
+        "min": 0,
+        "max": 100,
+        "step": 2,
+        "unit": "px",
+        "label": "Margin top - mobile",
+        "default": 16,
+        "visible_if": "{{ settings.stackd_card_show_vendor }}"
+      },
+      {
+        "type": "select",
+        "id": "stackd_card_vendor_tag",
+        "label": "HTML tag",
+        "default": "span",
+        "info": "Controls font inheritance from theme typography settings.",
+        "visible_if": "{{ settings.stackd_card_show_vendor }}",
+        "options": [
+          { "label": "H1", "value": "h1" },
+          { "label": "H2", "value": "h2" },
+          { "label": "H3", "value": "h3" },
+          { "label": "H4", "value": "h4" },
+          { "label": "H5", "value": "h5" },
+          { "label": "H6", "value": "h6" },
+          { "label": "Paragraph", "value": "p" },
+          { "label": "Span (inherit)", "value": "span" }
+        ]
+      },
+      {
+        "type": "header",
+        "content": "Price"
+      },
+      {
+        "type": "checkbox",
+        "id": "stackd_card_show_price",
+        "label": "Show price",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_price_size",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "unit": "px",
+        "label": "Font size",
+        "default": 16,
+        "visible_if": "{{ settings.stackd_card_show_price }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_price_size_mobile",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "unit": "px",
+        "label": "Font size - mobile",
+        "default": 16,
+        "visible_if": "{{ settings.stackd_card_show_price }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_price_height",
+        "min": 50,
+        "max": 200,
+        "step": 10,
+        "unit": "%",
+        "label": "Line height",
+        "default": 150,
+        "visible_if": "{{ settings.stackd_card_show_price }}"
+      },
+      {
+        "type": "color",
+        "id": "stackd_card_price_color",
+        "label": "Price color",
+        "default": "#121212",
+        "visible_if": "{{ settings.stackd_card_show_price }}"
+      },
+      {
+        "type": "color",
+        "id": "stackd_card_price_original_color",
+        "label": "Compare-at price color",
+        "default": "#A8A8A8",
+        "visible_if": "{{ settings.stackd_card_show_price }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_price_mt",
+        "min": 0,
+        "max": 100,
+        "step": 2,
+        "unit": "px",
+        "label": "Margin top",
+        "default": 16,
+        "visible_if": "{{ settings.stackd_card_show_price }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_price_mt_mobile",
+        "min": 0,
+        "max": 100,
+        "step": 2,
+        "unit": "px",
+        "label": "Margin top - mobile",
+        "default": 16,
+        "visible_if": "{{ settings.stackd_card_show_price }}"
+      },
+      {
+        "type": "checkbox",
+        "id": "stackd_card_price_compare",
+        "label": "Show compare-at price",
+        "default": true,
+        "visible_if": "{{ settings.stackd_card_show_price }}"
+      },
+      {
+        "type": "select",
+        "id": "stackd_card_price_tag",
+        "label": "HTML tag",
+        "default": "span",
+        "info": "Controls font inheritance from theme typography settings.",
+        "visible_if": "{{ settings.stackd_card_show_price }}",
+        "options": [
+          { "label": "H1", "value": "h1" },
+          { "label": "H2", "value": "h2" },
+          { "label": "H3", "value": "h3" },
+          { "label": "H4", "value": "h4" },
+          { "label": "H5", "value": "h5" },
+          { "label": "H6", "value": "h6" },
+          { "label": "Paragraph", "value": "p" },
+          { "label": "Span (inherit)", "value": "span" }
+        ]
+      },
+      {
+        "type": "header",
+        "content": "Badges"
+      },
+      {
+        "type": "select",
+        "id": "stackd_card_badge_position",
+        "label": "Badge placement",
+        "default": "price",
+        "options": [
+          { "label": "Inline with price", "value": "price" },
+          { "label": "On image – top left", "value": "image-tl" },
+          { "label": "On image – top right", "value": "image-tr" },
+          { "label": "On image – bottom left", "value": "image-bl" },
+          { "label": "On image – bottom right", "value": "image-br" }
+        ]
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_badge_offset_x",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "unit": "px",
+        "label": "Badge horizontal offset",
+        "default": 8,
+        "visible_if": "{{ settings.stackd_card_badge_position != 'price' }}"
+      },
+      {
+        "type": "range",
+        "id": "stackd_card_badge_offset_y",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "unit": "px",
+        "label": "Badge vertical offset",
+        "default": 8,
+        "visible_if": "{{ settings.stackd_card_badge_position != 'price' }}"
+      },
+      {
+        "type": "header",
+        "content": "Card Text Alignment"
+      },
+      {
+        "type": "select",
+        "id": "stackd_card_title_align",
+        "label": "Title alignment",
+        "default": "auto",
+        "options": [
+          { "label": "Auto (inherits section alignment)", "value": "auto" },
+          { "label": "Left", "value": "left" },
+          { "label": "Center", "value": "center" },
+          { "label": "Right", "value": "right" }
+        ]
+      },
+      {
+        "type": "select",
+        "id": "stackd_card_title_align_mobile",
+        "label": "Title alignment - mobile",
+        "default": "auto",
+        "options": [
+          { "label": "Auto (inherits section alignment)", "value": "auto" },
+          { "label": "Left", "value": "left" },
+          { "label": "Center", "value": "center" },
+          { "label": "Right", "value": "right" }
+        ]
+      },
+      {
+        "type": "select",
+        "id": "stackd_card_price_align",
+        "label": "Price alignment",
+        "default": "auto",
+        "options": [
+          { "label": "Auto (inherits section alignment)", "value": "auto" },
+          { "label": "Left", "value": "left" },
+          { "label": "Center", "value": "center" },
+          { "label": "Right", "value": "right" }
+        ]
+      },
+      {
+        "type": "select",
+        "id": "stackd_card_price_align_mobile",
+        "label": "Price alignment - mobile",
+        "default": "auto",
+        "options": [
+          { "label": "Auto (inherits section alignment)", "value": "auto" },
+          { "label": "Left", "value": "left" },
+          { "label": "Center", "value": "center" },
+          { "label": "Right", "value": "right" }
+        ]
+      }
+    ]
   }
 ]

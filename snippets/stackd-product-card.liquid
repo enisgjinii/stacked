@@ -1,0 +1,187 @@
+{% comment %}
+  stackd-product-card.liquid — Reusable product card markup
+  ──────────────────────────────────────────────────────────
+  Required variables:
+    product      — Shopify product object
+    section_id   — The section ID (for scoped class names)
+
+  Optional overrides (fall back to global theme settings):
+    card_bg_color        — default card background
+    image_index          — primary image index (1-based)
+    image_hover_type     — 'none' | 'zoom' | 'swap'
+    hover_image_index    — hover image index (1-based)
+    lazy                 — lazy-load images (boolean)
+    title_text_tag       — HTML tag for title
+    vendor_text_tag      — HTML tag for vendor
+    price_text_tag       — HTML tag for price
+    show_vendor          — show vendor name
+    show_price           — show price
+    price_compare        — show compare-at price
+    show_card_plus       — show quick-add + button
+    badge_position       — 'price' | 'image-tl' | 'image-tr' | 'image-bl' | 'image-br'
+    badge_html           — pre-rendered badge markup (captured in section scope)
+    title_color          — override title color
+    vendor_color         — override vendor color
+    price_color          — override price color
+    price_original_color — override compare-at price color
+{% endcomment %}
+
+{%- liquid
+  comment
+    ── Resolve settings: passed value → global theme setting → hardcoded default ──
+  endcomment
+
+  assign _sid = section_id
+
+  assign _card_bg_default = card_bg_color | default: settings.stackd_card_bg_color | default: '#F7F7F7'
+  assign _image_index = image_index | default: settings.stackd_card_image_index | default: 1
+  assign _image_hover_type = image_hover_type | default: settings.stackd_card_image_hover_type | default: 'none'
+  assign _hover_image_index = hover_image_index | default: settings.stackd_card_hover_image_index | default: 2
+  assign _badge_position = badge_position | default: settings.stackd_card_badge_position | default: 'price'
+
+  assign _title_tag = title_text_tag | default: settings.stackd_card_title_tag | default: 'span'
+  assign _vendor_tag = vendor_text_tag | default: settings.stackd_card_vendor_tag | default: 'span'
+  assign _price_tag = price_text_tag | default: settings.stackd_card_price_tag | default: 'span'
+
+  comment
+    ── Booleans: nil check (false is valid, | default: would clobber it) ──
+  endcomment
+  if lazy == nil
+    assign _lazy = true
+  else
+    assign _lazy = lazy
+  endif
+
+  if show_vendor == nil
+    assign _show_vendor = settings.stackd_card_show_vendor
+    if _show_vendor == nil
+      assign _show_vendor = true
+    endif
+  else
+    assign _show_vendor = show_vendor
+  endif
+
+  if show_price == nil
+    assign _show_price = settings.stackd_card_show_price
+    if _show_price == nil
+      assign _show_price = true
+    endif
+  else
+    assign _show_price = show_price
+  endif
+
+  if price_compare == nil
+    assign _price_compare = settings.stackd_card_price_compare
+    if _price_compare == nil
+      assign _price_compare = true
+    endif
+  else
+    assign _price_compare = price_compare
+  endif
+
+  if show_card_plus == nil
+    assign _show_plus = settings.stackd_card_show_plus
+    if _show_plus == nil
+      assign _show_plus = true
+    endif
+  else
+    assign _show_plus = show_card_plus
+  endif
+
+  comment
+    ── Per-product card background (metafield override) ──
+  endcomment
+  assign _card_bg = _card_bg_default
+  if product.metafields.custom.product_background_color.value != blank
+    assign _card_bg = product.metafields.custom.product_background_color.value
+  endif
+
+  comment
+    ── Resolve primary image ──
+  endcomment
+  assign _primary_img = product.featured_image
+  if _image_index > 1 and product.media.size >= _image_index
+    assign _img_idx = _image_index | minus: 1
+    assign _primary_img = product.media[_img_idx].preview_image
+    if _primary_img == nil
+      assign _primary_img = product.featured_image
+    endif
+  endif
+-%}
+
+<div class="fc-card-inner-{{ _sid }}" data-card-bg="{{ _card_bg }}" style="background-color: {{ _card_bg }};">
+  <a href="{{ product.url }}" class="fc-image-area-{{ _sid }}" aria-label="{{ product.title | escape }}">
+    <div class="fc-image-{{ _sid }}">
+      {% if _primary_img != blank %}
+        <img
+          src="{{ _primary_img | image_url: width: 1200 }}"
+          alt="{{ _primary_img.alt | default: product.title | escape }}"
+          {% if _lazy %}loading="lazy"{% endif %}
+          width="{{ _primary_img.width }}"
+          height="{{ _primary_img.height }}"
+        >
+      {% else %}
+        {{ 'image' | placeholder_svg_tag }}
+      {% endif %}
+    </div>
+    {% if _image_hover_type == 'swap' and product.media.size > 1 %}
+      <div class="fc-image-hover-{{ _sid }}">
+        {%- liquid
+          assign _hover_idx = _hover_image_index | minus: 1
+          assign _hover_img = product.media[_hover_idx].preview_image
+          if _hover_img == nil
+            assign _hover_img = product.media[1].preview_image
+          endif
+        -%}
+        {% if _hover_img != blank %}
+          <img
+            src="{{ _hover_img | image_url: width: 1200 }}"
+            alt="{{ _hover_img.alt | default: product.title | escape }}"
+            loading="lazy"
+          >
+        {% endif %}
+      </div>
+    {% endif %}
+    {% unless _badge_position == 'price' %}
+      {% if badge_html != blank %}
+        <div class="fc-badges-{{ _sid }}">
+          {{ badge_html }}
+        </div>
+      {% endif %}
+    {% endunless %}
+  </a>
+  <div class="fc-info-{{ _sid }}">
+    <{{ _title_tag }} class="fc-title-{{ _sid }}">{{ product.title }}</{{ _title_tag }}>
+    {% if _show_vendor and product.vendor != blank %}
+      <{{ _vendor_tag }} class="fc-vendor-{{ _sid }}">{{ product.vendor }}</{{ _vendor_tag }}>
+    {% endif %}
+    <div class="fc-price-row-{{ _sid }}">
+      {% if _show_price %}
+        <div class="fc-price-{{ _sid }}">
+          <{{ _price_tag }} class="fc-price-current-{{ _sid }}">
+            {% if product != blank %}{{ product.price | money }}{% else %}$19.99{% endif %}
+          </{{ _price_tag }}>
+          {% if product.compare_at_price != blank and _price_compare %}
+            <{{ _price_tag }} class="fc-price-compare-{{ _sid }}">
+              {{ product.compare_at_price | money }}
+            </{{ _price_tag }}>
+          {% endif %}
+        </div>
+      {% endif %}
+      {% if _badge_position == 'price' and badge_html != blank %}
+        <div class="fc-badges-{{ _sid }}">
+          {{ badge_html }}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% if _show_plus %}
+  <button type="button" class="fc-plus-{{ _sid }}" data-variant-id="{{ product.variants.first.id }}" aria-label="Add {{ product.title | escape }} to cart">
+    <svg class="fc-plus-svg-{{ _sid }}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <line class="fc-plus-h-{{ _sid }}" x1="6" y1="12" x2="18" y2="12" stroke-width="2.5" stroke-linecap="round"/>
+      <line class="fc-plus-v-{{ _sid }}" x1="12" y1="6" x2="12" y2="18" stroke-width="2.5" stroke-linecap="round"/>
+      <polyline class="fc-check-{{ _sid }}" points="6,12.5 10,16.5 18,8.5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </svg>
+  </button>
+{% endif %}
