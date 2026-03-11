@@ -12,7 +12,8 @@
     }
 
     #configurator-iframe-{{ section.id }} .configurator-iframe__container {
-      max-width: {{ section.settings.max_width }}px;
+      max-width: {% if section.settings.full_width %}none{% else %}{{ section.settings.max_width }}px{% endif %};
+      width: 100%;
       margin: 0 auto;
     }
 
@@ -44,17 +45,21 @@
 
     #configurator-iframe-{{ section.id }} .configurator-iframe__frame-wrap {
       position: relative;
-      overflow: hidden;
-      border-radius: {{ section.settings.corner_radius }}px;
-      border: 1px solid {{ section.settings.frame_border_color }};
-      background: {{ section.settings.frame_background_color }};
-      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.12);
+      overflow: visible;
+      border-radius: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
     }
 
     #configurator-iframe-{{ section.id }} .configurator-iframe__frame {
       display: block;
       width: 100%;
+      {% if section.settings.adaptive_height %}
+      height: clamp(520px, calc(100dvh - {{ section.settings.viewport_offset_desktop }}px), {{ section.settings.iframe_height_desktop }}px);
+      {% else %}
       height: {{ section.settings.iframe_height_desktop }}px;
+      {% endif %}
       border: 0;
       background: transparent;
     }
@@ -106,7 +111,11 @@
       }
 
       #configurator-iframe-{{ section.id }} .configurator-iframe__frame {
+        {% if section.settings.adaptive_height %}
+        height: clamp(460px, calc(100dvh - {{ section.settings.viewport_offset_mobile }}px), {{ section.settings.iframe_height_mobile }}px);
+        {% else %}
         height: {{ section.settings.iframe_height_mobile }}px;
+        {% endif %}
       }
     }
   </style>
@@ -132,6 +141,7 @@
       <div class="configurator-iframe__frame-wrap">
         <iframe
           class="configurator-iframe__frame"
+          data-base-src="{{ section.settings.configurator_url | escape }}"
           src="{{ section.settings.configurator_url | escape }}"
           title="{{ section.settings.iframe_title | escape }}"
           loading="lazy"
@@ -153,6 +163,110 @@
           </a>
         </div>
       {% endif %}
+
+      <script>
+        (function () {
+          const sectionRoot = document.getElementById('configurator-iframe-{{ section.id }}');
+          if (!sectionRoot) return;
+
+          const iframe = sectionRoot.querySelector('.configurator-iframe__frame');
+          if (!iframe) return;
+
+          const baseSrc = iframe.getAttribute('data-base-src') || iframe.getAttribute('src');
+          if (!baseSrc) return;
+
+          let expectedOrigin = '';
+
+          try {
+            expectedOrigin = new URL(baseSrc, window.location.origin).origin;
+          } catch {
+            expectedOrigin = '';
+          }
+
+          try {
+            const parentUrl = new URL(window.location.href);
+            const iframeUrl = new URL(baseSrc, window.location.origin);
+
+            iframeUrl.searchParams.set('stack_share_base', parentUrl.toString());
+
+            const stackValue = parentUrl.searchParams.get('stack');
+            if (stackValue && stackValue.trim().length > 0) {
+              iframeUrl.searchParams.set('stack', stackValue);
+            } else {
+              iframeUrl.searchParams.delete('stack');
+            }
+
+            const nextSrc = iframeUrl.toString();
+            if (iframe.getAttribute('src') !== nextSrc) {
+              iframe.setAttribute('src', nextSrc);
+            }
+          } catch {
+            // Keep existing iframe src if URL parsing fails.
+          }
+
+          window.addEventListener('message', async function (event) {
+            if (event.source !== iframe.contentWindow) return;
+            if (expectedOrigin && event.origin !== expectedOrigin) return;
+
+            const data = event.data;
+            if (!data || typeof data !== 'object') {
+              return;
+            }
+
+            if (data.type === 'stacked:share-url' && typeof data.shareUrl === 'string') {
+              try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  await navigator.clipboard.writeText(data.shareUrl);
+                }
+              } catch {
+                // Ignore clipboard errors; iframe still shows user feedback.
+              }
+
+              return;
+            }
+
+            if (data.type !== 'stacked:add-to-cart' || !Array.isArray(data.items) || typeof data.requestId !== 'string') {
+              return;
+            }
+
+            const resultMessage = {
+              type: 'stacked:add-to-cart:result',
+              requestId: data.requestId,
+              ok: false,
+            };
+
+            try {
+              const response = await fetch('/cart/add.js', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Accept': 'application/json'
+                },
+                body: JSON.stringify({ items: data.items }),
+              });
+
+              if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(errorText || 'Shopify cart request failed.');
+              }
+
+              iframe.contentWindow.postMessage({
+                ...resultMessage,
+                ok: true,
+              }, event.origin);
+
+              if (data.redirectToCart !== false) {
+                window.location.assign(typeof data.cartUrl === 'string' && data.cartUrl ? data.cartUrl : '/cart');
+              }
+            } catch (error) {
+              iframe.contentWindow.postMessage({
+                ...resultMessage,
+                error: error instanceof Error ? error.message : 'Unable to add charms to cart.',
+              }, event.origin);
+            }
+          });
+        })();
+      </script>
     {% else %}
       <div class="configurator-iframe__empty">
         Add the deployed configurator URL in this section's settings to render the iframe.
@@ -240,6 +354,37 @@
     },
     {
       "type": "checkbox",
+      "id": "adaptive_height",
+      "label": "Adapt iframe height to viewport",
+      "default": true,
+      "info": "Keeps the configurator responsive by scaling height to the available screen space."
+    },
+    {
+      "type": "range",
+      "id": "viewport_offset_desktop",
+      "label": "Desktop viewport offset",
+      "min": 0,
+      "max": 320,
+      "step": 10,
+      "unit": "px",
+      "default": 120,
+      "visible_if": "{{ section.settings.adaptive_height }}",
+      "info": "Space reserved for surrounding page content on desktop."
+    },
+    {
+      "type": "range",
+      "id": "viewport_offset_mobile",
+      "label": "Mobile viewport offset",
+      "min": 0,
+      "max": 240,
+      "step": 10,
+      "unit": "px",
+      "default": 100,
+      "visible_if": "{{ section.settings.adaptive_height }}",
+      "info": "Space reserved for surrounding page content on mobile."
+    },
+    {
+      "type": "checkbox",
       "id": "show_open_link",
       "label": "Show fallback link below iframe",
       "default": true
@@ -248,11 +393,19 @@
       "type": "text",
       "id": "open_link_label",
       "label": "Fallback link label",
-      "default": "Open configurator in a new tab"
+      "default": "Open configurator in a new tab",
+      "visible_if": "{{ section.settings.show_open_link }}"
     },
     {
       "type": "header",
       "content": "Layout"
+    },
+    {
+      "type": "checkbox",
+      "id": "full_width",
+      "label": "Stretch to full width",
+      "default": false,
+      "info": "Lets the iframe section expand to the full available page width."
     },
     {
       "type": "range",
@@ -262,7 +415,8 @@
       "max": 1800,
       "step": 20,
       "unit": "px",
-      "default": 1440
+      "default": 1440,
+      "visible_if": "{{ section.settings.full_width == false }}"
     },
     {
       "type": "range",
