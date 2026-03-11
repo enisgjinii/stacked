@@ -236,23 +236,35 @@
             };
 
             try {
-              const response = await fetch('/cart/add.js', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Accept': 'application/json'
-                },
-                body: JSON.stringify({ items: data.items }),
-              });
+              const failedItems = [];
+              let addedCount = 0;
 
-              if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(errorText || 'Shopify cart request failed.');
+              for (const item of data.items) {
+                const response = await fetch('/cart/add.js', {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                  },
+                  body: JSON.stringify({ items: [item] }),
+                });
+
+                if (!response.ok) {
+                  failedItems.push(item?.properties?.['Stacked Charm'] || `Variant ${item?.id || 'unknown'}`);
+                  continue;
+                }
+
+                addedCount += 1;
+              }
+
+              if (addedCount === 0) {
+                throw new Error(`Shopify rejected all selected charms: ${failedItems.join(', ') || 'unknown items'}.`);
               }
 
               iframe.contentWindow.postMessage({
                 ...resultMessage,
                 ok: true,
+                warning: failedItems.length > 0 ? `Some charms were not added: ${failedItems.join(', ')}.` : undefined,
               }, event.origin);
 
               if (data.redirectToCart !== false) {
