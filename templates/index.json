@@ -562,7 +562,7 @@
         "tab_NbLJU9": {
           "type": "tab",
           "settings": {
-            "tab_label": "Newb",
+            "tab_label": "New",
             "tab_enabled": true,
             "tab_source": "manual",
             "tab_collection": "featured-charms",
@@ -583,7 +583,7 @@
         "tab_nL9K4y",
         "tab_NbLJU9"
       ],
-      "disabled": true,
+      "disabled": false,
       "name": "Featured Tabs",
       "settings": {
         "heading": "Featured",

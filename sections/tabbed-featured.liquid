@@ -106,15 +106,21 @@
   .ft-header__tabs-{{ section.id }} {
     grid-column: 2;
     justify-self: center;
-    display: inline-grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    display: inline-flex;
     align-items: stretch;
     gap: var(--ft-tabs-gap);
     padding: 4px;
     background: var(--ft-tab-bg);
     border-radius: calc(var(--ft-tab-radius) + 4px);
     border: 1px solid var(--ft-tab-border);
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .ft-header__tabs-{{ section.id }}::-webkit-scrollbar {
+    display: none;
   }
 
   .ft-tab-{{ section.id }} {
@@ -275,19 +281,23 @@
     }
 
     .ft-header-{{ section.id }} {
-      grid-template-columns: 1fr auto;
-      flex-wrap: nowrap;
+      grid-template-columns: 1fr;
+      row-gap: 10px;
       margin-bottom: {{ section.settings.header_mb_mobile | default: 0 }}px;
     }
 
     .ft-heading-{{ section.id }} {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow: visible;
+      text-overflow: clip;
+      white-space: normal;
     }
 
     .ft-header__tabs-{{ section.id }} {
-      justify-self: end;
+      grid-column: 1;
+      justify-self: start;
+      width: 100%;
+      display: flex;
+      flex-wrap: nowrap;
     }
 
     .ft-header__arrows-{{ section.id }} {
@@ -297,6 +307,7 @@
     .ft-tab-{{ section.id }} {
       padding: 8px 18px;
       font-size: 0.85em;
+      flex: 0 0 auto;
     }
 
     .ft-cta-{{ section.id }} {
@@ -502,15 +513,8 @@
       var nextBtn  = root.querySelector('[data-ft-next]');
       var ctaLink  = root.querySelector('[data-ft-cta-link]');
 
-      var swiper        = null;
-      var activeIndex   = parseInt(root.dataset.ftInitial, 10) || 0;
-      var hovered       = false;
-      var marqueeSpeed       = 0;    /* canonical marquee speed — set once in buildSwiperConfig */
-      var arrowResumeTimer   = null; /* pending resume from arrow navigation  */
-      var freshKickTimer     = null; /* safety slideNext in startMarqueeFresh */
-      var touchResumeTimer   = null; /* pending resume from touch-end         */
-
-      /* ── Deep link resolution ── */
+      var swiper = null;
+      var activeIndex = parseInt(root.dataset.ftInitial, 10) || 0;
 
       function resolveDeepLink() {
         var hash = window.location.hash;
@@ -524,227 +528,138 @@
           var params = new URLSearchParams(window.location.search);
           var tabParam = params.get('tab');
           if (tabParam) {
-            for (var i = 0; i < tabs.length; i++) {
-              if (tabs[i].dataset.ftSlug === tabParam) return i;
+            for (var j = 0; j < tabs.length; j++) {
+              if (tabs[j].dataset.ftSlug === tabParam) return j;
             }
           }
         } catch(e) {}
         return -1;
       }
 
-      /* ── Swiper lifecycle ── */
-
-      function buildSwiperConfig() {
-        var conf = {
-          slidesPerView: CFG.viewMobile,
-          spaceBetween:  CFG.gapMobile,
-          loop:          true,
-          loopAdditionalSlides: 1,
-          grabCursor:    true,
-          watchSlidesProgress: true,
-          breakpoints: {
-            750: {
-              slidesPerView: CFG.view,
-              spaceBetween:  CFG.gap
-            }
-          }
-        };
-
-        if (CFG.autoplay) {
-          /* ── Continuous marquee: delay 0, long speed, freeMode, linear CSS ── */
-          marqueeSpeed  = Math.round(120000 / Math.max(CFG.speed, 10));
-          conf.speed    = marqueeSpeed;
-          conf.freeMode = { enabled: true, momentum: false };
-          conf.autoplay = {
-            delay:                0,
-            disableOnInteraction: false,
-            pauseOnMouseEnter:    false   /* handled manually for instant freeze */
-          };
-          /* PATH C — Touch/drag resume.
-             After a drag/swipe, freeMode may leave the wrapper at a
-             position where the delay:0 chain stalls.  A short delay
-             lets the interaction settle, then startMarqueeFresh kicks
-             the chain.  canAutoplay() inside the helper gates it.   */
-          conf.on = {
-            touchEnd: function() {
-              if (touchResumeTimer) { clearTimeout(touchResumeTimer); touchResumeTimer = null; }
-              touchResumeTimer = setTimeout(function() {
-                touchResumeTimer = null;
-                startMarqueeFresh();
-              }, 300);
-            }
-          };
-        } else {
-          conf.speed = 600;
-        }
-
-        return conf;
-      }
-
       function destroySwiper() {
-        cancelPendingResume();
         if (swiper) {
           swiper.destroy(true, true);
           swiper = null;
         }
       }
 
-      function createSwiper() {
-        if (!track) return null;
-        swiper = new Swiper(track, buildSwiperConfig());
-        return swiper;
+      function updateCta(idx) {
+        if (!ctaLink) return;
+        var tab = tabs[idx];
+        var url = (tab && tab.dataset.ftCtaUrl) || CFG.ctaUrl || '';
+        var label = (tab && tab.dataset.ftCtaLabel) || CFG.ctaLabel || '';
+
+        if (label) {
+          ctaLink.textContent = label;
+        }
+
+        if (url) {
+          ctaLink.setAttribute('href', url);
+          ctaLink.removeAttribute('aria-disabled');
+          ctaLink.tabIndex = 0;
+        } else {
+          ctaLink.removeAttribute('href');
+          ctaLink.setAttribute('aria-disabled', 'true');
+          ctaLink.tabIndex = -1;
+        }
       }
 
       function loadDataset(idx) {
-        if (!wrapper || !datasets[idx]) return;
+        if (!wrapper || !datasets[idx]) return 0;
+
         wrapper.innerHTML = '';
         var content = datasets[idx].content.cloneNode(true);
         wrapper.appendChild(content);
+
+        var count = wrapper.querySelectorAll('[data-ft-slide]').length;
+
+        if (count === 0) {
+          var fallback = document.createElement('div');
+          fallback.className = 'ft-slide-{{ section.id }} swiper-slide';
+          fallback.innerHTML = '<div style="padding:16px; border:1px solid #e5e7eb; border-radius:12px; background:#fff; text-align:center;">No products in this tab yet.</div>';
+          wrapper.appendChild(fallback);
+          count = 1;
+        }
+
+        return count;
       }
 
-      /* ── Motion lifecycle helpers ──
-         Different interaction paths need different restart strategies.
-         canAutoplay()       — central guard: is marquee allowed right now?
-         cancelPendingResume — cancel any pending resume timers/handlers
-         startMarqueeFresh   — aggressive chain kick (fresh start, post-arrow,
-                               touch-end, visibility re-entry)
-         resumeMarquee       — gentle pure restart (hover-leave only)       */
+      function createSwiper(slideCount) {
+        if (!track) return;
 
-      function canAutoplay() {
-        return CFG.autoplay
-          && swiper && !swiper.destroyed
-          && !hovered
-          && !arrowResumeTimer;
-      }
+        var canLoop = slideCount > 1;
 
-      function cancelPendingResume() {
-        if (arrowResumeTimer)  { clearTimeout(arrowResumeTimer);  arrowResumeTimer  = null; }
-        if (freshKickTimer)    { clearTimeout(freshKickTimer);    freshKickTimer    = null; }
-        if (touchResumeTimer)  { clearTimeout(touchResumeTimer);  touchResumeTimer  = null; }
-      }
-
-      /* PATH A — Fresh start / chain kick.
-         Used for: initial load, tab activation, post-arrow navigation,
-         touch-end recovery, viewport re-entry.
-         Aggressive: ensures the delay:0 autoplay chain is alive and
-         includes a safety slideNext if the chain doesn't fire.        */
-      function startMarqueeFresh() {
-        if (!canAutoplay()) return;
-        if (freshKickTimer) { clearTimeout(freshKickTimer); freshKickTimer = null; }
-        swiper.params.speed = marqueeSpeed;            /* restore canonical speed */
-        if (swiper.autoplay.running) swiper.autoplay.stop();
-        swiper.autoplay.start();
-        freshKickTimer = setTimeout(function() {
-          freshKickTimer = null;
-          if (canAutoplay() && !swiper.animating) {
-            swiper.slideNext(swiper.params.speed, true, true);
+        swiper = new Swiper(track, {
+          slidesPerView: CFG.viewMobile,
+          spaceBetween: CFG.gapMobile,
+          loop: canLoop,
+          loopAdditionalSlides: 1,
+          grabCursor: true,
+          watchOverflow: true,
+          observer: true,
+          observeParents: true,
+          speed: 560,
+          breakpoints: {
+            750: {
+              slidesPerView: CFG.view,
+              spaceBetween: CFG.gap
+            }
+          },
+          autoplay: CFG.autoplay ? {
+            delay: 2600,
+            disableOnInteraction: false,
+            pauseOnMouseEnter: true
+          } : false,
+          on: {
+            init: updateArrows,
+            slideChange: updateArrows,
+            resize: updateArrows
           }
-        }, 200);
+        });
       }
 
-      /* PATH B — Hover-resume: pure autoplay restart.
-         Used ONLY for: mouseleave after hover-pause.
-         Gentle: restarts the autoplay module from the exact frozen
-         position.  No translateTo shove, no snap, no extra slideNext.
-         The delay:0 chain fires slideNext internally when
-         autoplay.start() calls run().  swiper.animating was reset to
-         false in the mouseenter handler so slideNext does not bail.   */
-      function resumeMarquee() {
-        if (!canAutoplay()) return;
-        if (swiper.autoplay.running) swiper.autoplay.stop();
-
-        /* ── Proportional-speed first tick ──
-           slideNext advances one full grid step.  If the wrapper was
-           frozen mid-slide the remaining distance is a fraction of a
-           full step.  Using full speed for that shorter distance tanks
-           the apparent velocity.  Scale speed to the remaining fraction
-           so px/ms stays constant.                                     */
-        swiper.params.speed = marqueeSpeed;              /* restore baseline */
-        var slideWidth = swiper.slidesSizesGrid[0] || 0;
-        var gap        = swiper.params.spaceBetween || 0;
-        var step       = slideWidth + gap;
-
-        if (step > 0) {
-          var grid     = swiper.slidesGrid;
-          var idx      = swiper.activeIndex;
-          var pastSnap = Math.abs(swiper.getTranslate()) - (grid[idx] || 0);
-          var remain   = step - pastSnap;
-          if (remain > 1 && remain < step - 1) {
-            swiper.params.speed = Math.max(Math.round(marqueeSpeed * (remain / step)), 50);
-          }
+      function updateArrows() {
+        if (!swiper || !prevBtn || !nextBtn) return;
+        if (swiper.params.loop) {
+          prevBtn.disabled = false;
+          nextBtn.disabled = false;
+          return;
         }
-
-        swiper.autoplay.start();
-
-        /* Restore canonical speed after the first tick completes.
-           swiper.once is cleaned up by destroy(), so no leak risk.     */
-        if (swiper.params.speed !== marqueeSpeed) {
-          swiper.once('transitionEnd', function() {
-            if (swiper && !swiper.destroyed) swiper.params.speed = marqueeSpeed;
-          });
-        }
+        prevBtn.disabled = swiper.isBeginning;
+        nextBtn.disabled = swiper.isEnd;
       }
-
-      /* ── CTA update ── */
-
-      function updateCta(idx) {
-        if (!ctaLink) return;
-        var tab   = tabs[idx];
-        var url   = (tab && tab.dataset.ftCtaUrl)   || CFG.ctaUrl   || '';
-        var label = (tab && tab.dataset.ftCtaLabel)  || CFG.ctaLabel || '';
-        if (url) {
-          ctaLink.setAttribute('href', url);
-        } else {
-          ctaLink.removeAttribute('href');
-        }
-        if (label) ctaLink.textContent = label;
-      }
-
-      /* ── Tab activation ── */
 
       function activateTab(index, updateHash) {
         if (index < 0 || index >= tabs.length) return;
 
-        /* Destroy outgoing Swiper */
-        destroySwiper();
-
-        /* Update tab ARIA states */
         tabs.forEach(function(t) {
           t.setAttribute('aria-selected', 'false');
           t.tabIndex = -1;
         });
+
         tabs[index].setAttribute('aria-selected', 'true');
         tabs[index].tabIndex = 0;
 
-        /* Update carousel ARIA label */
         if (track) {
           track.setAttribute('aria-labelledby', 'ft-tab-' + SID + '-' + index);
         }
 
-        /* Swap dataset and rebuild Swiper */
-        loadDataset(index);
-        var sw = createSwiper();
+        destroySwiper();
+        var count = loadDataset(index);
+        createSwiper(count);
         activeIndex = index;
-
-        /* Start autoplay if enabled */
-        if (CFG.autoplay) startMarqueeFresh();
-
-        /* Update CTA for this tab */
         updateCta(index);
 
-        /* Deep link: update URL hash */
         if (updateHash !== false && tabs[index].dataset.ftSlug) {
           history.replaceState(null, '', '#featured-tabs=' + tabs[index].dataset.ftSlug);
         }
       }
 
-      /* ── Tab click handlers ── */
-
       tabs.forEach(function(tab, i) {
-        tab.addEventListener('click', function() { activateTab(i, true); });
+        tab.addEventListener('click', function() {
+          activateTab(i, true);
+        });
       });
-
-      /* ── Keyboard navigation (ARIA tablist pattern) ── */
 
       if (tablist) {
         tablist.addEventListener('keydown', function(e) {
@@ -755,10 +670,10 @@
           if (idx === -1) return;
 
           var next = -1;
-          if (e.key === 'ArrowRight')      next = (idx + 1) % tabs.length;
-          else if (e.key === 'ArrowLeft')  next = (idx - 1 + tabs.length) % tabs.length;
-          else if (e.key === 'Home')       next = 0;
-          else if (e.key === 'End')        next = tabs.length - 1;
+          if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = tabs.length - 1;
 
           if (next !== -1) {
             e.preventDefault();
@@ -768,137 +683,23 @@
         });
       }
 
-      /* ── PATH D — Arrow navigation ──
-         Arrows are INTENTIONAL manual navigation — a separate lifecycle
-         from hover-resume.  Let Swiper's snap grid handle all precision.
-         The sequence:
-           1. cancel any pending resume
-           2. stop autoplay, freeze at current visual position
-           3. sync Swiper internals, reset animating flag
-           4. slidePrev / slideNext (snap-grid landing, 300ms)
-           5. resume marquee via startMarqueeFresh after settle
-         Arrow navigation uses slidePrev/slideNext (snap-grid landing)
-         followed by startMarqueeFresh (chain kick).
-         Hover-resume uses resumeMarquee (pure autoplay restart).      */
-
-      function navigateByArrow(direction) {
-        if (!swiper || swiper.destroyed) return;
-
-        cancelPendingResume();
-
-        if (CFG.autoplay) {
-          swiper.autoplay.stop();
-
-          /* Freeze wrapper at exact current visual position */
-          var pos = swiper.getTranslate();
-          swiper.setTransition(0);
-          swiper.setTranslate(pos);
-
-          /* Sync internal state to the frozen visual position */
-          swiper.updateActiveIndex();
-          swiper.updateSlidesClasses();
-
-          /* Reset animating — the transition was killed, Swiper must
-             know it is no longer mid-animation or slidePrev/slideNext
-             bail in loop mode.                                        */
-          swiper.animating = false;
-        }
-
-        /* Navigate one slide — snap-grid destination, 300ms.          */
-        if (direction === 'prev') {
-          swiper.slidePrev(CFG.autoplay ? 300 : undefined);
-        } else {
-          swiper.slideNext(CFG.autoplay ? 300 : undefined);
-        }
-
-        /* Resume marquee after 300ms navigation + 100ms settle */
-        if (CFG.autoplay) {
-          arrowResumeTimer = setTimeout(function() {
-            arrowResumeTimer = null;
-            startMarqueeFresh();
-          }, 400);
-        }
-      }
-
-      if (prevBtn) prevBtn.addEventListener('click', function() {
-        navigateByArrow('prev');
-      });
-
-      if (nextBtn) nextBtn.addEventListener('click', function() {
-        navigateByArrow('next');
-      });
-
-      /* ── Hover: instant freeze / pure resume ── */
-
-      if (CFG.autoplay && track) {
-        track.addEventListener('mouseenter', function() {
-          if (!swiper || swiper.destroyed) return;
-          hovered = true;
-          swiper.autoplay.stop();
-          cancelPendingResume();
-          swiper.params.speed = marqueeSpeed;  /* restore if interrupted mid-proportional-tick */
-
-          /* Freeze wrapper at exact current visual position */
-          var pos = swiper.getTranslate();
-          swiper.setTransition(0);
-          swiper.setTranslate(pos);
-
-          /* Reset animating — the CSS transition was killed.
-             Essential: without this, the pure autoplay restart in
-             resumeMarquee would stall because slideNext bails when
-             animating===true in loop mode.                          */
-          swiper.animating = false;
-
-          swiper.updateActiveIndex();
-          swiper.updateSlidesClasses();
-        });
-
-        /* PATH B — mouseleave: pure resume from exact frozen position.
-           No translateTo shove, no snap, no slide-width advance.
-           Just restarts the autoplay module — its internal delay:0
-           run() fires slideNext from wherever the wrapper was frozen.  */
-        track.addEventListener('mouseleave', function() {
-          hovered = false;
-          if (!swiper || swiper.destroyed) return;
-          resumeMarquee();
+      if (prevBtn) {
+        prevBtn.addEventListener('click', function() {
+          if (swiper) swiper.slidePrev();
         });
       }
 
-      /* ── PATH E — Visibility observer: pause off-screen, resume on entry ── */
-
-      var visObs = null;
-      if (CFG.autoplay && 'IntersectionObserver' in window) {
-        visObs = new IntersectionObserver(function(entries) {
-          if (!swiper || !swiper.autoplay) return;
-          if (entries[0].isIntersecting) {
-            if (!hovered) startMarqueeFresh();
-          } else {
-            /* Freeze wrapper on viewport exit so no stale CSS
-               transition drifts the position while off-screen. */
-            cancelPendingResume();
-            swiper.autoplay.stop();
-            var pos = swiper.getTranslate();
-            swiper.setTransition(0);
-            swiper.setTranslate(pos);
-            swiper.animating = false;
-            swiper.params.speed = marqueeSpeed;
-          }
+      if (nextBtn) {
+        nextBtn.addEventListener('click', function() {
+          if (swiper) swiper.slideNext();
         });
-        visObs.observe(root);
       }
-
-      /* ── Deep link or default init ── */
 
       var deepIdx = resolveDeepLink();
       if (deepIdx !== -1) {
-        activateTab(deepIdx, false);
-      } else {
-        /* SSR markup is already correct for default tab — just init Swiper */
-        createSwiper();
-        if (CFG.autoplay) startMarqueeFresh();
+        activeIndex = deepIdx;
       }
-
-      /* ── Theme Editor lifecycle ── */
+      activateTab(activeIndex, false);
 
       if (window.Shopify && Shopify.designMode) {
         function onBlockSelect(e) {
@@ -917,7 +718,6 @@
         document.addEventListener('shopify:section:unload', function onUnload(e) {
           if (e.detail.sectionId !== SID) return;
           destroySwiper();
-          if (visObs) { visObs.disconnect(); visObs = null; }
           document.removeEventListener('shopify:block:select', onBlockSelect);
           document.removeEventListener('shopify:section:unload', onUnload);
         });
