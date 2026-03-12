@@ -106,21 +106,15 @@
   .ft-header__tabs-{{ section.id }} {
     grid-column: 2;
     justify-self: center;
-    display: inline-flex;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     align-items: stretch;
     gap: var(--ft-tabs-gap);
     padding: 4px;
     background: var(--ft-tab-bg);
     border-radius: calc(var(--ft-tab-radius) + 4px);
     border: 1px solid var(--ft-tab-border);
-    max-width: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-  }
-
-  .ft-header__tabs-{{ section.id }}::-webkit-scrollbar {
-    display: none;
   }
 
   .ft-tab-{{ section.id }} {
@@ -281,23 +275,19 @@
     }
 
     .ft-header-{{ section.id }} {
-      grid-template-columns: 1fr;
-      row-gap: 10px;
+      grid-template-columns: 1fr auto;
+      flex-wrap: nowrap;
       margin-bottom: {{ section.settings.header_mb_mobile | default: 0 }}px;
     }
 
     .ft-heading-{{ section.id }} {
-      overflow: visible;
-      text-overflow: clip;
-      white-space: normal;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .ft-header__tabs-{{ section.id }} {
-      grid-column: 1;
-      justify-self: start;
-      width: 100%;
-      display: flex;
-      flex-wrap: nowrap;
+      justify-self: end;
     }
 
     .ft-header__arrows-{{ section.id }} {
@@ -307,7 +297,6 @@
     .ft-tab-{{ section.id }} {
       padding: 8px 18px;
       font-size: 0.85em;
-      flex: 0 0 auto;
     }
 
     .ft-cta-{{ section.id }} {
@@ -513,8 +502,13 @@
       var nextBtn  = root.querySelector('[data-ft-next]');
       var ctaLink  = root.querySelector('[data-ft-cta-link]');
 
-      var swiper = null;
-      var activeIndex = parseInt(root.dataset.ftInitial, 10) || 0;
+      var swiper        = null;
+      var activeIndex   = parseInt(root.dataset.ftInitial, 10) || 0;
+      var hovered       = false;
+      var marqueeSpeed  = 0;    /* canonical speed — set once in buildSwiperConfig */
+      var resumeTimer   = null; /* single pending-resume timer (arrow / touch)     */
+
+      /* ── Deep link resolution ── */
 
       function resolveDeepLink() {
         var hash = window.location.hash;
@@ -528,138 +522,265 @@
           var params = new URLSearchParams(window.location.search);
           var tabParam = params.get('tab');
           if (tabParam) {
-            for (var j = 0; j < tabs.length; j++) {
-              if (tabs[j].dataset.ftSlug === tabParam) return j;
+            for (var i = 0; i < tabs.length; i++) {
+              if (tabs[i].dataset.ftSlug === tabParam) return i;
             }
           }
         } catch(e) {}
         return -1;
       }
 
+      /* ── Swiper lifecycle ── */
+
+      function buildSwiperConfig() {
+        var conf = {
+          slidesPerView: CFG.viewMobile,
+          spaceBetween:  CFG.gapMobile,
+          loop:          true,
+          grabCursor:    true,
+          watchSlidesProgress: true,
+          breakpoints: {
+            750: {
+              slidesPerView: CFG.view,
+              spaceBetween:  CFG.gap
+            }
+          }
+        };
+
+        if (CFG.autoplay) {
+          /* ── Continuous marquee ──
+             delay:0 + long speed + CSS linear timing = conveyor belt.
+             freeMode is intentionally OFF — it causes known loopFix
+             snap bugs with delay:0 autoplay (Swiper #7553, #7626).   */
+          marqueeSpeed  = Math.round(120000 / Math.max(CFG.speed, 10));
+          conf.speed    = marqueeSpeed;
+          conf.autoplay = {
+            delay:                0,
+            disableOnInteraction: false,
+            pauseOnMouseEnter:    false
+          };
+          /* Touch-end safety net: after drag/swipe, the interrupted
+             transition may not fire transitionEnd, stalling the chain.
+             A short delay lets the snap settle, then kickMarquee
+             re-enters the autoplay loop.  canAutoplay() gates it.    */
+          conf.on = {
+            touchEnd: function() {
+              cancelResume();
+              resumeTimer = setTimeout(function() {
+                resumeTimer = null;
+                kickMarquee();
+              }, 300);
+            },
+            /* Loop-seam recovery: when loopFix() repositions the
+               wrapper at the loop boundary the running CSS transition
+               may be cancelled, stalling the autoplay chain.  Detect
+               and restart autoplay after the reposition settles.      */
+            loopFix: function() {
+              setTimeout(function() {
+                if (canAutoplay() && swiper && !swiper.destroyed
+                    && !swiper.autoplay.running) {
+                  swiper.autoplay.start();
+                }
+              }, 0);
+            }
+          };
+        } else {
+          conf.speed = 600;
+        }
+
+        return conf;
+      }
+
       function destroySwiper() {
+        cancelResume();
         if (swiper) {
           swiper.destroy(true, true);
           swiper = null;
         }
       }
 
-      function updateCta(idx) {
-        if (!ctaLink) return;
-        var tab = tabs[idx];
-        var url = (tab && tab.dataset.ftCtaUrl) || CFG.ctaUrl || '';
-        var label = (tab && tab.dataset.ftCtaLabel) || CFG.ctaLabel || '';
+      /* ── Ensure enough slides for loop mode ──
+         Swiper 11 needs  count > ceil(slidesPerView) * 2  slides for
+         its virtual-loop reposition logic.  When the product count is
+         below that threshold, clone existing slides round-robin so the
+         loop has enough material.  Clones are aria-hidden so screen
+         readers don't double-announce products.                        */
 
-        if (label) {
-          ctaLink.textContent = label;
-        }
+      function ensureLoopSlides() {
+        if (!wrapper) return;
+        var slides = [].slice.call(wrapper.querySelectorAll('.swiper-slide'));
+        var count  = slides.length;
+        if (count < 2) return;
 
-        if (url) {
-          ctaLink.setAttribute('href', url);
-          ctaLink.removeAttribute('aria-disabled');
-          ctaLink.tabIndex = 0;
-        } else {
-          ctaLink.removeAttribute('href');
-          ctaLink.setAttribute('aria-disabled', 'true');
-          ctaLink.tabIndex = -1;
+        var maxView = Math.max(CFG.view, CFG.viewMobile);
+        var needed  = Math.ceil(maxView) * 2 + 2;   /* safe minimum */
+
+        if (count >= needed) return;
+
+        var originals = slides.slice();
+        var i = 0;
+        while (count < needed) {
+          var clone = originals[i % originals.length].cloneNode(true);
+          clone.setAttribute('aria-hidden', 'true');
+          wrapper.appendChild(clone);
+          count++;
+          i++;
         }
+      }
+
+      function createSwiper() {
+        if (!track) return null;
+        if (CFG.autoplay) ensureLoopSlides();
+        swiper = new Swiper(track, buildSwiperConfig());
+        return swiper;
       }
 
       function loadDataset(idx) {
-        if (!wrapper || !datasets[idx]) return 0;
-
+        if (!wrapper || !datasets[idx]) return;
         wrapper.innerHTML = '';
         var content = datasets[idx].content.cloneNode(true);
         wrapper.appendChild(content);
-
-        var count = wrapper.querySelectorAll('[data-ft-slide]').length;
-
-        if (count === 0) {
-          var fallback = document.createElement('div');
-          fallback.className = 'ft-slide-{{ section.id }} swiper-slide';
-          fallback.innerHTML = '<div style="padding:16px; border:1px solid #e5e7eb; border-radius:12px; background:#fff; text-align:center;">No products in this tab yet.</div>';
-          wrapper.appendChild(fallback);
-          count = 1;
-        }
-
-        return count;
       }
 
-      function createSwiper(slideCount) {
-        if (!track) return;
+      /* ── Motion lifecycle helpers ──
+         Every interaction path uses these four primitives.
+         canAutoplay   — central guard
+         cancelResume  — cancel the single pending-resume timer
+         freezeWrapper — halt wrapper at its visual position
+         kickMarquee   — start or resume the marquee chain
 
-        var canLoop = slideCount > 1;
+         No path has its own restart logic.  Every resume funnels
+         through kickMarquee(), which auto-detects whether a
+         proportional-speed first tick is needed.                     */
 
-        swiper = new Swiper(track, {
-          slidesPerView: CFG.viewMobile,
-          spaceBetween: CFG.gapMobile,
-          loop: canLoop,
-          loopAdditionalSlides: 1,
-          grabCursor: true,
-          watchOverflow: true,
-          observer: true,
-          observeParents: true,
-          speed: 560,
-          breakpoints: {
-            750: {
-              slidesPerView: CFG.view,
-              spaceBetween: CFG.gap
-            }
-          },
-          autoplay: CFG.autoplay ? {
-            delay: 2600,
-            disableOnInteraction: false,
-            pauseOnMouseEnter: true
-          } : false,
-          on: {
-            init: updateArrows,
-            slideChange: updateArrows,
-            resize: updateArrows
+      function canAutoplay() {
+        return CFG.autoplay
+          && swiper && !swiper.destroyed
+          && !hovered
+          && !resumeTimer;
+      }
+
+      function cancelResume() {
+        if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = null; }
+      }
+
+      /* Freeze wrapper at its exact current visual position.
+         Stops autoplay, kills the running CSS transition, syncs
+         Swiper internals to the frozen position.                     */
+      function freezeWrapper() {
+        if (!swiper || swiper.destroyed) return;
+        swiper.autoplay.stop();
+        cancelResume();
+        var pos = swiper.getTranslate();
+        swiper.setTransition(0);
+        swiper.setTranslate(pos);
+        swiper.animating = false;
+        swiper.updateActiveIndex();
+        swiper.updateSlidesClasses();
+        swiper.params.speed = marqueeSpeed;
+      }
+
+      /* Start or resume the marquee.
+         If the wrapper is frozen between grid positions the first
+         autoplay tick covers a partial distance.  To keep constant
+         px/ms velocity, speed for that first tick is scaled to the
+         remaining fraction.  Full speed is restored on transitionEnd. */
+      function kickMarquee() {
+        if (!canAutoplay()) return;
+        cancelResume();
+        swiper.params.speed = marqueeSpeed;
+
+        var slideWidth = swiper.slidesSizesGrid[0] || 0;
+        var gap        = swiper.params.spaceBetween || 0;
+        var step       = slideWidth + gap;
+        var adjusted   = false;
+
+        if (step > 0) {
+          var current  = Math.abs(swiper.getTranslate());
+          var grid     = swiper.slidesGrid;
+          var idx      = swiper.activeIndex;
+          var gridPos  = grid[idx] || 0;
+          var pastSnap = current - gridPos;
+
+          if (pastSnap > 1 && pastSnap < step - 1) {
+            var remain = step - pastSnap;
+            swiper.params.speed = Math.max(
+              Math.round(marqueeSpeed * (remain / step)), 50
+            );
+            adjusted = true;
           }
-        });
+        }
+
+        if (swiper.autoplay.running) swiper.autoplay.stop();
+        swiper.autoplay.start();
+
+        if (adjusted) {
+          swiper.once('transitionEnd', function() {
+            if (swiper && !swiper.destroyed) swiper.params.speed = marqueeSpeed;
+          });
+        }
       }
 
-      function updateArrows() {
-        if (!swiper || !prevBtn || !nextBtn) return;
-        if (swiper.params.loop) {
-          prevBtn.disabled = false;
-          nextBtn.disabled = false;
-          return;
+      /* ── CTA update ── */
+
+      function updateCta(idx) {
+        if (!ctaLink) return;
+        var tab   = tabs[idx];
+        var url   = (tab && tab.dataset.ftCtaUrl)   || CFG.ctaUrl   || '';
+        var label = (tab && tab.dataset.ftCtaLabel)  || CFG.ctaLabel || '';
+        if (url) {
+          ctaLink.setAttribute('href', url);
+        } else {
+          ctaLink.removeAttribute('href');
         }
-        prevBtn.disabled = swiper.isBeginning;
-        nextBtn.disabled = swiper.isEnd;
+        if (label) ctaLink.textContent = label;
       }
+
+      /* ── Tab activation ── */
 
       function activateTab(index, updateHash) {
         if (index < 0 || index >= tabs.length) return;
 
+        /* Destroy outgoing Swiper */
+        destroySwiper();
+
+        /* Update tab ARIA states */
         tabs.forEach(function(t) {
           t.setAttribute('aria-selected', 'false');
           t.tabIndex = -1;
         });
-
         tabs[index].setAttribute('aria-selected', 'true');
         tabs[index].tabIndex = 0;
 
+        /* Update carousel ARIA label */
         if (track) {
           track.setAttribute('aria-labelledby', 'ft-tab-' + SID + '-' + index);
         }
 
-        destroySwiper();
-        var count = loadDataset(index);
-        createSwiper(count);
+        /* Swap dataset and rebuild Swiper */
+        loadDataset(index);
+        var sw = createSwiper();
         activeIndex = index;
+
+        /* Start autoplay if enabled */
+        if (CFG.autoplay) kickMarquee();
+
+        /* Update CTA for this tab */
         updateCta(index);
 
+        /* Deep link: update URL hash */
         if (updateHash !== false && tabs[index].dataset.ftSlug) {
           history.replaceState(null, '', '#featured-tabs=' + tabs[index].dataset.ftSlug);
         }
       }
 
+      /* ── Tab click handlers ── */
+
       tabs.forEach(function(tab, i) {
-        tab.addEventListener('click', function() {
-          activateTab(i, true);
-        });
+        tab.addEventListener('click', function() { activateTab(i, true); });
       });
+
+      /* ── Keyboard navigation (ARIA tablist pattern) ── */
 
       if (tablist) {
         tablist.addEventListener('keydown', function(e) {
@@ -670,10 +791,10 @@
           if (idx === -1) return;
 
           var next = -1;
-          if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
-          else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
-          else if (e.key === 'Home') next = 0;
-          else if (e.key === 'End') next = tabs.length - 1;
+          if (e.key === 'ArrowRight')      next = (idx + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft')  next = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home')       next = 0;
+          else if (e.key === 'End')        next = tabs.length - 1;
 
           if (next !== -1) {
             e.preventDefault();
@@ -683,23 +804,79 @@
         });
       }
 
-      if (prevBtn) {
-        prevBtn.addEventListener('click', function() {
-          if (swiper) swiper.slidePrev();
+      /* ── Arrow navigation ──
+         Freeze → navigate one slide at 300ms → resume after settle.   */
+
+      function navigateByArrow(direction) {
+        if (!swiper || swiper.destroyed) return;
+
+        if (CFG.autoplay) freezeWrapper();
+
+        if (direction === 'prev') {
+          swiper.slidePrev(CFG.autoplay ? 300 : swiper.params.speed);
+        } else {
+          swiper.slideNext(CFG.autoplay ? 300 : swiper.params.speed);
+        }
+
+        if (CFG.autoplay) {
+          resumeTimer = setTimeout(function() {
+            resumeTimer = null;
+            kickMarquee();
+          }, 400);
+        }
+      }
+
+      if (prevBtn) prevBtn.addEventListener('click', function() {
+        navigateByArrow('prev');
+      });
+
+      if (nextBtn) nextBtn.addEventListener('click', function() {
+        navigateByArrow('next');
+      });
+
+      /* ── Hover: instant freeze / resume ── */
+
+      if (CFG.autoplay && track) {
+        track.addEventListener('mouseenter', function() {
+          if (!swiper || swiper.destroyed) return;
+          hovered = true;
+          freezeWrapper();
+        });
+
+        track.addEventListener('mouseleave', function() {
+          hovered = false;
+          if (!swiper || swiper.destroyed) return;
+          kickMarquee();
         });
       }
 
-      if (nextBtn) {
-        nextBtn.addEventListener('click', function() {
-          if (swiper) swiper.slideNext();
+      /* ── Visibility observer: pause off-screen, resume on entry ── */
+
+      var visObs = null;
+      if (CFG.autoplay && 'IntersectionObserver' in window) {
+        visObs = new IntersectionObserver(function(entries) {
+          if (!swiper || !swiper.autoplay) return;
+          if (entries[0].isIntersecting) {
+            kickMarquee();
+          } else {
+            freezeWrapper();
+          }
         });
+        visObs.observe(root);
       }
+
+      /* ── Deep link or default init ── */
 
       var deepIdx = resolveDeepLink();
       if (deepIdx !== -1) {
-        activeIndex = deepIdx;
+        activateTab(deepIdx, false);
+      } else {
+        /* SSR markup is already correct for default tab — just init Swiper */
+        createSwiper();
+        if (CFG.autoplay) kickMarquee();
       }
-      activateTab(activeIndex, false);
+
+      /* ── Theme Editor lifecycle ── */
 
       if (window.Shopify && Shopify.designMode) {
         function onBlockSelect(e) {
@@ -718,6 +895,7 @@
         document.addEventListener('shopify:section:unload', function onUnload(e) {
           if (e.detail.sectionId !== SID) return;
           destroySwiper();
+          if (visObs) { visObs.disconnect(); visObs = null; }
           document.removeEventListener('shopify:block:select', onBlockSelect);
           document.removeEventListener('shopify:section:unload', onUnload);
         });
