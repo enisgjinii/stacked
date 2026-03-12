@@ -163,6 +163,10 @@
       #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__close-btn {
         display: flex !important;
       }
+
+      #configurator-iframe-{{ section.id }}.configurator--mobile-reopen-visible:not(.configurator--mobile-fullscreen) .configurator-iframe__reopen-btn {
+        display: inline-flex !important;
+      }
       {% endif %}
     }
 
@@ -183,6 +187,30 @@
       color: #fff;
       font-size: 20px;
       line-height: 1;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    /* Re-open button – shown only after a manual close on mobile */
+    #configurator-iframe-{{ section.id }} .configurator-iframe__reopen-btn {
+      display: none;
+      position: fixed;
+      right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 100000;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       backdrop-filter: blur(6px);
@@ -221,6 +249,9 @@
           allowfullscreen
         ></iframe>
       </div>
+      <button class="configurator-iframe__reopen-btn" aria-label="Re-enter fullscreen configurator" type="button">
+        Open builder
+      </button>
 
       {% if section.settings.show_open_link %}
         <div class="configurator-iframe__actions">
@@ -358,12 +389,19 @@
           if (!section) return;
 
           const closeBtn = section.querySelector('.configurator-iframe__close-btn');
+          const reopenBtn = section.querySelector('.configurator-iframe__reopen-btn');
           let scrollY = 0;
+          let manuallyClosed = false;
+
+          function setReopenVisible(visible) {
+            section.classList.toggle('configurator--mobile-reopen-visible', visible);
+          }
 
           function enterFullscreen() {
             scrollY = window.scrollY;
             section.classList.add('configurator--mobile-fullscreen');
             document.body.classList.add('configurator-mobile-locked');
+            setReopenVisible(false);
           }
 
           function exitFullscreen() {
@@ -377,21 +415,39 @@
 
           function handleMediaChange(e) {
             if (e.matches) {
-              enterFullscreen();
+              if (!manuallyClosed) {
+                enterFullscreen();
+              } else {
+                setReopenVisible(true);
+              }
             } else {
               exitFullscreen();
+              manuallyClosed = false;
+              setReopenVisible(false);
             }
           }
 
-          if (mq.matches) enterFullscreen();
+          if (mq.matches) {
+            enterFullscreen();
+          } else {
+            setReopenVisible(false);
+          }
+
           mq.addEventListener('change', handleMediaChange);
 
           /* Close button */
           if (closeBtn) {
             closeBtn.addEventListener('click', function () {
+              manuallyClosed = true;
               exitFullscreen();
-              /* Remove auto-enter so user can browse the rest of the page */
-              mq.removeEventListener('change', handleMediaChange);
+              setReopenVisible(mq.matches);
+            });
+          }
+
+          if (reopenBtn) {
+            reopenBtn.addEventListener('click', function () {
+              manuallyClosed = false;
+              enterFullscreen();
             });
           }
         })();
