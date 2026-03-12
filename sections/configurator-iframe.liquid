@@ -117,6 +117,76 @@
         height: {{ section.settings.iframe_height_mobile }}px;
         {% endif %}
       }
+
+      {% if section.settings.mobile_fullscreen %}
+      /* ── Mobile fullscreen lock ── */
+      body.configurator-mobile-locked {
+        overflow: hidden !important;
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+
+      #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 99999 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #000 !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+
+      #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__container {
+        max-width: none !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+
+      #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__copy,
+      #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__actions {
+        display: none !important;
+      }
+
+      #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__frame-wrap {
+        width: 100% !important;
+        height: 100% !important;
+      }
+
+      #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__frame {
+        width: 100% !important;
+        height: 100% !important;
+      }
+
+      #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__close-btn {
+        display: flex !important;
+      }
+      {% endif %}
+    }
+
+    /* Close button – hidden by default */
+    #configurator-iframe-{{ section.id }} .configurator-iframe__close-btn {
+      display: none;
+      position: absolute;
+      top: calc(10px + env(safe-area-inset-top));
+      right: 12px;
+      z-index: 100000;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
     }
   </style>
 
@@ -139,6 +209,7 @@
 
     {% if section.settings.configurator_url != blank %}
       <div class="configurator-iframe__frame-wrap">
+        <button class="configurator-iframe__close-btn" aria-label="Exit fullscreen configurator" type="button">&times;</button>
         <iframe
           class="configurator-iframe__frame"
           data-base-src="{{ section.settings.configurator_url | escape }}"
@@ -278,6 +349,53 @@
             }
           });
         })();
+
+        {% if section.settings.mobile_fullscreen %}
+        /* ── Mobile fullscreen lock logic ── */
+        (function () {
+          const MOBILE_MQ = '(max-width: 768px)';
+          const section = document.getElementById('configurator-iframe-{{ section.id }}');
+          if (!section) return;
+
+          const closeBtn = section.querySelector('.configurator-iframe__close-btn');
+          let scrollY = 0;
+
+          function enterFullscreen() {
+            scrollY = window.scrollY;
+            section.classList.add('configurator--mobile-fullscreen');
+            document.body.classList.add('configurator-mobile-locked');
+          }
+
+          function exitFullscreen() {
+            section.classList.remove('configurator--mobile-fullscreen');
+            document.body.classList.remove('configurator-mobile-locked');
+            window.scrollTo(0, scrollY);
+          }
+
+          /* Auto-enter on mobile */
+          const mq = window.matchMedia(MOBILE_MQ);
+
+          function handleMediaChange(e) {
+            if (e.matches) {
+              enterFullscreen();
+            } else {
+              exitFullscreen();
+            }
+          }
+
+          if (mq.matches) enterFullscreen();
+          mq.addEventListener('change', handleMediaChange);
+
+          /* Close button */
+          if (closeBtn) {
+            closeBtn.addEventListener('click', function () {
+              exitFullscreen();
+              /* Remove auto-enter so user can browse the rest of the page */
+              mq.removeEventListener('change', handleMediaChange);
+            });
+          }
+        })();
+        {% endif %}
       </script>
     {% else %}
       <div class="configurator-iframe__empty">
@@ -394,6 +512,13 @@
       "default": 100,
       "visible_if": "{{ section.settings.adaptive_height }}",
       "info": "Space reserved for surrounding page content on mobile."
+    },
+    {
+      "type": "checkbox",
+      "id": "mobile_fullscreen",
+      "label": "Fullscreen on mobile",
+      "default": true,
+      "info": "Locks the configurator to the entire screen on mobile so the user stays focused on the builder."
     },
     {
       "type": "checkbox",
