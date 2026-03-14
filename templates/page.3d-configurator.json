@@ -17,12 +17,13 @@
         "heading_tag": "h1",
         "body": "",
         "configurator_url": "https://stacked-v2.vercel.app/",
-        "iframe_title": "STACKED configurator",
+        "iframe_title": "STACKD configurator",
         "iframe_height_desktop": 1120,
         "iframe_height_mobile": 960,
         "adaptive_height": true,
         "viewport_offset_desktop": 120,
         "viewport_offset_mobile": 100,
+        "mobile_fullscreen": true,
         "show_open_link": false,
         "open_link_label": "Open configurator in a new tab",
         "full_width": true,
@@ -44,49 +45,9 @@
         "body_size": 16,
         "body_size_mobile": 15
       }
-    },
-    "blocks_Rh8Hn9": {
-      "type": "_blocks",
-      "blocks": {
-        "ai_gen_block_ac4bb51_7EFtg3": {
-          "type": "ai_gen_block_ac4bb51",
-          "settings": {
-            "button_text": "View all products",
-            "button_link": "",
-            "top_spacing": 16,
-            "bottom_spacing": 32,
-            "button_width_type": "auto",
-            "button_custom_width": 50,
-            "button_alignment": "center",
-            "font_source": "body",
-            "button_font_size": 16,
-            "button_font_weight": "500",
-            "button_letter_spacing": 0.5,
-            "button_uppercase": false,
-            "button_padding_y": 14,
-            "button_padding_x": 32,
-            "button_bg_color": "#000000",
-            "button_text_color": "#ffffff",
-            "button_border_color": "#000000",
-            "button_border_width": 0,
-            "button_border_radius": 4,
-            "button_hover_bg_color": "#333333",
-            "button_hover_text_color": "#ffffff",
-            "button_hover_border_color": "#333333",
-            "button_hover_lift": -2
-          },
-          "blocks": {}
-        }
-      },
-      "block_order": [
-        "ai_gen_block_ac4bb51_7EFtg3"
-      ],
-      "name": "View all button",
-      "settings": {}
     }
   },
   "order": [
-    "configurator_iframe_C9pW4N",
-    "blocks_Rh8Hn9"
+    "configurator_iframe_C9pW4N"
   ]
 }

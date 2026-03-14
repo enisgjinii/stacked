@@ -19,6 +19,8 @@
   assign _enabled_count = 0
   assign _active_block_index = -1
   assign _active_ds_index = 0
+  assign _init_cta_url = ''
+  assign _init_cta_label = ''
 
   for block in section.blocks
     if block.settings.tab_enabled
@@ -26,6 +28,8 @@
       if _enabled_count == _default_pos and _active_block_index == -1
         assign _active_block_index = forloop.index0
         assign _active_ds_index = _enabled_count | minus: 1
+        assign _init_cta_url = block.settings.tab_cta_url
+        assign _init_cta_label = block.settings.tab_cta_label
       endif
     endif
   endfor
@@ -35,6 +39,8 @@
       if block.settings.tab_enabled
         assign _active_block_index = forloop.index0
         assign _active_ds_index = 0
+        assign _init_cta_url = block.settings.tab_cta_url
+        assign _init_cta_label = block.settings.tab_cta_label
         break
       endif
     endfor
@@ -49,7 +55,31 @@
   endif
 -%}
 
-{%- render 'stackd-product-card-css', section_id: section.id -%}
+{%- liquid
+  assign _heading_tag  = section.settings.heading_tag | default: 'h2'
+  assign _tab_text_tag = section.settings.tab_text_tag | default: 'span'
+  assign _cta_text_tag = section.settings.cta_text_tag | default: 'span'
+
+  comment
+    Resolve initial CTA: per-tab override takes priority over section defaults
+  endcomment
+  if _init_cta_url != blank
+    assign _resolved_cta_url = _init_cta_url
+  else
+    assign _resolved_cta_url = section.settings.custom_url
+  endif
+  if _init_cta_label != blank
+    assign _resolved_cta_label = _init_cta_label
+  else
+    assign _resolved_cta_label = section.settings.button
+  endif
+-%}
+
+{%- render 'stackd-product-card-css',
+    section_id: section.id,
+    slide_content_align: section.settings.card_text_align,
+    slide_content_align_mobile: section.settings.card_text_align_mobile
+-%}
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
 
@@ -59,7 +89,6 @@
     --ft-pad-x: {{ section.settings.padding_horizontal | default: 5 }}rem;
     --ft-slider-mt: {{ section.settings.slider_mt | default: 40 }}px;
     --ft-tabs-gap: {{ section.settings.tabs_gap | default: 2 }}px;
-    --ft-header-tabs-gap: {{ section.settings.header_tabs_gap | default: 16 }}px;
     --ft-tab-text: {{ section.settings.tab_text_color | default: '#9CA3AF' }};
     --ft-tab-active-text: {{ section.settings.tab_active_text_color | default: '#121212' }};
     --ft-tab-bg: {{ section.settings.tab_bg_color | default: '#E8E8E8' }};
@@ -76,6 +105,7 @@
     --ft-arrow-bg-hover: {{ section.settings.arrow_bg_hover_color | default: '#F5F5F5' }};
     --ft-arrow-border: {{ section.settings.arrow_border_color | default: '#CFCFCF' }};
     --ft-btn-mt: {{ section.settings.button_mt | default: 16 }}px;
+    --ft-header-pad: {{ section.settings.header_padding | default: 0 }}rem;
 
     margin: {{ section.settings.margin_top | default: 0 }}px {{ section.settings.margin_horizontal | default: 0 }}rem {{ section.settings.margin_bottom | default: 0 }}px;
     padding: {{ section.settings.padding_top | default: 36 }}px var(--ft-pad-x) {{ section.settings.padding_bottom | default: 36 }}px;
@@ -89,18 +119,38 @@
   /* ── Header row (3-zone grid) ── */
   .ft-header-{{ section.id }} {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    column-gap: var(--ft-header-tabs-gap);
     margin-bottom: {{ section.settings.header_mb | default: 0 }}px;
+    padding-left: var(--ft-header-pad);
+    padding-right: var(--ft-header-pad);
   }
 
   .ft-heading-{{ section.id }} {
     grid-column: 1;
+    justify-self: start;
     margin: 0;
-    line-height: 1.2;
+    padding: 0;
+    font-size: {{ section.settings.heading_size | default: 28 }}px;
+    font-weight: 700;
+    font-style: normal;
+    line-height: {{ section.settings.heading_height | default: 120 | times: 0.01 }};
+    letter-spacing: normal;
+    text-transform: none;
     min-width: 0;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
   }
+
+  /* Font-family selection for heading (tag selects font only, not weight/style) */
+  .ft-heading-{{ section.id }}.h1 { font-family: var(--font-h1--family); }
+  .ft-heading-{{ section.id }}.h2 { font-family: var(--font-h2--family); }
+  .ft-heading-{{ section.id }}.h3 { font-family: var(--font-h3--family); }
+  .ft-heading-{{ section.id }}.h4 { font-family: var(--font-h4--family); }
+  .ft-heading-{{ section.id }}.h5 { font-family: var(--font-h5--family); }
+  .ft-heading-{{ section.id }}.h6 { font-family: var(--font-h6--family); }
+  .ft-heading-{{ section.id }}.p { font-family: var(--font-paragraph--family); }
+  .ft-heading-{{ section.id }}.span { font-family: var(--font-span--family); }
 
   /* ── Tab selector (segmented control) ── */
   .ft-header__tabs-{{ section.id }} {
@@ -115,6 +165,7 @@
     background: var(--ft-tab-bg);
     border-radius: calc(var(--ft-tab-radius) + 4px);
     border: 1px solid var(--ft-tab-border);
+    overflow: visible;
   }
 
   .ft-tab-{{ section.id }} {
@@ -127,13 +178,34 @@
     cursor: pointer;
     white-space: nowrap;
     text-align: center;
-    font: inherit;
+    font-size: {{ section.settings.tab_size | default: 14 }}px;
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     line-height: 1.4;
     transition: background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s;
   }
+
+  /* Normalize tab text — inherit all styling from parent button, prevent tag defaults */
+  .ft-tab-text-{{ section.id }} {
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    display: inline;
+  }
+
+  /* Font-family selection for tab text (tag selects font only) */
+  .ft-tab-text-{{ section.id }}.h1 { font-family: var(--font-h1--family); }
+  .ft-tab-text-{{ section.id }}.h2 { font-family: var(--font-h2--family); }
+  .ft-tab-text-{{ section.id }}.h3 { font-family: var(--font-h3--family); }
+  .ft-tab-text-{{ section.id }}.h4 { font-family: var(--font-h4--family); }
+  .ft-tab-text-{{ section.id }}.h5 { font-family: var(--font-h5--family); }
+  .ft-tab-text-{{ section.id }}.h6 { font-family: var(--font-h6--family); }
+  .ft-tab-text-{{ section.id }}.p { font-family: var(--font-paragraph--family); }
+  .ft-tab-text-{{ section.id }}.span { font-family: var(--font-span--family); }
 
   .ft-tab-{{ section.id }}:hover {
     background: var(--ft-tab-hover-bg);
@@ -144,7 +216,7 @@
     color: var(--ft-tab-active-text);
     border: 1px solid var(--ft-tab-active-border);
     {%- if section.settings.tab_active_shadow_enable %}
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 {{ section.settings.tab_active_shadow_y | default: 2 }}px {{ section.settings.tab_active_shadow_blur | default: 8 }}px rgba(0, 0, 0, {{ section.settings.tab_active_shadow_opacity | default: 15 | times: 0.01 }});
     {%- endif %}
     {%- if section.settings.tab_active_scale and section.settings.tab_active_scale != 100 %}
     transform: scale({{ section.settings.tab_active_scale | times: 0.01 }});
@@ -154,6 +226,7 @@
   /* ── Desktop arrows ── */
   .ft-header__arrows-{{ section.id }} {
     grid-column: 3;
+    justify-self: end;
     display: none;
     gap: 8px;
   }
@@ -198,6 +271,10 @@
   .ft-track-{{ section.id }} {
     overflow: hidden;
     position: relative;
+    padding-top: 20px;
+    padding-bottom: 20px;
+    margin-top: -20px;
+    margin-bottom: -20px;
   }
 
   .ft-slide-{{ section.id }} {
@@ -223,19 +300,22 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 16px 32px;
+    padding: {{ section.settings.button_padding_y | default: 16 }}px 32px;
     border: 1px solid {{ section.settings.border_color | default: '#E5E7EB' }};
     border-radius: 12px;
-    background: transparent;
+    background: {{ section.settings.button_bg_color | default: 'transparent' }};
     color: inherit;
     text-decoration: none;
     text-align: center;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    font: inherit;
+    font-size: {{ section.settings.button_size | default: 14 }}px;
     font-weight: 500;
     cursor: pointer;
-    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    {%- if section.settings.button_shadow_enable %}
+    box-shadow: 0 {{ section.settings.button_shadow_y | default: 2 }}px {{ section.settings.button_shadow_blur | default: 8 }}px rgba(0, 0, 0, {{ section.settings.button_shadow_opacity | default: 15 | times: 0.01 }});
+    {%- endif %}
     {%- assign _btn_w = section.settings.button_width | default: 'fit' -%}
     {%- case _btn_w -%}
       {%- when 'full' %} width: 100%;
@@ -244,6 +324,27 @@
       {%- else %} width: auto;
     {%- endcase %}
   }
+
+  /* Normalize CTA text — inherit all styling from parent button, prevent tag defaults */
+  .ft-cta-text-{{ section.id }} {
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    display: inline;
+  }
+
+  /* Font-family selection for CTA text (tag selects font only) */
+  .ft-cta-text-{{ section.id }}.h1 { font-family: var(--font-h1--family); }
+  .ft-cta-text-{{ section.id }}.h2 { font-family: var(--font-h2--family); }
+  .ft-cta-text-{{ section.id }}.h3 { font-family: var(--font-h3--family); }
+  .ft-cta-text-{{ section.id }}.h4 { font-family: var(--font-h4--family); }
+  .ft-cta-text-{{ section.id }}.h5 { font-family: var(--font-h5--family); }
+  .ft-cta-text-{{ section.id }}.h6 { font-family: var(--font-h6--family); }
+  .ft-cta-text-{{ section.id }}.p { font-family: var(--font-paragraph--family); }
+  .ft-cta-text-{{ section.id }}.span { font-family: var(--font-span--family); }
 
   {%- if section.settings.button_hover_effect == 'underline' %}
   .ft-cta__btn-{{ section.id }}:hover { text-decoration: underline; }
@@ -268,7 +369,6 @@
       --ft-pad-x: {{ section.settings.padding_horizontal_mobile | default: 1.5 }}rem;
       --ft-slider-mt: {{ section.settings.slider_mt_mobile | default: 32 }}px;
       --ft-tabs-gap: {{ section.settings.tabs_gap_mobile | default: 2 }}px;
-      --ft-header-tabs-gap: {{ section.settings.header_tabs_gap_mobile | default: 8 }}px;
       --ft-btn-mt: {{ section.settings.button_mt_mobile | default: 16 }}px;
       margin-left: {{ section.settings.margin_horizontal_mobile | default: 0 }}rem;
       margin-right: {{ section.settings.margin_horizontal_mobile | default: 0 }}rem;
@@ -278,12 +378,13 @@
       grid-template-columns: 1fr auto;
       flex-wrap: nowrap;
       margin-bottom: {{ section.settings.header_mb_mobile | default: 0 }}px;
+      --ft-header-pad: {{ section.settings.header_padding_mobile | default: 0 }}rem;
     }
 
     .ft-heading-{{ section.id }} {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      font-size: {{ section.settings.heading_size_mobile | default: 24 }}px;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
     }
 
     .ft-header__tabs-{{ section.id }} {
@@ -296,7 +397,7 @@
 
     .ft-tab-{{ section.id }} {
       padding: 8px 18px;
-      font-size: 0.85em;
+      font-size: {{ section.settings.tab_size_mobile | default: 12 }}px;
     }
 
     .ft-cta-{{ section.id }} {
@@ -304,6 +405,7 @@
     }
 
     .ft-cta__btn-{{ section.id }} {
+      font-size: {{ section.settings.button_size_mobile | default: 14 }}px;
       {%- assign _btn_w_m = section.settings.button_width_mobile | default: 'full' -%}
       {%- case _btn_w_m -%}
         {%- when 'full' %} width: 100%;
@@ -323,7 +425,7 @@
   <div class="ft-header-{{ section.id }}">
 
     {%- if section.settings.heading != blank -%}
-      <h2 class="ft-heading-{{ section.id }}">{{ section.settings.heading }}</h2>
+      <{{ _heading_tag }} class="ft-heading-{{ section.id }} {{ _heading_tag }}">{{ section.settings.heading }}</{{ _heading_tag }}>
     {%- endif -%}
 
     {%- if _total_enabled > 0 -%}
@@ -349,7 +451,7 @@
               {%- if block.settings.tab_cta_label != blank %} data-ft-cta-label="{{ block.settings.tab_cta_label | escape }}"{% endif -%}
               {{ block.shopify_attributes }}
             >
-              {{- block.settings.tab_label | escape -}}
+              <{{ _tab_text_tag }} class="ft-tab-text-{{ section.id }} {{ _tab_text_tag }}">{{- block.settings.tab_label | escape -}}</{{ _tab_text_tag }}>
             </button>
             {%- assign _tab_index = _tab_index | plus: 1 -%}
           {%- endif -%}
@@ -452,10 +554,10 @@
       <a
         class="ft-cta__btn-{{ section.id }}"
         data-ft-cta-link
-        {% if section.settings.custom_url != blank %}href="{{ section.settings.custom_url }}"{% endif %}
+        {% if _resolved_cta_url != blank %}href="{{ _resolved_cta_url }}"{% endif %}
         {% if section.settings.button_open_in_new_tab %}target="_blank" rel="noopener"{% endif %}
       >
-        {{- section.settings.button | escape -}}
+        <{{ _cta_text_tag }} class="ft-cta-text-{{ section.id }} {{ _cta_text_tag }}">{{- _resolved_cta_label | escape -}}</{{ _cta_text_tag }}>
       </a>
     </div>
   {%- endif -%}
@@ -539,6 +641,26 @@
           loop:          true,
           grabCursor:    true,
           watchSlidesProgress: true,
+          /* Allow interactive elements (+ button, links) inside slides
+             to receive click events on touch devices.  Without this,
+             Swiper calls preventDefault on touchstart for non-form
+             elements (e.g. SVG children of the + button), which
+             blocks the browser's touch → click synthesis on iOS.     */
+          touchStartPreventDefault: false,
+          /* Tell Swiper to skip ALL touch processing when the
+             interaction starts on the + ATC button (or its SVG
+             children).  Without this, Swiper treats the click as
+             a swipe gesture:
+               1. onTouchEnd fires → custom touchEnd callback →
+                  slideTo(activeIndex) → visible snap-to-grid
+               2. slideTo sets swiper.animating = true → Swiper's
+                  onClick handler calls stopPropagation() → the
+                  click never reaches the global ATC handler on
+                  document.
+             With noSwipingSelector, onTouchStart returns early,
+             no touch is tracked, no touchEnd fires (no snap),
+             and allowClick stays true (click propagates).          */
+          noSwipingSelector: '[data-stackd-atc]',
           breakpoints: {
             750: {
               slidesPerView: CFG.view,
@@ -559,23 +681,34 @@
             disableOnInteraction: false,
             pauseOnMouseEnter:    false
           };
-          /* Touch-end safety net: after drag/swipe, the interrupted
-             transition may not fire transitionEnd, stalling the chain.
-             A short delay lets the snap settle, then kickMarquee
-             re-enters the autoplay loop.  canAutoplay() gates it.    */
+          /* Post-touch handling: Swiper's own snap uses params.speed
+             (marqueeSpeed, e.g. 4000 ms) — far too slow for an
+             interactive snap.  Override with a fast re-snap, stop
+             autoplay to prevent disableOnInteraction:false from
+             competing, then resume marquee after settling.          */
           conf.on = {
             touchEnd: function() {
               cancelResume();
+              if (swiper.autoplay.running) swiper.autoplay.stop();
+              /* Re-snap to Swiper's chosen target at 300 ms.
+                 By this point Swiper has already updated activeIndex
+                 to the snap target — we just override the duration. */
+              swiper.slideTo(swiper.activeIndex, 300, false);
               resumeTimer = setTimeout(function() {
                 resumeTimer = null;
                 kickMarquee();
-              }, 300);
+              }, 400);
             },
             /* Loop-seam recovery: when loopFix() repositions the
                wrapper at the loop boundary the running CSS transition
-               may be cancelled, stalling the autoplay chain.  Detect
-               and restart autoplay after the reposition settles.      */
+               may be cancelled, stalling the autoplay chain.
+               Also restore canonical speed — if loopFix interrupts
+               an adjusted-speed tick, transitionEnd never fires and
+               the reduced speed would persist forever.              */
             loopFix: function() {
+              if (swiper && !swiper.destroyed) {
+                swiper.params.speed = marqueeSpeed;
+              }
               setTimeout(function() {
                 if (canAutoplay() && swiper && !swiper.destroyed
                     && !swiper.autoplay.running) {
@@ -618,6 +751,12 @@
         if (count >= needed) return;
 
         var originals = slides.slice();
+
+        /* Round up to a multiple of original count so the circular
+           loop seam (last slide → first slide) never places the
+           same product adjacent to itself.                          */
+        needed = Math.ceil(needed / originals.length) * originals.length;
+
         var i = 0;
         while (count < needed) {
           var clone = originals[i % originals.length].cloneNode(true);
@@ -666,7 +805,11 @@
 
       /* Freeze wrapper at its exact current visual position.
          Stops autoplay, kills the running CSS transition, syncs
-         Swiper internals to the frozen position.                     */
+         Swiper internals to the frozen position.
+
+         Note: translate stays at the exact visual position (no
+         snap).  Callers that need slidePrev/slideNext must snap
+         to the grid themselves — see navigateByArrow().              */
       function freezeWrapper() {
         if (!swiper || swiper.destroyed) return;
         swiper.autoplay.stop();
@@ -733,7 +876,10 @@
         } else {
           ctaLink.removeAttribute('href');
         }
-        if (label) ctaLink.textContent = label;
+        if (label) {
+          var ctaInner = ctaLink.querySelector('.ft-cta-text-' + SID);
+          if (ctaInner) { ctaInner.textContent = label; } else { ctaLink.textContent = label; }
+        }
       }
 
       /* ── Tab activation ── */
@@ -805,12 +951,27 @@
       }
 
       /* ── Arrow navigation ──
-         Freeze → navigate one slide at 300ms → resume after settle.   */
+         Freeze → snap to grid → navigate one slide → resume.
+
+         The grid snap is critical: Swiper's slidePrev/slideNext
+         locate the current position via indexOf on the snapGrid.
+         A mid-transition translate won't match any grid value,
+         causing the lookup to fail and default to index 0.
+         Snapping here (not in freezeWrapper) keeps hover/visibility
+         freeze stutter-free while fixing arrow navigation.          */
 
       function navigateByArrow(direction) {
         if (!swiper || swiper.destroyed) return;
 
-        if (CFG.autoplay) freezeWrapper();
+        if (CFG.autoplay) {
+          freezeWrapper();
+          /* Snap translate to nearest grid position so
+             slidePrev/slideNext indexOf lookup succeeds.  */
+          var gridPos = swiper.snapGrid[swiper.snapIndex];
+          if (typeof gridPos === 'number') {
+            swiper.setTranslate(swiper.rtlTranslate ? gridPos : -gridPos);
+          }
+        }
 
         if (direction === 'prev') {
           swiper.slidePrev(CFG.autoplay ? 300 : swiper.params.speed);
@@ -871,9 +1032,10 @@
       if (deepIdx !== -1) {
         activateTab(deepIdx, false);
       } else {
-        /* SSR markup is already correct for default tab — just init Swiper */
+        /* SSR markup is correct for default tab — init Swiper + sync CTA */
         createSwiper();
         if (CFG.autoplay) kickMarquee();
+        updateCta(activeIndex);
       }
 
       /* ── Theme Editor lifecycle ── */
@@ -939,6 +1101,53 @@
       "default": "Featured"
     },
     {
+      "type": "select",
+      "id": "heading_tag",
+      "label": "Heading HTML tag",
+      "default": "h2",
+      "options": [
+        { "label": "H1", "value": "h1" },
+        { "label": "H2", "value": "h2" },
+        { "label": "H3", "value": "h3" },
+        { "label": "H4", "value": "h4" },
+        { "label": "H5", "value": "h5" },
+        { "label": "H6", "value": "h6" },
+        { "label": "div", "value": "div" },
+        { "label": "p", "value": "p" },
+        { "label": "span", "value": "span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "heading_size",
+      "min": 12,
+      "max": 72,
+      "step": 1,
+      "unit": "px",
+      "label": "Heading font size",
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "heading_size_mobile",
+      "min": 12,
+      "max": 72,
+      "step": 1,
+      "unit": "px",
+      "label": "Heading font size — mobile",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "heading_height",
+      "min": 50,
+      "max": 200,
+      "step": 5,
+      "unit": "%",
+      "label": "Heading line height",
+      "default": 120
+    },
+    {
       "type": "range",
       "id": "products_show",
       "min": 4,
@@ -989,6 +1198,26 @@
     {
       "type": "header",
       "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "header_padding",
+      "min": 0,
+      "max": 15,
+      "step": 0.5,
+      "unit": "rem",
+      "label": "Header content padding",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "header_padding_mobile",
+      "min": 0,
+      "max": 8,
+      "step": 0.5,
+      "unit": "rem",
+      "label": "Header content padding — mobile",
+      "default": 0
     },
     {
       "type": "range",
@@ -1209,6 +1438,28 @@
       "default": true
     },
     {
+      "type": "select",
+      "id": "card_text_align",
+      "label": "Card text alignment",
+      "default": "left",
+      "options": [
+        { "label": "Left", "value": "left" },
+        { "label": "Center", "value": "center" },
+        { "label": "Right", "value": "right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "card_text_align_mobile",
+      "label": "Card text alignment — mobile",
+      "default": "left",
+      "options": [
+        { "label": "Left", "value": "left" },
+        { "label": "Center", "value": "center" },
+        { "label": "Right", "value": "right" }
+      ]
+    },
+    {
       "type": "header",
       "content": "Tabs"
     },
@@ -1240,26 +1491,6 @@
       "unit": "px",
       "label": "Gap between tabs — mobile",
       "default": 2
-    },
-    {
-      "type": "range",
-      "id": "header_tabs_gap",
-      "min": 0,
-      "max": 40,
-      "step": 2,
-      "unit": "px",
-      "label": "Heading to tabs gap",
-      "default": 16
-    },
-    {
-      "type": "range",
-      "id": "header_tabs_gap_mobile",
-      "min": 0,
-      "max": 40,
-      "step": 2,
-      "unit": "px",
-      "label": "Heading to tabs gap — mobile",
-      "default": 8
     },
     {
       "type": "color",
@@ -1321,6 +1552,39 @@
     },
     {
       "type": "range",
+      "id": "tab_active_shadow_y",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Active tab shadow offset",
+      "default": 2,
+      "visible_if": "{{ section.settings.tab_active_shadow_enable }}"
+    },
+    {
+      "type": "range",
+      "id": "tab_active_shadow_blur",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "label": "Active tab shadow blur",
+      "default": 8,
+      "visible_if": "{{ section.settings.tab_active_shadow_enable }}"
+    },
+    {
+      "type": "range",
+      "id": "tab_active_shadow_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "label": "Active tab shadow opacity",
+      "default": 15,
+      "visible_if": "{{ section.settings.tab_active_shadow_enable }}"
+    },
+    {
+      "type": "range",
       "id": "tab_active_scale",
       "min": 100,
       "max": 120,
@@ -1328,6 +1592,43 @@
       "unit": "%",
       "label": "Active tab scale",
       "default": 100
+    },
+    {
+      "type": "range",
+      "id": "tab_size",
+      "min": 8,
+      "max": 36,
+      "step": 1,
+      "unit": "px",
+      "label": "Tab font size",
+      "default": 14
+    },
+    {
+      "type": "range",
+      "id": "tab_size_mobile",
+      "min": 8,
+      "max": 36,
+      "step": 1,
+      "unit": "px",
+      "label": "Tab font size — mobile",
+      "default": 12
+    },
+    {
+      "type": "select",
+      "id": "tab_text_tag",
+      "label": "Tab text HTML tag",
+      "default": "span",
+      "options": [
+        { "label": "H1", "value": "h1" },
+        { "label": "H2", "value": "h2" },
+        { "label": "H3", "value": "h3" },
+        { "label": "H4", "value": "h4" },
+        { "label": "H5", "value": "h5" },
+        { "label": "H6", "value": "h6" },
+        { "label": "div", "value": "div" },
+        { "label": "p", "value": "p" },
+        { "label": "span", "value": "span" }
+      ]
     },
     {
       "type": "header",
@@ -1423,6 +1724,104 @@
     {
       "type": "header",
       "content": "Button layout"
+    },
+    {
+      "type": "checkbox",
+      "id": "button_shadow_enable",
+      "label": "Button shadow",
+      "default": false,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "range",
+      "id": "button_shadow_y",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Button shadow offset",
+      "default": 2,
+      "visible_if": "{{ section.settings.button_shadow_enable }}"
+    },
+    {
+      "type": "range",
+      "id": "button_shadow_blur",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "label": "Button shadow blur",
+      "default": 8,
+      "visible_if": "{{ section.settings.button_shadow_enable }}"
+    },
+    {
+      "type": "range",
+      "id": "button_shadow_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "label": "Button shadow opacity",
+      "default": 15,
+      "visible_if": "{{ section.settings.button_shadow_enable }}"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Button background color",
+      "default": "transparent",
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "range",
+      "id": "button_padding_y",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Button vertical padding",
+      "default": 16,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "range",
+      "id": "button_size",
+      "min": 8,
+      "max": 36,
+      "step": 1,
+      "unit": "px",
+      "label": "Button font size",
+      "default": 14,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "range",
+      "id": "button_size_mobile",
+      "min": 8,
+      "max": 36,
+      "step": 1,
+      "unit": "px",
+      "label": "Button font size — mobile",
+      "default": 14,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "cta_text_tag",
+      "label": "Button text HTML tag",
+      "default": "span",
+      "options": [
+        { "label": "H1", "value": "h1" },
+        { "label": "H2", "value": "h2" },
+        { "label": "H3", "value": "h3" },
+        { "label": "H4", "value": "h4" },
+        { "label": "H5", "value": "h5" },
+        { "label": "H6", "value": "h6" },
+        { "label": "div", "value": "div" },
+        { "label": "p", "value": "p" },
+        { "label": "span", "value": "span" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
     },
     {
       "type": "range",

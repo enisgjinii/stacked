@@ -1,0 +1,97 @@
+{% comment %}
+  stackd-atc-global.liquid — Global delegated add-to-cart handler
+  ────────────────────────────────────────────────────────────────
+  Handles click events on all [data-stackd-atc] buttons across the
+  theme via a single delegated listener on `document`.
+
+  Works automatically with:
+  - Dynamically inserted DOM (tab switches, AJAX section rendering)
+  - Cloned carousel slides (Swiper loop mode)
+  - Any section that renders the stackd-product-card snippet
+
+  Include once in layout/theme.liquid:
+    {%- render 'stackd-atc-global' -%}
+
+  Cart count updates and toast notifications are handled separately
+  by the global fetch interceptor in theme.liquid.
+
+  CAPTURE PHASE rationale:
+    Swiper 11 registers its own click handler in the capture phase
+    on the Swiper container element.  During continuous marquee
+    autoplay, Swiper's internal `allowClick` state may be stale
+    (set to false by a previous transition tick).  When the user
+    clicks the + button, Swiper's capture-phase handler fires on
+    the container BEFORE the click bubbles back up to document.
+    If `allowClick` is false, Swiper calls stopPropagation() +
+    stopImmediatePropagation(), killing the event before it reaches
+    any bubble-phase handler — including this one.
+
+    By registering in the CAPTURE phase on `document`, this handler
+    fires FIRST in the entire event lifecycle (document is the root
+    of the capture chain).  Swiper's container-level handler fires
+    later in the capture descent.  Even if Swiper kills the event
+    after that, the ATC action has already been initiated.
+
+    This does NOT call stopPropagation(), so all other handlers
+    (Swiper, product links, etc.) still receive the event normally.
+{% endcomment %}
+
+<script>
+(function() {
+  /* ── Global guard: prevent double-initialization ── */
+  if (window.__stackdAtcInit) return;
+  window.__stackdAtcInit = true;
+
+  /**
+   * Delegated click handler for [data-stackd-atc] buttons.
+   *
+   * Contract with stackd-product-card.liquid:
+   *   <button data-stackd-atc data-variant-id="{{ variant.id }}" ...>
+   *
+   * State classes (applied to the button element):
+   *   .fc-plus-loading  — spinner animation (CSS in stackd-product-card-css)
+   *   .fc-plus-success  — green checkmark animation
+   *
+   * Registered in the CAPTURE phase so it fires before Swiper's
+   * capture-phase onClick handler on the container element.
+   */
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-stackd-atc]');
+    if (!btn) return;
+
+    /* Prevent the click from navigating (e.g. if inside a link wrapper) */
+    e.preventDefault();
+
+    /* ── Guard: already processing ── */
+    if (btn.classList.contains('fc-plus-loading')) return;
+
+    /* ── Guard: missing variant ID ── */
+    var variantId = btn.getAttribute('data-variant-id');
+    if (!variantId) return;
+
+    /* ── Begin loading state ── */
+    btn.classList.add('fc-plus-loading');
+
+    fetch('/cart/add.js', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({ id: parseInt(variantId, 10), quantity: 1 })
+    })
+    .then(function(res) {
+      if (!res.ok) throw new Error('Add to cart failed');
+      btn.classList.remove('fc-plus-loading');
+      btn.classList.add('fc-plus-success');
+      setTimeout(function() {
+        btn.classList.remove('fc-plus-success');
+      }, 1600);
+    })
+    .catch(function(err) {
+      btn.classList.remove('fc-plus-loading');
+      console.error('ATC error:', err);
+    });
+  }, true);
+})();
+</script>

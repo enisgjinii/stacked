@@ -21,19 +21,10 @@
             "text": "Free shipping on orders over ******",
             "link": "shopify://pages/lookbook"
           }
-        },
-        "announcement_qUD4cU": {
-          "type": "announcement",
-          "disabled": true,
-          "settings": {
-            "text": "Type Shi",
-            "link": ""
-          }
         }
       },
       "block_order": [
-        "announcement_ACtqaC",
-        "announcement_qUD4cU"
+        "announcement_ACtqaC"
       ],
       "settings": {
         "announcement_display_mode": "slider",

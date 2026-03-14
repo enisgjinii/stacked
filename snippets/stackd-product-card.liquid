@@ -109,6 +109,7 @@
   endif
 -%}
 
+<div class="fc-wrap-{{ _sid }}">
 <div class="fc-card-inner-{{ _sid }}" data-card-bg="{{ _card_bg }}" style="background-color: {{ _card_bg }};">
   <a href="{{ product.url }}" class="fc-image-area-{{ _sid }}" aria-label="{{ product.title | escape }}">
     <div class="fc-image-{{ _sid }}">
@@ -177,7 +178,7 @@
   </div>
 </div>
 {% if _show_plus %}
-  <button type="button" class="fc-plus-{{ _sid }}" data-variant-id="{{ product.variants.first.id }}" aria-label="Add {{ product.title | escape }} to cart">
+  <button type="button" class="fc-plus-{{ _sid }}" data-stackd-atc data-variant-id="{{ product.variants.first.id }}" aria-label="Add {{ product.title | escape }} to cart">
     <svg class="fc-plus-svg-{{ _sid }}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <line class="fc-plus-h-{{ _sid }}" x1="6" y1="12" x2="18" y2="12" stroke-width="2.5" stroke-linecap="round"/>
       <line class="fc-plus-v-{{ _sid }}" x1="12" y1="6" x2="12" y2="18" stroke-width="2.5" stroke-linecap="round"/>
@@ -185,3 +186,4 @@
     </svg>
   </button>
 {% endif %}
+</div>
