@@ -313,20 +313,77 @@
           const pricingPreviewProxyUrl = '/apps/stackd-preview/pricing';
           const storefrontCountryCode = '{{ localization.country.iso_code }}';
           const marketPriceCache = {};
+          const productPriceMapCache = {};
           const marketPriceCacheTtlMs = 90000;
 
-          async function resolveMarketPriceForVariant(variantId) {
+          async function resolveMarketPriceForVariant(variantId, productHandle) {
             const normalizedVariantId = String(variantId || '').trim();
+            const normalizedProductHandle = String(productHandle || '').trim();
             if (!normalizedVariantId) {
               return null;
             }
+            if (!normalizedProductHandle) {
+              return null;
+            }
 
-            const cacheKey = storefrontCountryCode + ':' + normalizedVariantId;
+            const cacheKey = storefrontCountryCode + ':' + normalizedProductHandle + ':' + normalizedVariantId;
             const cachedEntry = marketPriceCache[cacheKey];
             if (cachedEntry && (Date.now() - cachedEntry.ts) < marketPriceCacheTtlMs) {
               return cachedEntry.value;
             }
 
+            const productCacheKey = storefrontCountryCode + ':' + normalizedProductHandle;
+            let variantPriceMap = null;
+            const cachedProductEntry = productPriceMapCache[productCacheKey];
+
+            if (cachedProductEntry && (Date.now() - cachedProductEntry.ts) < marketPriceCacheTtlMs) {
+              variantPriceMap = cachedProductEntry.value;
+            } else {
+              const productResponse = await fetch('/products/' + encodeURIComponent(normalizedProductHandle) + '.js', {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: {
+                  Accept: 'application/json',
+                },
+              });
+
+              const productPayload = await productResponse.json().catch(function() { return null; });
+              if (!productResponse.ok || !productPayload || !Array.isArray(productPayload.variants)) {
+                throw new Error('Product pricing fetch failed for handle ' + normalizedProductHandle + ' (' + productResponse.status + ')');
+              }
+
+              variantPriceMap = {};
+              productPayload.variants.forEach(function(variant) {
+                const rawVariantId = String(variant && variant.id ? variant.id : '').trim();
+                const rawPriceCents = Number(variant && typeof variant.price !== 'undefined' ? variant.price : NaN);
+                if (!rawVariantId || !Number.isFinite(rawPriceCents)) {
+                  return;
+                }
+
+                variantPriceMap[rawVariantId] = rawPriceCents / 100;
+              });
+
+              productPriceMapCache[productCacheKey] = {
+                value: variantPriceMap,
+                ts: Date.now(),
+              };
+            }
+
+            const total = Number(variantPriceMap[normalizedVariantId]);
+            if (!Number.isFinite(total)) {
+              throw new Error('Variant ' + normalizedVariantId + ' not found in product pricing map.');
+            }
+
+            marketPriceCache[cacheKey] = {
+              value: total,
+              ts: Date.now(),
+            };
+
+            return total;
+          }
+
+          async function resolveProxyPreviewTotals(variants) {
             const proxyResponse = await fetch(pricingPreviewProxyUrl, {
               method: 'POST',
               credentials: 'same-origin',
@@ -335,7 +392,7 @@
                 Accept: 'application/json',
               },
               body: JSON.stringify({
-                variants: [{ id: normalizedVariantId, quantity: 1 }],
+                variants: variants,
                 country: storefrontCountryCode,
               }),
             });
@@ -345,17 +402,7 @@
               throw new Error((proxyPayload && proxyPayload.message) || ('Market pricing failed (' + proxyResponse.status + ')'));
             }
 
-            const total = Number(proxyPayload.total);
-            if (!Number.isFinite(total)) {
-              throw new Error('Market pricing did not return a valid numeric total.');
-            }
-
-            marketPriceCache[cacheKey] = {
-              value: total,
-              ts: Date.now(),
-            };
-
-            return total;
+            return proxyPayload;
           }
 
           async function resolveStorefrontCurrencyCode() {
@@ -479,23 +526,7 @@
                   return;
                 }
 
-                const proxyResponse = await fetch(pricingPreviewProxyUrl, {
-                  method: 'POST',
-                  credentials: 'same-origin',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                  },
-                  body: JSON.stringify({
-                    variants: variants,
-                    country: storefrontCountryCode,
-                  }),
-                });
-
-                const proxyPayload = await proxyResponse.json().catch(function() { return null; });
-                if (!proxyResponse.ok || !proxyPayload || proxyPayload.ok !== true) {
-                  throw new Error((proxyPayload && proxyPayload.message) || ('Pricing preview failed (' + proxyResponse.status + ')'));
-                }
+                const proxyPayload = await resolveProxyPreviewTotals(variants);
 
                 const subtotal = Number(proxyPayload.subtotal);
                 const total = Number(proxyPayload.total);
@@ -517,7 +548,7 @@
               return;
             }
 
-            if (data.type === 'stacked:request-market-prices' && typeof data.requestId === 'string' && Array.isArray(data.variantIds)) {
+            if (data.type === 'stacked:request-market-prices' && typeof data.requestId === 'string' && Array.isArray(data.items)) {
               const resultMessage = {
                 type: 'stacked:market-prices:result',
                 requestId: data.requestId,
@@ -525,18 +556,26 @@
               };
 
               try {
-                const normalizedIds = Array.from(new Set(
-                  data.variantIds
-                    .map(function(variantId) { return String(variantId || '').trim(); })
+                const normalizedItems = Array.from(new Map(
+                  data.items
+                    .map(function(item) {
+                      const variantId = String(item && item.variantId ? item.variantId : '').trim();
+                      const productHandle = String(item && item.productHandle ? item.productHandle : '').trim();
+                      if (!variantId || !productHandle) {
+                        return null;
+                      }
+
+                      return [`${variantId}:${productHandle}`, { variantId: variantId, productHandle: productHandle }];
+                    })
                     .filter(Boolean)
-                )).slice(0, 80);
+                ).values()).slice(0, 80);
 
                 const prices = {};
-                await Promise.all(normalizedIds.map(async function(variantId) {
+                await Promise.all(normalizedItems.map(async function(item) {
                   try {
-                    const marketPrice = await resolveMarketPriceForVariant(variantId);
+                    const marketPrice = await resolveMarketPriceForVariant(item.variantId, item.productHandle);
                     if (Number.isFinite(marketPrice)) {
-                      prices[variantId] = marketPrice;
+                      prices[item.variantId] = marketPrice;
                     }
                   } catch {
                     // Skip failed variant lookups and keep remaining results.
