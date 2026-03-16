@@ -286,6 +286,8 @@
 
           let expectedOrigin = '';
           const fallbackCurrencyCode = '{{ cart.currency.iso_code | default: localization.country.currency.iso_code | default: shop.currency }}';
+          const pricingPreviewProxyUrl = '/apps/stackd-preview/pricing';
+          const storefrontCountryCode = '{{ localization.country.iso_code }}';
 
           async function resolveStorefrontCurrencyCode() {
             if (window.Shopify && window.Shopify.currency && typeof window.Shopify.currency.active === 'string' && window.Shopify.currency.active.trim().length > 0) {
@@ -378,6 +380,70 @@
                 source: 'stacked-theme',
                 currencyCode,
               }, event.origin);
+
+              return;
+            }
+
+            if (data.type === 'stacked:request-pricing-preview' && typeof data.requestId === 'string' && Array.isArray(data.items)) {
+              const resultMessage = {
+                type: 'stacked:pricing-preview:result',
+                requestId: data.requestId,
+                ok: false,
+              };
+
+              try {
+                const variants = data.items
+                  .map(function(item) {
+                    const id = String(item && item.id ? item.id : '').trim();
+                    const quantityRaw = Number(item && item.quantity ? item.quantity : 1);
+                    const quantity = Number.isFinite(quantityRaw) && quantityRaw > 0 ? Math.floor(quantityRaw) : 1;
+                    if (!id) return null;
+                    return { id: id, quantity: quantity };
+                  })
+                  .filter(Boolean);
+
+                if (variants.length === 0) {
+                  iframe.contentWindow.postMessage({
+                    ...resultMessage,
+                    error: 'No valid variants provided for pricing preview.',
+                  }, event.origin);
+                  return;
+                }
+
+                const proxyResponse = await fetch(pricingPreviewProxyUrl, {
+                  method: 'POST',
+                  credentials: 'same-origin',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                  },
+                  body: JSON.stringify({
+                    variants: variants,
+                    country: storefrontCountryCode,
+                  }),
+                });
+
+                const proxyPayload = await proxyResponse.json().catch(function() { return null; });
+                if (!proxyResponse.ok || !proxyPayload || proxyPayload.ok !== true) {
+                  throw new Error((proxyPayload && proxyPayload.message) || ('Pricing preview failed (' + proxyResponse.status + ')'));
+                }
+
+                const subtotal = Number(proxyPayload.subtotal);
+                const total = Number(proxyPayload.total);
+
+                iframe.contentWindow.postMessage({
+                  ...resultMessage,
+                  ok: Number.isFinite(subtotal) && Number.isFinite(total),
+                  subtotal: Number.isFinite(subtotal) ? subtotal : undefined,
+                  total: Number.isFinite(total) ? total : undefined,
+                  hasDiscount: Boolean(proxyPayload.has_discount),
+                }, event.origin);
+              } catch (error) {
+                iframe.contentWindow.postMessage({
+                  ...resultMessage,
+                  error: error instanceof Error ? error.message : 'Pricing preview unavailable.',
+                }, event.origin);
+              }
 
               return;
             }
