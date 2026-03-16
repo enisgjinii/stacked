@@ -161,13 +161,14 @@
         display: flex !important;
       }
 
+      #configurator-iframe-{{ section.id }}:not(.configurator--mobile-fullscreen) .configurator-iframe__open-btn {
+        display: inline-flex !important;
+      }
+
       #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen.configurator--viewer-fullview .configurator-iframe__close-btn {
         display: none !important;
       }
 
-      #configurator-iframe-{{ section.id }}.configurator--mobile-closed:not(.configurator--mobile-fullscreen) .configurator-iframe__closed-state {
-        display: flex !important;
-      }
       {% endif %}
     }
 
@@ -198,17 +199,14 @@
       box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
     }
 
-    #configurator-iframe-{{ section.id }} .configurator-iframe__closed-state {
+    #configurator-iframe-{{ section.id }} .configurator-iframe__open-btn {
       display: none;
       position: absolute;
-      inset: 0;
-      z-index: 7;
+      top: 12px;
+      right: 12px;
+      z-index: 8;
       align-items: center;
       justify-content: center;
-      background: #d8d8d8;
-    }
-
-    #configurator-iframe-{{ section.id }} .configurator-iframe__closed-open-btn {
       min-height: 38px;
       padding: 0 14px;
       border: 1px solid rgba(0, 0, 0, 0.12);
@@ -226,6 +224,7 @@
       -webkit-backdrop-filter: blur(6px);
       box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
     }
+
   </style>
 
   <div class="configurator-iframe__container">
@@ -247,10 +246,8 @@
 
     {% if section.settings.configurator_url != blank %}
       <div class="configurator-iframe__frame-wrap">
+        <button class="configurator-iframe__open-btn" aria-label="Open configurator in fullscreen" type="button">Open Builder</button>
         <button class="configurator-iframe__close-btn" aria-label="Exit fullscreen configurator" type="button">Close X</button>
-        <div class="configurator-iframe__closed-state" aria-hidden="true">
-          <button class="configurator-iframe__closed-open-btn" aria-label="Re-open configurator" type="button">Open Builder</button>
-        </div>
         <iframe
           class="configurator-iframe__frame"
           data-base-src="{{ section.settings.configurator_url | escape }}"
@@ -403,20 +400,15 @@
           const section = document.getElementById('configurator-iframe-{{ section.id }}');
           if (!section) return;
 
+          const openBtn = section.querySelector('.configurator-iframe__open-btn');
           const closeBtn = section.querySelector('.configurator-iframe__close-btn');
-          const openBtn = section.querySelector('.configurator-iframe__closed-open-btn');
           let scrollY = 0;
           let manuallyClosed = false;
-
-          function setClosedState(visible) {
-            section.classList.toggle('configurator--mobile-closed', visible);
-          }
 
           function enterFullscreen() {
             scrollY = window.scrollY;
             section.classList.add('configurator--mobile-fullscreen');
             document.body.classList.add('configurator-mobile-locked');
-            setClosedState(false);
           }
 
           function exitFullscreen() {
@@ -436,7 +428,6 @@
             } else {
               exitFullscreen();
               manuallyClosed = false;
-              setClosedState(false);
             }
           }
 
@@ -455,15 +446,22 @@
             closeBtn.addEventListener('click', function () {
               manuallyClosed = true;
               exitFullscreen();
-              setClosedState(mq.matches);
             });
           }
 
           if (openBtn) {
             openBtn.addEventListener('click', function () {
               manuallyClosed = false;
-              setClosedState(false);
-              enterFullscreen();
+              if (mq.matches) {
+                enterFullscreen();
+                return;
+              }
+
+              try {
+                window.open(baseSrc, '_blank', 'noopener,noreferrer');
+              } catch {
+                window.location.assign(baseSrc);
+              }
             });
           }
         })();
