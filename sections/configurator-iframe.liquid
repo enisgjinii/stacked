@@ -122,10 +122,7 @@
       /* ── Mobile fullscreen lock ── */
       body.configurator-mobile-locked {
         overflow: hidden !important;
-        position: fixed !important;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
+        touch-action: none !important;
       }
 
       #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen {
@@ -134,15 +131,15 @@
         z-index: 99999 !important;
         padding: 0 !important;
         margin: 0 !important;
-        background: #000 !important;
+        background: #fff !important;
         width: 100% !important;
-        height: 100% !important;
+        height: 100dvh !important;
       }
 
       #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__container {
         max-width: none !important;
         width: 100% !important;
-        height: 100% !important;
+        height: 100dvh !important;
       }
 
       #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__copy,
@@ -152,20 +149,24 @@
 
       #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__frame-wrap {
         width: 100% !important;
-        height: 100% !important;
+        height: 100dvh !important;
       }
 
       #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__frame {
         width: 100% !important;
-        height: 100% !important;
+        height: 100dvh !important;
       }
 
       #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen .configurator-iframe__close-btn {
         display: flex !important;
       }
 
-      #configurator-iframe-{{ section.id }}.configurator--mobile-reopen-visible:not(.configurator--mobile-fullscreen) .configurator-iframe__reopen-btn {
-        display: inline-flex !important;
+      #configurator-iframe-{{ section.id }}.configurator--mobile-fullscreen.configurator--viewer-fullview .configurator-iframe__close-btn {
+        display: none !important;
+      }
+
+      #configurator-iframe-{{ section.id }}.configurator--mobile-closed:not(.configurator--mobile-fullscreen) .configurator-iframe__closed-state {
+        display: flex !important;
       }
       {% endif %}
     }
@@ -173,48 +174,57 @@
     /* Close button – hidden by default */
     #configurator-iframe-{{ section.id }} .configurator-iframe__close-btn {
       display: none;
-      position: absolute;
-      top: calc(10px + env(safe-area-inset-top));
+      position: fixed;
+      top: calc(56px + env(safe-area-inset-top));
       right: 12px;
       z-index: 100000;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 36px;
-      border: none;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.55);
-      color: #fff;
-      font-size: 20px;
+      min-height: 34px;
+      padding: 0 12px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #222;
+      font-family: "SpaceMono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       line-height: 1;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
     }
 
-    /* Re-open button – shown only after a manual close on mobile */
-    #configurator-iframe-{{ section.id }} .configurator-iframe__reopen-btn {
+    #configurator-iframe-{{ section.id }} .configurator-iframe__closed-state {
       display: none;
-      position: fixed;
-      right: 12px;
-      bottom: calc(12px + env(safe-area-inset-bottom));
-      z-index: 100000;
+      position: absolute;
+      inset: 0;
+      z-index: 7;
       align-items: center;
       justify-content: center;
+      background: #d8d8d8;
+    }
+
+    #configurator-iframe-{{ section.id }} .configurator-iframe__closed-open-btn {
       min-height: 38px;
       padding: 0 14px;
-      border: none;
+      border: 1px solid rgba(0, 0, 0, 0.12);
       border-radius: 999px;
-      background: rgba(0, 0, 0, 0.75);
-      color: #fff;
-      font-size: 12px;
+      background: rgba(255, 255, 255, 0.96);
+      color: #222;
+      font-family: "SpaceMono", monospace;
+      font-size: 11px;
       letter-spacing: 0.04em;
       text-transform: uppercase;
+      line-height: 1;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
     }
   </style>
 
@@ -237,7 +247,10 @@
 
     {% if section.settings.configurator_url != blank %}
       <div class="configurator-iframe__frame-wrap">
-        <button class="configurator-iframe__close-btn" aria-label="Exit fullscreen configurator" type="button">&times;</button>
+        <button class="configurator-iframe__close-btn" aria-label="Exit fullscreen configurator" type="button">Close X</button>
+        <div class="configurator-iframe__closed-state" aria-hidden="true">
+          <button class="configurator-iframe__closed-open-btn" aria-label="Re-open configurator" type="button">Open Builder</button>
+        </div>
         <iframe
           class="configurator-iframe__frame"
           data-base-src="{{ section.settings.configurator_url | escape }}"
@@ -249,9 +262,6 @@
           allowfullscreen
         ></iframe>
       </div>
-      <button class="configurator-iframe__reopen-btn" aria-label="Re-enter fullscreen configurator" type="button">
-        Open builder
-      </button>
 
       {% if section.settings.show_open_link %}
         <div class="configurator-iframe__actions">
@@ -327,6 +337,11 @@
               return;
             }
 
+            if (data.type === 'stacked:viewer-fullview' && typeof data.isFullView === 'boolean') {
+              sectionRoot.classList.toggle('configurator--viewer-fullview', data.isFullView);
+              return;
+            }
+
             if (data.type !== 'stacked:add-to-cart' || !Array.isArray(data.items) || typeof data.requestId !== 'string') {
               return;
             }
@@ -389,19 +404,19 @@
           if (!section) return;
 
           const closeBtn = section.querySelector('.configurator-iframe__close-btn');
-          const reopenBtn = section.querySelector('.configurator-iframe__reopen-btn');
+          const openBtn = section.querySelector('.configurator-iframe__closed-open-btn');
           let scrollY = 0;
           let manuallyClosed = false;
 
-          function setReopenVisible(visible) {
-            section.classList.toggle('configurator--mobile-reopen-visible', visible);
+          function setClosedState(visible) {
+            section.classList.toggle('configurator--mobile-closed', visible);
           }
 
           function enterFullscreen() {
             scrollY = window.scrollY;
             section.classList.add('configurator--mobile-fullscreen');
             document.body.classList.add('configurator-mobile-locked');
-            setReopenVisible(false);
+            setClosedState(false);
           }
 
           function exitFullscreen() {
@@ -417,36 +432,37 @@
             if (e.matches) {
               if (!manuallyClosed) {
                 enterFullscreen();
-              } else {
-                setReopenVisible(true);
               }
             } else {
               exitFullscreen();
               manuallyClosed = false;
-              setReopenVisible(false);
+              setClosedState(false);
             }
           }
 
           if (mq.matches) {
             enterFullscreen();
-          } else {
-            setReopenVisible(false);
           }
 
-          mq.addEventListener('change', handleMediaChange);
+          if (typeof mq.addEventListener === 'function') {
+            mq.addEventListener('change', handleMediaChange);
+          } else if (typeof mq.addListener === 'function') {
+            mq.addListener(handleMediaChange);
+          }
 
           /* Close button */
           if (closeBtn) {
             closeBtn.addEventListener('click', function () {
               manuallyClosed = true;
               exitFullscreen();
-              setReopenVisible(mq.matches);
+              setClosedState(mq.matches);
             });
           }
 
-          if (reopenBtn) {
-            reopenBtn.addEventListener('click', function () {
+          if (openBtn) {
+            openBtn.addEventListener('click', function () {
               manuallyClosed = false;
+              setClosedState(false);
               enterFullscreen();
             });
           }
