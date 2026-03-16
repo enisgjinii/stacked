@@ -169,6 +169,30 @@
         display: none !important;
       }
 
+      #configurator-iframe-{{ section.id }}.configurator--mobile-collapsed .configurator-iframe__frame-wrap {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        {% if section.settings.adaptive_height %}
+        height: clamp(460px, calc(100dvh - {{ section.settings.viewport_offset_mobile }}px), {{ section.settings.iframe_height_mobile }}px);
+        {% else %}
+        height: {{ section.settings.iframe_height_mobile }}px;
+        {% endif %}
+        border-radius: 16px;
+        background: #ececec;
+      }
+
+      #configurator-iframe-{{ section.id }}.configurator--mobile-collapsed .configurator-iframe__frame {
+        display: none !important;
+      }
+
+      #configurator-iframe-{{ section.id }}.configurator--mobile-collapsed .configurator-iframe__open-btn {
+        display: inline-flex !important;
+        position: static;
+        min-height: 42px;
+        padding: 0 18px;
+      }
+
       {% endif %}
     }
 
@@ -516,13 +540,21 @@
 
           function enterFullscreen() {
             scrollY = window.scrollY;
+            section.classList.remove('configurator--mobile-collapsed');
             section.classList.add('configurator--mobile-fullscreen');
             document.body.classList.add('configurator-mobile-locked');
           }
 
-          function exitFullscreen() {
+          function exitFullscreen(collapse) {
             section.classList.remove('configurator--mobile-fullscreen');
             document.body.classList.remove('configurator-mobile-locked');
+
+            if (collapse) {
+              section.classList.add('configurator--mobile-collapsed');
+            } else {
+              section.classList.remove('configurator--mobile-collapsed');
+            }
+
             window.scrollTo(0, scrollY);
           }
 
@@ -535,7 +567,7 @@
                 enterFullscreen();
               }
             } else {
-              exitFullscreen();
+              exitFullscreen(false);
               manuallyClosed = false;
             }
           }
@@ -554,7 +586,7 @@
           if (closeBtn) {
             closeBtn.addEventListener('click', function () {
               manuallyClosed = true;
-              exitFullscreen();
+              exitFullscreen(true);
             });
           }
 
