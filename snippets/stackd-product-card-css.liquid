@@ -130,6 +130,15 @@
 -%}
 
 <style>
+  /* ── Card root: positioning context for the plus button ── */
+  .fc-wrap-{{ _sid }} {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  /* ── Swiper slide overrides (for sections that use Swiper) ── */
   .fc-card-{{ _sid }}.swiper-slide {
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
@@ -365,6 +374,8 @@
   }
 
   .fc-info-{{ _sid }} {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;

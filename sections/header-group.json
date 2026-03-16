@@ -14,28 +14,28 @@
     "header": {
       "type": "header",
       "blocks": {
-        "announcement_ACtqaC": {
+        "announcement_r64YBD": {
           "type": "announcement",
           "disabled": true,
           "settings": {
-            "text": "Free shipping on orders over ******",
-            "link": "shopify://pages/lookbook"
+            "text": "STACK DISCOUNT ON EVERY 3 CHARMS",
+            "link": ""
           }
         }
       },
       "block_order": [
-        "announcement_ACtqaC"
+        "announcement_r64YBD"
       ],
       "settings": {
         "announcement_display_mode": "slider",
         "marquee_speed": 40,
-        "hide_on_scroll_down": true,
+        "hide_on_scroll_down": false,
         "autoplay_announcements": true,
         "autoplay_speed": 6000,
         "announcement_bg_color": "#000000",
         "announcement_text_color": "#ffffff",
         "announcement_height": 30,
-        "announcement_font_size": 10,
+        "announcement_font_size": 11,
         "announcement_text_tag": "h2",
         "show_arrows": false,
         "arrow_size": 30,
@@ -65,7 +65,7 @@
         "glass_header_enable": true,
         "glass_header_opacity": 60,
         "glass_header_radius": 18,
-        "glass_top_offset": 8,
+        "glass_top_offset": 10,
         "glass_tint_enable": true,
         "glass_tint_color": "#e9e9e5",
         "glass_tint_opacity": 100,

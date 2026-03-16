@@ -27,30 +27,7 @@
             "subheading": "Customize your WHOOP™ with charms that represent you",
             "button_primary_text": "START BUILDING",
             "button_primary_tag": "h1",
-            "button_primary_link": "shopify://collections/all",
-            "button_secondary_text": "",
-            "button_secondary_tag": "h3",
-            "button_secondary_link": "shopify://collections/all"
-          }
-        },
-        "slide_VbkqLA": {
-          "type": "slide",
-          "disabled": true,
-          "settings": {
-            "media_type": "video",
-            "image": "shopify://shop_images/jewelry-minimal-5.jpg",
-            "image_position_horizontal": "center",
-            "image_position_vertical": "center",
-            "video": "shopify://files/videos/1771351275545286.MP4",
-            "mobile_image_position_horizontal": "center",
-            "mobile_image_position_vertical": "center",
-            "show_video_controls": false,
-            "slide_link": "shopify://collections/all",
-            "heading": "YOUR PASSION. YOUR STACK.",
-            "subheading": "",
-            "button_primary_text": "SHOP WHOOP® CHARMS",
-            "button_primary_tag": "h1",
-            "button_primary_link": "shopify://collections/all",
+            "button_primary_link": "shopify://pages/3d-stack-builder",
             "button_secondary_text": "",
             "button_secondary_tag": "h3",
             "button_secondary_link": "shopify://collections/all"
@@ -58,8 +35,7 @@
         }
       },
       "block_order": [
-        "slide_wjYptX",
-        "slide_VbkqLA"
+        "slide_wjYptX"
       ],
       "settings": {
         "hero_margin_top": 0,
@@ -169,11 +145,12 @@
     },
     "header_bg_start_trigger_EXfhXJ": {
       "type": "header-bg-start-trigger",
+      "disabled": true,
       "name": "Header BG Start Trigger",
       "settings": {}
     },
     "tabbed_featured_iEp6JM": {
-      "type": "tabbed-featured",
+      "type": "featured-tabs",
       "blocks": {
         "tab_nL9K4y": {
           "type": "tab",
@@ -220,7 +197,7 @@
         "tab_nL9K4y",
         "tab_NbLJU9"
       ],
-      "name": "Featured Tabs",
+      "name": "Most Popular (Tabs)",
       "settings": {
         "heading": "Most Popular",
         "heading_tag": "h2",
@@ -238,7 +215,7 @@
         "header_mb": 0,
         "header_mb_mobile": 0,
         "slider_mt": 16,
-        "slider_mt_mobile": 16,
+        "slider_mt_mobile": 12,
         "margin_top": 0,
         "margin_bottom": 0,
         "margin_horizontal": 0,
@@ -299,7 +276,7 @@
         "button_size_mobile": 16,
         "cta_text_tag": "h3",
         "button_mt": 16,
-        "button_mt_mobile": 16,
+        "button_mt_mobile": 12,
         "button_width": "75",
         "button_width_mobile": "full",
         "button_align": "center",
@@ -380,12 +357,156 @@
         "margin_bottom": 4,
         "content_width": 230
       }
+    },
+    "ss_shop_the_look_5_yJ7Xkw": {
+      "type": "ss-shop-the-look-5",
+      "blocks": {
+        "slide_UgJjVY": {
+          "type": "slide",
+          "settings": {
+            "look_name": "Motorsport Stack",
+            "image": "shopify://shop_images/E7CA5215-D9E8-4106-9A39-DF744594F150.jpg",
+            "products": [
+              "basketball-whoop-charm",
+              "camera-whoop-charm",
+              "cherry-whoop-charm"
+            ]
+          }
+        },
+        "slide_9VtTVc": {
+          "type": "slide",
+          "settings": {
+            "look_name": "",
+            "products": []
+          }
+        },
+        "slide_fhdDV6": {
+          "type": "slide",
+          "settings": {
+            "look_name": "",
+            "products": []
+          }
+        },
+        "slide_V4iF46": {
+          "type": "slide",
+          "settings": {
+            "look_name": "",
+            "products": []
+          }
+        }
+      },
+      "block_order": [
+        "slide_UgJjVY",
+        "slide_9VtTVc",
+        "slide_fhdDV6",
+        "slide_V4iF46"
+      ],
+      "name": "Shop the Stack",
+      "settings": {
+        "media_height_desktop": 600,
+        "media_height_mobile": 350,
+        "overlap_desktop": 30,
+        "overlap_mobile": 50,
+        "content_padding_horizontal": 30,
+        "content_padding_horizontal_mobile": 10,
+        "content_padding_vertical": 18,
+        "content_padding_vertical_mobile": 18,
+        "content_gap": 10,
+        "content_gap_mobile": 12,
+        "header_cards_gap": 8,
+        "content_radius": 12,
+        "content_border_thickness": 0,
+        "content_divider_thickness": 0,
+        "content_use_shadow": true,
+        "heading": "<h2>Shop The Stack</h2>",
+        "heading_font_tag": "h2",
+        "heading_size": 28,
+        "heading_size_mobile": 24,
+        "heading_line_height": 1,
+        "heading_letter_spacing": 0,
+        "heading_uppercase": false,
+        "arrow_size": 32,
+        "arrow_size_mobile": 32,
+        "arrow_icon_size": 8,
+        "arrow_icon_size_mobile": 8,
+        "arrow_border_thickness": 1,
+        "arrow_radius": 100,
+        "arrow_hover_effect": "color",
+        "arrow_show_desktop": true,
+        "arrow_show_mobile": true,
+        "show_quick_add": true,
+        "show_vendor": false,
+        "card_align": "left",
+        "card_align_mobile": "left",
+        "total_label": "Stack Total",
+        "total_font_tag": "span",
+        "total_size": 14,
+        "total_size_mobile": 13,
+        "total_line_height": 1.4,
+        "total_letter_spacing": 0,
+        "add_all_label": "ADD STACK TO CART",
+        "add_all_font_tag": "span",
+        "add_all_size": 14,
+        "add_all_size_mobile": 13,
+        "add_all_line_height": 1,
+        "add_all_letter_spacing": 0,
+        "add_all_uppercase": false,
+        "add_all_padding_vertical": 12,
+        "add_all_padding_vertical_mobile": 10,
+        "add_all_padding_horizontal": 20,
+        "add_all_padding_horizontal_mobile": 16,
+        "add_all_radius": 8,
+        "add_all_border_thickness": 0,
+        "image_zoom": 13,
+        "image_aspect_ratio": "auto",
+        "image_aspect_ratio_mobile": "auto",
+        "image_radius": 12,
+        "image_border_thickness": 0,
+        "desktop_media_width": 74,
+        "desktop_media_position": 12,
+        "heading_color": "#121212",
+        "content_bg_color": "#ffffff",
+        "content_border_color": "#121212",
+        "content_divider_color": "#e6e6e6",
+        "arrow_color": "#121212",
+        "arrow_hover_color": "#ffffff",
+        "arrow_bg_color": "#ffffff",
+        "arrow_bg_hover_color": "#121212",
+        "arrow_border_color": "#121212",
+        "arrow_border_hover_color": "#121212",
+        "total_color": "#5e5e5e",
+        "total_price_color": "#121212",
+        "add_all_color": "#ffffff",
+        "add_all_hover_color": "#ffffff",
+        "add_all_bg_color": "#121212",
+        "add_all_bg_hover_color": "#000000",
+        "add_all_border_color": "#000000",
+        "add_all_border_hover_color": "#333333",
+        "image_border_color": "#000000",
+        "background_color": "#f8f6f2",
+        "background_gradient": "",
+        "border_color": "#000000",
+        "margin_top": 0,
+        "margin_bottom": 0,
+        "margin_horizontal": 0,
+        "margin_horizontal_mobile": 0,
+        "padding_top": 20,
+        "padding_bottom": 20,
+        "padding_horizontal": 0,
+        "padding_horizontal_mobile": 0,
+        "full_width": true,
+        "content_width": 1400,
+        "border_thickness": 0,
+        "section_radius": 0,
+        "lazy": true
+      }
     }
   },
   "order": [
     "hero",
     "header_bg_start_trigger_EXfhXJ",
     "tabbed_featured_iEp6JM",
-    "ss_typewriter_RAhYPq"
+    "ss_typewriter_RAhYPq",
+    "ss_shop_the_look_5_yJ7Xkw"
   ]
 }

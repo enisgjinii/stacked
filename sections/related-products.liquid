@@ -1,0 +1,1094 @@
+{%- comment -%}
+  sections/related-products.liquid
+  "You may also like" — tag-based related products grid.
+  Designed for product pages. Uses shared tags to find related products
+  within a merchant-selected collection, with manual fallback products.
+{%- endcomment -%}
+
+{%- liquid
+  assign lazy = section.settings.lazy
+  assign _max = 6
+
+  comment
+    ── Background ──
+  endcomment
+  if section.settings.background_style == 'gradient' and section.settings.background_gradient != blank
+    assign _bg = section.settings.background_gradient
+  else
+    assign _bg = section.settings.background_color | default: '#FFFFFF'
+  endif
+
+  comment
+    ── Heading tag ──
+  endcomment
+  assign _heading_tag = section.settings.heading_tag | default: 'h2'
+  assign _cta_text_tag = section.settings.cta_text_tag | default: 'span'
+
+  comment
+    ── Build related products list ──
+    Step 1: Collect products from the source collection that share
+            at least one tag with the current product.
+    Step 2: Fill remaining slots with merchant-configured fallback products.
+  endcomment
+
+  assign _related_ids = ''
+  assign _related_count = 0
+
+  if product != blank and section.settings.source_collection != blank
+    assign _source = section.settings.source_collection
+
+    for p in _source.products
+      if _related_count >= _max
+        break
+      endif
+
+      comment
+        Skip the current product
+      endcomment
+      if p.id == product.id
+        continue
+      endif
+
+      comment
+        Check for shared tags
+      endcomment
+      assign _has_match = false
+      for tag in product.tags
+        if p.tags contains tag
+          assign _has_match = true
+          break
+        endif
+      endfor
+
+      if _has_match
+        if _related_ids == ''
+          assign _related_ids = p.id
+        else
+          assign _related_ids = _related_ids | append: ',' | append: p.id
+        endif
+        assign _related_count = _related_count | plus: 1
+      endif
+    endfor
+  endif
+
+  comment
+    ── Fallback fill ──
+    Add fallback products until we reach 6 displayed, pulling from the
+    15-product fallback pool. Skipping the current product
+    and any already-collected related products.
+  endcomment
+  assign _fallback_handles = ''
+
+  for i in (1..15)
+    if _related_count >= _max
+      break
+    endif
+
+    assign _fb_key = 'fallback_product_' | append: i
+    assign _fb = section.settings[_fb_key]
+
+    if _fb == blank
+      continue
+    endif
+
+    comment
+      Skip current product
+    endcomment
+    if product != blank and _fb.id == product.id
+      continue
+    endif
+
+    comment
+      Skip if already in related list
+    endcomment
+    assign _fb_id_str = _fb.id | append: ''
+    assign _already_in = false
+
+    if _related_ids != ''
+      assign _id_parts = _related_ids | split: ','
+      for _id in _id_parts
+        if _id == _fb_id_str
+          assign _already_in = true
+          break
+        endif
+      endfor
+    endif
+
+    if _already_in
+      continue
+    endif
+
+    comment
+      Skip if fallback already used (de-duplicate fallbacks)
+    endcomment
+    assign _fb_handle = _fb.handle
+    assign _fb_dup = false
+
+    if _fallback_handles != ''
+      assign _fh_parts = _fallback_handles | split: ','
+      for _fh in _fh_parts
+        if _fh == _fb_handle
+          assign _fb_dup = true
+          break
+        endif
+      endfor
+    endif
+
+    if _fb_dup
+      continue
+    endif
+
+    if _fallback_handles == ''
+      assign _fallback_handles = _fb_handle
+    else
+      assign _fallback_handles = _fallback_handles | append: ',' | append: _fb_handle
+    endif
+
+    if _related_ids == ''
+      assign _related_ids = _fb.id
+    else
+      assign _related_ids = _related_ids | append: ',' | append: _fb.id
+    endif
+    assign _related_count = _related_count | plus: 1
+  endfor
+
+  comment
+    ── Total product count ──
+  endcomment
+  assign _total = _related_count
+-%}
+
+{%- if _total == 0 -%}
+  {%- if request.design_mode -%}
+    <div class="rp-{{ section.id }}" style="padding: 40px; text-align: center; opacity: 0.5;">
+      Related Products — no products to display. Select a source collection or add fallback products.
+    </div>
+  {%- endif -%}
+{%- else -%}
+
+{%- render 'stackd-product-card-css',
+    section_id: section.id,
+    slide_content_align: section.settings.card_text_align,
+    slide_content_align_mobile: section.settings.card_text_align_mobile
+-%}
+
+<style>
+  /* ── Section ── */
+  .rp-{{ section.id }} {
+    --rp-pad-x: {{ section.settings.padding_horizontal | default: 5 }}rem;
+    --rp-grid-mt: {{ section.settings.grid_mt | default: 40 }}px;
+    --rp-grid-gap: {{ section.settings.grid_gap | default: 10 }}px;
+    --rp-btn-mt: {{ section.settings.button_mt | default: 16 }}px;
+    --rp-header-pad: {{ section.settings.header_padding | default: 0 }}rem;
+
+    margin: {{ section.settings.margin_top | default: 0 }}px {{ section.settings.margin_horizontal | default: 0 }}rem {{ section.settings.margin_bottom | default: 0 }}px;
+    padding: {{ section.settings.padding_top | default: 36 }}px var(--rp-pad-x) {{ section.settings.padding_bottom | default: 36 }}px;
+    background: {{ _bg }};
+    border-radius: {{ section.settings.section_radius | default: 0 }}px;
+    {%- if section.settings.border_thickness > 0 %}
+    border: {{ section.settings.border_thickness }}px solid {{ section.settings.border_color | default: '#121212' }};
+    {%- endif %}
+  }
+
+  /* ── Header ── */
+  .rp-header-{{ section.id }} {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: {{ section.settings.header_mb | default: 0 }}px;
+    padding-left: var(--rp-header-pad);
+    padding-right: var(--rp-header-pad);
+  }
+
+  .rp-heading-{{ section.id }} {
+    margin: 0;
+    padding: 0;
+    font-size: {{ section.settings.heading_size | default: 28 }}px;
+    font-weight: 700;
+    font-style: normal;
+    line-height: {{ section.settings.heading_height | default: 120 | times: 0.01 }};
+    letter-spacing: normal;
+    text-transform: none;
+    min-width: 0;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  .rp-heading-{{ section.id }}.h1 { font-family: var(--font-h1--family); }
+  .rp-heading-{{ section.id }}.h2 { font-family: var(--font-h2--family); }
+  .rp-heading-{{ section.id }}.h3 { font-family: var(--font-h3--family); }
+  .rp-heading-{{ section.id }}.h4 { font-family: var(--font-h4--family); }
+  .rp-heading-{{ section.id }}.h5 { font-family: var(--font-h5--family); }
+  .rp-heading-{{ section.id }}.h6 { font-family: var(--font-h6--family); }
+  .rp-heading-{{ section.id }}.p { font-family: var(--font-paragraph--family); }
+  .rp-heading-{{ section.id }}.span { font-family: var(--font-span--family); }
+
+  /* ── Product grid ── */
+  .rp-grid-{{ section.id }} {
+    margin-top: var(--rp-grid-mt);
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: var(--rp-grid-gap);
+  }
+
+  .rp-cell-{{ section.id }} {
+    min-width: 0;
+  }
+
+  /* ── CTA ── */
+  .rp-cta-{{ section.id }} {
+    margin-top: var(--rp-btn-mt);
+    display: flex;
+    justify-content: {{ section.settings.button_align | default: 'center' }};
+  }
+
+  .rp-cta__btn-{{ section.id }} {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: {{ section.settings.button_padding_y | default: 16 }}px 32px;
+    border: 1px solid {{ section.settings.border_color | default: '#E5E7EB' }};
+    border-radius: 12px;
+    background: {{ section.settings.button_bg_color | default: 'transparent' }};
+    color: inherit;
+    text-decoration: none;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: {{ section.settings.button_size | default: 14 }}px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    {%- if section.settings.button_shadow_enable %}
+    box-shadow: 0 {{ section.settings.button_shadow_y | default: 2 }}px {{ section.settings.button_shadow_blur | default: 8 }}px rgba(0, 0, 0, {{ section.settings.button_shadow_opacity | default: 15 | times: 0.01 }});
+    {%- endif %}
+    {%- assign _btn_w = section.settings.button_width | default: 'fit' -%}
+    {%- case _btn_w -%}
+      {%- when 'full' %} width: 100%;
+      {%- when '50' %} width: 50%;
+      {%- when '75' %} width: 75%;
+      {%- else %} width: auto;
+    {%- endcase %}
+  }
+
+  .rp-cta-text-{{ section.id }} {
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    display: inline;
+  }
+
+  .rp-cta-text-{{ section.id }}.h1 { font-family: var(--font-h1--family); }
+  .rp-cta-text-{{ section.id }}.h2 { font-family: var(--font-h2--family); }
+  .rp-cta-text-{{ section.id }}.h3 { font-family: var(--font-h3--family); }
+  .rp-cta-text-{{ section.id }}.h4 { font-family: var(--font-h4--family); }
+  .rp-cta-text-{{ section.id }}.h5 { font-family: var(--font-h5--family); }
+  .rp-cta-text-{{ section.id }}.h6 { font-family: var(--font-h6--family); }
+  .rp-cta-text-{{ section.id }}.p { font-family: var(--font-paragraph--family); }
+  .rp-cta-text-{{ section.id }}.span { font-family: var(--font-span--family); }
+
+  {%- if section.settings.button_hover_effect == 'underline' %}
+  .rp-cta__btn-{{ section.id }}:hover { text-decoration: underline; }
+  {%- elsif section.settings.button_hover_effect == 'lift' %}
+  .rp-cta__btn-{{ section.id }}:hover { transform: translateY(-2px); }
+  {%- elsif section.settings.button_hover_effect == 'color' %}
+  .rp-cta__btn-{{ section.id }}:hover { background: rgba(0,0,0,0.03); }
+  {%- endif %}
+
+  /* ── Mobile (≤749px) ── */
+  @media (max-width: 749px) {
+    .rp-{{ section.id }} {
+      --rp-pad-x: {{ section.settings.padding_horizontal_mobile | default: 1.5 }}rem;
+      --rp-grid-mt: {{ section.settings.grid_mt_mobile | default: 32 }}px;
+      --rp-grid-gap: {{ section.settings.grid_gap_mobile | default: 10 }}px;
+      --rp-btn-mt: {{ section.settings.button_mt_mobile | default: 16 }}px;
+      margin-left: {{ section.settings.margin_horizontal_mobile | default: 0 }}rem;
+      margin-right: {{ section.settings.margin_horizontal_mobile | default: 0 }}rem;
+    }
+
+    .rp-header-{{ section.id }} {
+      margin-bottom: {{ section.settings.header_mb_mobile | default: 0 }}px;
+      --rp-header-pad: {{ section.settings.header_padding_mobile | default: 0 }}rem;
+    }
+
+    .rp-heading-{{ section.id }} {
+      font-size: {{ section.settings.heading_size_mobile | default: 24 }}px;
+    }
+
+    .rp-grid-{{ section.id }} {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .rp-cta-{{ section.id }} {
+      justify-content: {{ section.settings.button_align_mobile | default: 'center' }};
+    }
+
+    .rp-cta__btn-{{ section.id }} {
+      font-size: {{ section.settings.button_size_mobile | default: 14 }}px;
+      {%- assign _btn_w_m = section.settings.button_width_mobile | default: 'full' -%}
+      {%- case _btn_w_m -%}
+        {%- when 'full' %} width: 100%;
+        {%- when '50' %} width: 50%;
+        {%- when '75' %} width: 75%;
+        {%- else %} width: auto;
+      {%- endcase %}
+    }
+  }
+</style>
+
+{%- comment -%} ── HTML ── {%- endcomment -%}
+
+<div class="rp-{{ section.id }}">
+
+  {%- comment -%} ── Header ── {%- endcomment -%}
+  {%- if section.settings.heading != blank -%}
+    <div class="rp-header-{{ section.id }}">
+      <{{ _heading_tag }} class="rp-heading-{{ section.id }} {{ _heading_tag }}">{{ section.settings.heading }}</{{ _heading_tag }}>
+    </div>
+  {%- endif -%}
+
+  {%- comment -%} ── Product grid ── {%- endcomment -%}
+  <div class="rp-grid-{{ section.id }}">
+    {%- liquid
+      assign _rendered_count = 0
+      assign _rendered_ids = ''
+    -%}
+
+    {%- if product != blank and section.settings.source_collection != blank -%}
+      {%- assign _source = section.settings.source_collection -%}
+      {%- for p in _source.products -%}
+        {%- if _rendered_count >= _max -%}
+          {%- break -%}
+        {%- endif -%}
+
+        {%- if p.id == product.id -%}
+          {%- continue -%}
+        {%- endif -%}
+
+        {%- liquid
+          assign _has_match = false
+          for tag in product.tags
+            if p.tags contains tag
+              assign _has_match = true
+              break
+            endif
+          endfor
+        -%}
+
+        {%- if _has_match -%}
+          <div class="rp-cell-{{ section.id }}">
+            {%- render 'stackd-product-card',
+              product: p,
+              section_id: section.id,
+              lazy: lazy
+            -%}
+          </div>
+          {%- liquid
+            if _rendered_ids == ''
+              assign _rendered_ids = p.id
+            else
+              assign _rendered_ids = _rendered_ids | append: ',' | append: p.id
+            endif
+            assign _rendered_count = _rendered_count | plus: 1
+          -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+
+    {%- comment -%} Render fallback products to fill remaining slots {%- endcomment -%}
+    {%- for i in (1..15) -%}
+      {%- if _rendered_count >= _max -%}
+        {%- break -%}
+      {%- endif -%}
+
+      {%- assign _fb_key = 'fallback_product_' | append: i -%}
+      {%- assign _fb = section.settings[_fb_key] -%}
+
+      {%- if _fb == blank -%}
+        {%- continue -%}
+      {%- endif -%}
+
+      {%- if product != blank and _fb.id == product.id -%}
+        {%- continue -%}
+      {%- endif -%}
+
+      {%- liquid
+        assign _fb_id_str = _fb.id | append: ''
+        assign _already_rendered = false
+
+        if _rendered_ids != ''
+          assign _id_parts = _rendered_ids | split: ','
+          for _rid in _id_parts
+            if _rid == _fb_id_str
+              assign _already_rendered = true
+              break
+            endif
+          endfor
+        endif
+      -%}
+
+      {%- unless _already_rendered -%}
+        <div class="rp-cell-{{ section.id }}">
+          {%- render 'stackd-product-card',
+            product: _fb,
+            section_id: section.id,
+            lazy: lazy
+          -%}
+        </div>
+        {%- liquid
+          if _rendered_ids == ''
+            assign _rendered_ids = _fb.id
+          else
+            assign _rendered_ids = _rendered_ids | append: ',' | append: _fb.id
+          endif
+          assign _rendered_count = _rendered_count | plus: 1
+        -%}
+      {%- endunless -%}
+    {%- endfor -%}
+  </div>
+
+  {%- comment -%} ── CTA ── {%- endcomment -%}
+  {%- if section.settings.use_button and section.settings.button != blank -%}
+    <div class="rp-cta-{{ section.id }}">
+      <a
+        class="rp-cta__btn-{{ section.id }}"
+        {% if section.settings.custom_url != blank %}href="{{ section.settings.custom_url }}"{% endif %}
+        {% if section.settings.button_open_in_new_tab %}target="_blank" rel="noopener"{% endif %}
+      >
+        <{{ _cta_text_tag }} class="rp-cta-text-{{ section.id }} {{ _cta_text_tag }}">{{- section.settings.button | escape -}}</{{ _cta_text_tag }}>
+      </a>
+    </div>
+  {%- endif -%}
+
+</div>
+
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Related Products",
+  "tag": "section",
+  "class": "related-products-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Product source"
+    },
+    {
+      "type": "collection",
+      "id": "source_collection",
+      "label": "Source collection",
+      "info": "Products in this collection are searched for shared tags with the current product. If not set, only fallback products are shown."
+    },
+    {
+      "type": "header",
+      "content": "Fallback products"
+    },
+    {
+      "type": "paragraph",
+      "content": "Select up to 15 fallback products. When fewer than 6 related products are found, remaining slots are filled from this pool. They also appear when no source collection is set."
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_1",
+      "label": "Fallback product 1"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_2",
+      "label": "Fallback product 2"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_3",
+      "label": "Fallback product 3"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_4",
+      "label": "Fallback product 4"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_5",
+      "label": "Fallback product 5"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_6",
+      "label": "Fallback product 6"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_7",
+      "label": "Fallback product 7"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_8",
+      "label": "Fallback product 8"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_9",
+      "label": "Fallback product 9"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_10",
+      "label": "Fallback product 10"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_11",
+      "label": "Fallback product 11"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_12",
+      "label": "Fallback product 12"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_13",
+      "label": "Fallback product 13"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_14",
+      "label": "Fallback product 14"
+    },
+    {
+      "type": "product",
+      "id": "fallback_product_15",
+      "label": "Fallback product 15"
+    },
+    {
+      "type": "header",
+      "content": "Content"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "You may also like"
+    },
+    {
+      "type": "select",
+      "id": "heading_tag",
+      "label": "Heading HTML tag",
+      "default": "h2",
+      "options": [
+        { "label": "H1", "value": "h1" },
+        { "label": "H2", "value": "h2" },
+        { "label": "H3", "value": "h3" },
+        { "label": "H4", "value": "h4" },
+        { "label": "H5", "value": "h5" },
+        { "label": "H6", "value": "h6" },
+        { "label": "div", "value": "div" },
+        { "label": "p", "value": "p" },
+        { "label": "span", "value": "span" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "heading_size",
+      "min": 12,
+      "max": 72,
+      "step": 1,
+      "unit": "px",
+      "label": "Heading font size",
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "heading_size_mobile",
+      "min": 12,
+      "max": 72,
+      "step": 1,
+      "unit": "px",
+      "label": "Heading font size — mobile",
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "heading_height",
+      "min": 50,
+      "max": 200,
+      "step": 5,
+      "unit": "%",
+      "label": "Heading line height",
+      "default": 120
+    },
+    {
+      "type": "checkbox",
+      "id": "use_button",
+      "label": "Show button",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "button",
+      "label": "Button label",
+      "default": "View all",
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "url",
+      "id": "custom_url",
+      "label": "Button link",
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "button_open_in_new_tab",
+      "label": "Open link in new tab",
+      "default": false,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "button_hover_effect",
+      "label": "Button hover effect",
+      "default": "color",
+      "options": [
+        { "label": "Color change", "value": "color" },
+        { "label": "Underline", "value": "underline" },
+        { "label": "Lift", "value": "lift" },
+        { "label": "None", "value": "none" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "header_padding",
+      "min": 0,
+      "max": 15,
+      "step": 0.5,
+      "unit": "rem",
+      "label": "Header content padding",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "header_padding_mobile",
+      "min": 0,
+      "max": 8,
+      "step": 0.5,
+      "unit": "rem",
+      "label": "Header content padding — mobile",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "header_mb",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Header bottom margin",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "header_mb_mobile",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Header bottom margin — mobile",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "grid_mt",
+      "min": 0,
+      "max": 80,
+      "step": 2,
+      "unit": "px",
+      "label": "Heading to grid spacing",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "grid_mt_mobile",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Heading to grid spacing — mobile",
+      "default": 32
+    },
+    {
+      "type": "range",
+      "id": "grid_gap",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Grid gap",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "grid_gap_mobile",
+      "min": 0,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "label": "Grid gap — mobile",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "margin_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Margin top",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "margin_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Margin bottom",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "margin_horizontal",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "rem",
+      "label": "Margin sides",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "margin_horizontal_mobile",
+      "min": 0,
+      "max": 15,
+      "step": 0.5,
+      "unit": "rem",
+      "label": "Margin sides — mobile",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding top",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding bottom",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_horizontal",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "rem",
+      "label": "Padding sides",
+      "default": 5
+    },
+    {
+      "type": "range",
+      "id": "padding_horizontal_mobile",
+      "min": 0,
+      "max": 15,
+      "step": 0.5,
+      "unit": "rem",
+      "label": "Padding sides — mobile",
+      "default": 1.5
+    },
+    {
+      "type": "range",
+      "id": "section_radius",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "label": "Section roundness",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "border_thickness",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Border thickness",
+      "default": 0
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "Border color",
+      "default": "#121212"
+    },
+    {
+      "type": "select",
+      "id": "background_style",
+      "label": "Background style",
+      "default": "solid",
+      "options": [
+        { "label": "Solid", "value": "solid" },
+        { "label": "Gradient", "value": "gradient" }
+      ]
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#FFFFFF",
+      "visible_if": "{{ section.settings.background_style == 'solid' }}"
+    },
+    {
+      "type": "color_background",
+      "id": "background_gradient",
+      "label": "Gradient",
+      "default": "linear-gradient(180deg, #FFFFFF 0%, #F2F2F2 100%)",
+      "visible_if": "{{ section.settings.background_style == 'gradient' }}"
+    },
+    {
+      "type": "header",
+      "content": "Card options"
+    },
+    {
+      "type": "checkbox",
+      "id": "lazy",
+      "label": "Lazy load images",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "card_text_align",
+      "label": "Card text alignment",
+      "default": "left",
+      "options": [
+        { "label": "Left", "value": "left" },
+        { "label": "Center", "value": "center" },
+        { "label": "Right", "value": "right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "card_text_align_mobile",
+      "label": "Card text alignment — mobile",
+      "default": "left",
+      "options": [
+        { "label": "Left", "value": "left" },
+        { "label": "Center", "value": "center" },
+        { "label": "Right", "value": "right" }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "Button layout"
+    },
+    {
+      "type": "checkbox",
+      "id": "button_shadow_enable",
+      "label": "Button shadow",
+      "default": false,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "range",
+      "id": "button_shadow_y",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "label": "Button shadow offset",
+      "default": 2,
+      "visible_if": "{{ section.settings.button_shadow_enable }}"
+    },
+    {
+      "type": "range",
+      "id": "button_shadow_blur",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "px",
+      "label": "Button shadow blur",
+      "default": 8,
+      "visible_if": "{{ section.settings.button_shadow_enable }}"
+    },
+    {
+      "type": "range",
+      "id": "button_shadow_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "label": "Button shadow opacity",
+      "default": 15,
+      "visible_if": "{{ section.settings.button_shadow_enable }}"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Button background color",
+      "default": "transparent",
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "range",
+      "id": "button_padding_y",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Button vertical padding",
+      "default": 16,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "range",
+      "id": "button_size",
+      "min": 8,
+      "max": 36,
+      "step": 1,
+      "unit": "px",
+      "label": "Button font size",
+      "default": 14,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "range",
+      "id": "button_size_mobile",
+      "min": 8,
+      "max": 36,
+      "step": 1,
+      "unit": "px",
+      "label": "Button font size — mobile",
+      "default": 14,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "cta_text_tag",
+      "label": "Button text HTML tag",
+      "default": "span",
+      "options": [
+        { "label": "H1", "value": "h1" },
+        { "label": "H2", "value": "h2" },
+        { "label": "H3", "value": "h3" },
+        { "label": "H4", "value": "h4" },
+        { "label": "H5", "value": "h5" },
+        { "label": "H6", "value": "h6" },
+        { "label": "div", "value": "div" },
+        { "label": "p", "value": "p" },
+        { "label": "span", "value": "span" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "range",
+      "id": "button_mt",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Button margin top",
+      "default": 24,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "range",
+      "id": "button_mt_mobile",
+      "min": 0,
+      "max": 60,
+      "step": 2,
+      "unit": "px",
+      "label": "Button margin top — mobile",
+      "default": 20,
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "button_width",
+      "label": "Button width",
+      "default": "full",
+      "options": [
+        { "label": "Fit content", "value": "fit" },
+        { "label": "Full width", "value": "full" },
+        { "label": "50%", "value": "50" },
+        { "label": "75%", "value": "75" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "button_width_mobile",
+      "label": "Button width — mobile",
+      "default": "full",
+      "options": [
+        { "label": "Fit content", "value": "fit" },
+        { "label": "Full width", "value": "full" },
+        { "label": "50%", "value": "50" },
+        { "label": "75%", "value": "75" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "button_align",
+      "label": "Button alignment",
+      "default": "center",
+      "options": [
+        { "label": "Left", "value": "left" },
+        { "label": "Center", "value": "center" },
+        { "label": "Right", "value": "right" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
+    },
+    {
+      "type": "select",
+      "id": "button_align_mobile",
+      "label": "Button alignment — mobile",
+      "default": "center",
+      "options": [
+        { "label": "Left", "value": "left" },
+        { "label": "Center", "value": "center" },
+        { "label": "Right", "value": "right" }
+      ],
+      "visible_if": "{{ section.settings.use_button }}"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Related Products"
+    }
+  ],
+  "templates": ["product"]
+}
+{% endschema %}
