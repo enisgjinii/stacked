@@ -285,6 +285,32 @@
           if (!baseSrc) return;
 
           let expectedOrigin = '';
+          const fallbackCurrencyCode = '{{ cart.currency.iso_code | default: localization.country.currency.iso_code | default: shop.currency }}';
+
+          async function resolveStorefrontCurrencyCode() {
+            if (window.Shopify && window.Shopify.currency && typeof window.Shopify.currency.active === 'string' && window.Shopify.currency.active.trim().length > 0) {
+              return window.Shopify.currency.active.trim().toUpperCase();
+            }
+
+            try {
+              const res = await fetch('/cart.js', {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { Accept: 'application/json' },
+              });
+
+              if (res.ok) {
+                const payload = await res.json();
+                if (payload && typeof payload.currency === 'string' && payload.currency.trim().length > 0) {
+                  return payload.currency.trim().toUpperCase();
+                }
+              }
+            } catch {
+              // Ignore and fallback below.
+            }
+
+            return (fallbackCurrencyCode || '').trim().toUpperCase();
+          }
 
           try {
             expectedOrigin = new URL(baseSrc, window.location.origin).origin;
@@ -303,6 +329,11 @@
               iframeUrl.searchParams.set('stack', stackValue);
             } else {
               iframeUrl.searchParams.delete('stack');
+            }
+
+            const initialCurrencyCode = (fallbackCurrencyCode || '').trim().toUpperCase();
+            if (initialCurrencyCode) {
+              iframeUrl.searchParams.set('market_currency', initialCurrencyCode);
             }
 
             const nextSrc = iframeUrl.toString();
@@ -336,6 +367,18 @@
 
             if (data.type === 'stacked:viewer-fullview' && typeof data.isFullView === 'boolean') {
               sectionRoot.classList.toggle('configurator--viewer-fullview', data.isFullView);
+              return;
+            }
+
+            if (data.type === 'stacked:request-storefront-context') {
+              const currencyCode = await resolveStorefrontCurrencyCode();
+
+              iframe.contentWindow.postMessage({
+                type: 'stacked:storefront-context',
+                source: 'stacked-theme',
+                currencyCode,
+              }, event.origin);
+
               return;
             }
 
