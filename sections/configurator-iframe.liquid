@@ -510,12 +510,11 @@
               try {
                 const variants = data.items
                   .map(function(item) {
-                    const rawId = String(item && item.id ? item.id : '').trim();
-                    const id = String(rawId).match(/(\d+)$/)?.[1] || '';
+                    const id = String(item && item.id ? item.id : '').trim();
                     const quantityRaw = Number(item && item.quantity ? item.quantity : 1);
                     const quantity = Number.isFinite(quantityRaw) && quantityRaw > 0 ? Math.floor(quantityRaw) : 1;
                     if (!id) return null;
-                    return { id: Number(id), quantity: quantity };
+                    return { id: id, quantity: quantity };
                   })
                   .filter(Boolean);
 
@@ -537,9 +536,7 @@
                   ok: Number.isFinite(subtotal) && Number.isFinite(total),
                   subtotal: Number.isFinite(subtotal) ? subtotal : undefined,
                   total: Number.isFinite(total) ? total : undefined,
-                  hasDiscount: Boolean(proxyPayload.has_discount ?? proxyPayload.hasDiscount),
-                  savings: proxyPayload.savings != null ? String(proxyPayload.savings) : undefined,
-                  discountLabels: Array.isArray(proxyPayload.discount_labels) ? proxyPayload.discount_labels.filter(Boolean) : [],
+                  hasDiscount: Boolean(proxyPayload.has_discount),
                 }, event.origin);
               } catch (error) {
                 iframe.contentWindow.postMessage({

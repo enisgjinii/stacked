@@ -15,6 +15,29 @@
         "slide_wjYptX": {
           "type": "slide",
           "settings": {
+            "media_type": "video",
+            "image": "shopify://shop_images/Stackd_Website_Logo_baffc499-07c8-48a0-8374-27db6f721dec.jpg",
+            "image_position_horizontal": "center",
+            "image_position_vertical": "center",
+            "video": "shopify://files/videos/video-output-ECE0A227-55F6-4E09-A569-CB5DF70A9E3C-3.MOV",
+            "mobile_image_position_horizontal": "center",
+            "mobile_image_position_vertical": "center",
+            "show_video_controls": false,
+            "slide_link": "",
+            "heading": "BUILD YOUR STACK",
+            "subheading": "Stack charms on your WHOOP™ that represent you",
+            "button_primary_text": "SHOP WHOOP CHARMS",
+            "button_primary_tag": "h1",
+            "button_primary_link": "shopify://collections/all",
+            "button_secondary_text": "",
+            "button_secondary_tag": "h1",
+            "button_secondary_link": "shopify://collections/all"
+          }
+        },
+        "slide_UF6jdb": {
+          "type": "slide",
+          "disabled": true,
+          "settings": {
             "media_type": "image",
             "image": "shopify://shop_images/Stackd_Website_Logo_baffc499-07c8-48a0-8374-27db6f721dec.jpg",
             "image_position_horizontal": "center",
@@ -28,14 +51,15 @@
             "button_primary_text": "START BUILDING",
             "button_primary_tag": "h1",
             "button_primary_link": "shopify://pages/3d-stack-builder",
-            "button_secondary_text": "",
-            "button_secondary_tag": "h3",
+            "button_secondary_text": "BROWSE ALL CHARMS",
+            "button_secondary_tag": "h1",
             "button_secondary_link": "shopify://collections/all"
           }
         }
       },
       "block_order": [
-        "slide_wjYptX"
+        "slide_wjYptX",
+        "slide_UF6jdb"
       ],
       "settings": {
         "hero_margin_top": 0,
@@ -101,23 +125,25 @@
         "text_alignment": "center",
         "content_max_width": 800,
         "content_padding_top": 40,
-        "content_padding_bottom": 40,
+        "content_padding_bottom": 20,
         "content_padding_horizontal": 40,
         "content_padding_top_mobile": 20,
-        "content_padding_bottom_mobile": 32,
+        "content_padding_bottom_mobile": 16,
         "content_padding_horizontal_mobile": 20,
         "heading": "Welcome to Our Store",
         "heading_tag": "h1",
         "heading_size": 32,
+        "heading_weight": 1200,
         "heading_color": "#ffffff",
         "heading_margin_bottom": 8,
         "subheading": "Discover our latest collection",
         "subheading_tag": "h2",
         "subheading_size": 20,
-        "subheading_color": "#ffffff",
+        "subheading_color": "#dedede",
         "subheading_margin_bottom": 12,
-        "button_layout": "full_width",
-        "button_gap": 16,
+        "button_layout": "stacked_full_width",
+        "secondary_button_scale": 85,
+        "button_gap": 0,
         "button_text_size": 20,
         "button_padding_vertical": 22,
         "button_padding_horizontal": 24,
@@ -126,52 +152,31 @@
         "button_primary_text": "",
         "button_primary_tag": "span",
         "button_primary_link": "",
-        "button_primary_bg": "#000000",
+        "button_primary_bg": "#121212",
         "button_primary_text_color": "#ffffff",
         "button_primary_border": "rgba(0,0,0,0)",
-        "button_primary_bg_hover": "#f8f6f2",
-        "button_primary_text_hover": "#000000",
-        "button_primary_border_hover": "rgba(0,0,0,0)",
+        "button_primary_bg_hover": "#a8a8a8",
+        "button_primary_text_hover": "#121212",
+        "button_primary_border_hover": "#5e5e5e",
         "button_secondary_text": "Learn More",
         "button_secondary_tag": "span",
         "button_secondary_link": "",
         "button_secondary_bg": "rgba(0,0,0,0)",
         "button_secondary_text_color": "#ffffff",
-        "button_secondary_border": "#ffffff",
-        "button_secondary_bg_hover": "#d7d7d7",
-        "button_secondary_text_hover": "#000000",
-        "button_secondary_border_hover": "#d7d7d7"
+        "button_secondary_border": "rgba(0,0,0,0)",
+        "button_secondary_bg_hover": "rgba(0,0,0,0)",
+        "button_secondary_text_hover": "#dedede",
+        "button_secondary_border_hover": "rgba(0,0,0,0)"
       }
     },
     "header_bg_start_trigger_EXfhXJ": {
       "type": "header-bg-start-trigger",
-      "disabled": true,
       "name": "Header BG Start Trigger",
       "settings": {}
     },
     "tabbed_featured_iEp6JM": {
       "type": "featured-tabs",
       "blocks": {
-        "tab_nL9K4y": {
-          "type": "tab",
-          "name": "STACKS",
-          "settings": {
-            "tab_label": "STACKS",
-            "tab_enabled": true,
-            "tab_source": "manual",
-            "tab_collection": "",
-            "tab_tag": "",
-            "tab_products": [
-              "cherry-whoop-charm",
-              "camera-whoop-charm",
-              "basketball-whoop-charm",
-              "golf-ball-charm",
-              "heart-whoop-charm"
-            ],
-            "tab_cta_label": "SEE ALL STACKS",
-            "tab_cta_url": "shopify://pages/shop-the-stack"
-          }
-        },
         "tab_NbLJU9": {
           "type": "tab",
           "name": "CHARMS",
@@ -191,11 +196,31 @@
             "tab_cta_label": "SEE ALL CHARMS",
             "tab_cta_url": "shopify://collections/all"
           }
+        },
+        "tab_nL9K4y": {
+          "type": "tab",
+          "name": "STACKS",
+          "settings": {
+            "tab_label": "STACKS",
+            "tab_enabled": true,
+            "tab_source": "manual",
+            "tab_collection": "",
+            "tab_tag": "",
+            "tab_products": [
+              "cherry-whoop-charm",
+              "camera-whoop-charm",
+              "basketball-whoop-charm",
+              "golf-ball-charm",
+              "heart-whoop-charm"
+            ],
+            "tab_cta_label": "SEE ALL STACKS",
+            "tab_cta_url": "shopify://pages/shop-the-stack"
+          }
         }
       },
       "block_order": [
-        "tab_nL9K4y",
-        "tab_NbLJU9"
+        "tab_NbLJU9",
+        "tab_nL9K4y"
       ],
       "name": "Most Popular (Tabs)",
       "settings": {
@@ -283,79 +308,217 @@
         "button_align_mobile": "center"
       }
     },
-    "ss_typewriter_RAhYPq": {
-      "type": "ss-typewriter",
+    "shop_by_category_ziwjGJ": {
+      "type": "shop-by-category",
       "blocks": {
-        "block_hW84Ut": {
-          "type": "block",
+        "category_HaLRqU": {
+          "type": "category",
+          "name": "Charms",
           "settings": {
-            "text": "BUILD",
-            "text_color": ""
+            "image": "shopify://shop_images/IMG_0445.png",
+            "title": "Charms",
+            "subtitle": "Individual charms for you to mix and match",
+            "link": "shopify://collections/all-charms"
           }
         },
-        "block_RTGbFd": {
-          "type": "block",
+        "category_c79Qef": {
+          "type": "category",
+          "name": "Stacks",
           "settings": {
-            "text": "WEAR",
-            "text_color": ""
+            "image": "shopify://shop_images/E7CA5215-D9E8-4106-9A39-DF744594F150.jpg",
+            "title": "Stacks",
+            "subtitle": "Handpicked sets of charms made to represent you",
+            "link": ""
           }
         },
-        "block_qqanaN": {
-          "type": "block",
+        "category_EF8A7z": {
+          "type": "category",
           "settings": {
-            "text": "LOVE",
-            "text_color": "#e03131"
-          }
-        },
-        "block_HrVyzy": {
-          "type": "block",
-          "settings": {
-            "text": "SHOW",
-            "text_color": ""
+            "video": "shopify://files/videos/video-output-ECE0A227-55F6-4E09-A569-CB5DF70A9E3C-3.MOV",
+            "title": "Try The 3D Stack Builder",
+            "subtitle": "Mix and match charms and see your stack come to life in real time",
+            "link": ""
           }
         }
       },
       "block_order": [
-        "block_hW84Ut",
-        "block_RTGbFd",
-        "block_qqanaN",
-        "block_HrVyzy"
+        "category_HaLRqU",
+        "category_c79Qef",
+        "category_EF8A7z"
+      ],
+      "name": "Shop by Category",
+      "settings": {
+        "heading": "Shop By Category",
+        "subheading": "",
+        "heading_tag": "h1",
+        "subheading_tag": "p",
+        "heading_weight": 900,
+        "heading_size": 24,
+        "heading_size_desktop": 34,
+        "subheading_size": 14,
+        "heading_alignment": "center",
+        "title_tag": "h1",
+        "subtitle_tag": "h1",
+        "title_weight": 900,
+        "title_size": 22,
+        "subtitle_size": 12,
+        "show_subtitle": true,
+        "text_on_image": true,
+        "featured_last_card": true,
+        "image_ratio_mobile": "3 / 4",
+        "image_ratio_desktop": "4 / 5",
+        "corner_radius": 8,
+        "card_bg_color": "",
+        "text_color": "",
+        "subheading_color": "",
+        "card_title_color": "",
+        "card_subtitle_color": "",
+        "show_overlay": true,
+        "overlay_color": "#000000",
+        "overlay_opacity": 15,
+        "gap": 8,
+        "padding_top": 32,
+        "padding_bottom": 12,
+        "padding_sides": 0
+      }
+    },
+    "hero_k9NkYf": {
+      "type": "hero",
+      "blocks": {
+        "slide_YaB6Lw": {
+          "type": "slide",
+          "settings": {
+            "media_type": "video",
+            "image_position_horizontal": "center",
+            "image_position_vertical": "center",
+            "video": "shopify://files/videos/video-output-ECE0A227-55F6-4E09-A569-CB5DF70A9E3C-3.MOV",
+            "mobile_image_position_horizontal": "center",
+            "mobile_image_position_vertical": "center",
+            "mobile_video": "shopify://files/videos/video-output-ECE0A227-55F6-4E09-A569-CB5DF70A9E3C-3.MOV",
+            "show_video_controls": true,
+            "slide_link": "shopify://pages/3d-stack-builder",
+            "heading": "Try The 3D Stack Builder",
+            "subheading": "Mix and match charms and see your stack come to life in real time",
+            "button_primary_text": "",
+            "button_primary_tag": "h1",
+            "button_primary_link": "",
+            "button_secondary_text": "",
+            "button_secondary_tag": "span",
+            "button_secondary_link": ""
+          }
+        }
+      },
+      "block_order": [
+        "slide_YaB6Lw"
       ],
       "disabled": true,
-      "name": "SS - Typewriter",
+      "name": "Hero",
       "settings": {
-        "heading": "",
-        "heading_font": "mona_sans_n7",
-        "heading_size": 50,
-        "typewriter_pre": "",
-        "typewriter_post": "YOUR STACK.",
-        "text_size": 36,
-        "text_size_mobile": 24,
-        "typewriter_size": 36,
-        "typewriter_size_mobile": 24,
-        "typewriter_font": "mona_sans_n6",
-        "typewriter_speed": 5,
-        "typewriter_wait": 3,
-        "typewriter_cursor": true,
-        "typewriter_underline": false,
-        "typewriter_multiple_desktop": false,
-        "typewriter_multiple_mobile": false,
-        "text_align": "center",
-        "border_thickness": 0,
-        "heading_color": "#000000",
-        "text_color": "#000000",
-        "typewriter_color": "#1a73e8",
-        "typewriter_cursor_color": "#aaaaaa",
-        "background_color": "rgba(0,0,0,0)",
-        "background_gradient": "",
+        "hero_margin_top": 0,
+        "hero_margin_bottom": 0,
+        "layout_mode": "boxed",
+        "boxed_inset_sides_desktop": 0,
+        "boxed_inset_top_desktop": 0,
+        "boxed_inset_bottom_desktop": 0,
+        "boxed_inset_sides_mobile": 8,
+        "boxed_inset_top_mobile": 0,
+        "boxed_inset_bottom_mobile": 0,
+        "content_padding_left": 0,
+        "content_padding_right": 0,
+        "border_enabled": false,
+        "border_width": 1,
+        "border_style": "solid",
         "border_color": "#000000",
-        "padding_top": 32,
-        "padding_bottom": 32,
-        "padding_horizontal": 0,
-        "padding_horizontal_mobile": 0,
-        "margin_top": 4,
-        "margin_bottom": 4,
-        "content_width": 230
+        "border_opacity": 100,
+        "border_radius": 10,
+        "enable_autoplay": true,
+        "autoplay_speed": 5,
+        "show_arrows": true,
+        "show_dots": true,
+        "arrow_size": 50,
+        "arrow_background": "#00000080",
+        "arrow_color": "#ffffff",
+        "arrow_opacity": 70,
+        "arrow_border_radius": 50,
+        "arrow_horizontal_position": 20,
+        "dots_size": 10,
+        "dots_gap": 10,
+        "dots_color": "#ffffff",
+        "dots_active_color": "#ffffff",
+        "dots_opacity": 50,
+        "dots_border_radius": 50,
+        "dots_bottom_position": 30,
+        "media_type": "video",
+        "image_position_horizontal": "center",
+        "image_position_vertical": "center",
+        "mobile_image_position_horizontal": "center",
+        "mobile_image_position_vertical": "center",
+        "show_video_controls": false,
+        "show_play_pause_control": false,
+        "show_mute_control": false,
+        "video_controls_icon_color": "#ffffff",
+        "video_controls_border_color": "#ffffff",
+        "video_controls_size": 48,
+        "video_controls_bottom": 30,
+        "video_controls_right": 30,
+        "video_controls_bottom_mobile": 20,
+        "video_controls_right_mobile": 20,
+        "video_controls_size_mobile": 40,
+        "hero_link": "",
+        "hero_size_desktop": "large",
+        "hero_height_desktop": 80,
+        "hero_size_mobile": "custom",
+        "hero_height_mobile": 30,
+        "show_overlay": true,
+        "overlay_color": "#000000",
+        "overlay_opacity": 30,
+        "content_vertical_alignment": "flex-end",
+        "content_horizontal_alignment": "flex-start",
+        "text_alignment": "left",
+        "content_max_width": 800,
+        "content_padding_top": 40,
+        "content_padding_bottom": 40,
+        "content_padding_horizontal": 40,
+        "content_padding_top_mobile": 20,
+        "content_padding_bottom_mobile": 8,
+        "content_padding_horizontal_mobile": 16,
+        "heading": "Welcome to Our Store",
+        "heading_tag": "h1",
+        "heading_size": 28,
+        "heading_weight": 700,
+        "heading_color": "#ffffff",
+        "heading_margin_bottom": 12,
+        "subheading": "Discover our latest collection",
+        "subheading_tag": "h1",
+        "subheading_size": 14,
+        "subheading_color": "#ffffff",
+        "subheading_margin_bottom": 0,
+        "button_layout": "default",
+        "secondary_button_scale": 100,
+        "button_gap": 16,
+        "button_text_size": 14,
+        "button_padding_vertical": 10,
+        "button_padding_horizontal": 24,
+        "button_border_radius": 8,
+        "button_border_width": 2,
+        "button_primary_text": "Shop Now",
+        "button_primary_tag": "span",
+        "button_primary_link": "",
+        "button_primary_bg": "#ffffff",
+        "button_primary_text_color": "#000000",
+        "button_primary_border": "#ffffff",
+        "button_primary_bg_hover": "#000000",
+        "button_primary_text_hover": "#ffffff",
+        "button_primary_border_hover": "#000000",
+        "button_secondary_text": "Learn More",
+        "button_secondary_tag": "span",
+        "button_secondary_link": "",
+        "button_secondary_bg": "rgba(0,0,0,0)",
+        "button_secondary_text_color": "#ffffff",
+        "button_secondary_border": "#ffffff",
+        "button_secondary_bg_hover": "#ffffff",
+        "button_secondary_text_hover": "#000000",
+        "button_secondary_border_hover": "#ffffff"
       }
     },
     "ss_shop_the_look_5_yJ7Xkw": {
@@ -413,7 +576,7 @@
         "content_padding_vertical_mobile": 18,
         "content_gap": 10,
         "content_gap_mobile": 12,
-        "header_cards_gap": 8,
+        "header_cards_gap": 6,
         "content_radius": 12,
         "content_border_thickness": 0,
         "content_divider_thickness": 0,
@@ -491,7 +654,7 @@
         "margin_horizontal": 0,
         "margin_horizontal_mobile": 0,
         "padding_top": 20,
-        "padding_bottom": 20,
+        "padding_bottom": 40,
         "padding_horizontal": 0,
         "padding_horizontal_mobile": 0,
         "full_width": true,
@@ -500,13 +663,89 @@
         "section_radius": 0,
         "lazy": true
       }
+    },
+    "ss_typewriter_RAhYPq": {
+      "type": "ss-typewriter",
+      "blocks": {
+        "block_hW84Ut": {
+          "type": "block",
+          "settings": {
+            "text": "BUILD",
+            "text_color": ""
+          }
+        },
+        "block_RTGbFd": {
+          "type": "block",
+          "settings": {
+            "text": "WEAR",
+            "text_color": ""
+          }
+        },
+        "block_qqanaN": {
+          "type": "block",
+          "settings": {
+            "text": "LOVE",
+            "text_color": "#e03131"
+          }
+        },
+        "block_HrVyzy": {
+          "type": "block",
+          "settings": {
+            "text": "SHOW",
+            "text_color": ""
+          }
+        }
+      },
+      "block_order": [
+        "block_hW84Ut",
+        "block_RTGbFd",
+        "block_qqanaN",
+        "block_HrVyzy"
+      ],
+      "name": "SS - Typewriter",
+      "settings": {
+        "heading": "",
+        "heading_font": "mona_sans_n7",
+        "heading_size": 50,
+        "typewriter_pre": "",
+        "typewriter_post": "YOUR STACK.",
+        "text_size": 36,
+        "text_size_mobile": 24,
+        "typewriter_size": 36,
+        "typewriter_size_mobile": 24,
+        "typewriter_font": "mona_sans_n6",
+        "typewriter_speed": 5,
+        "typewriter_wait": 3,
+        "typewriter_cursor": true,
+        "typewriter_underline": false,
+        "typewriter_multiple_desktop": false,
+        "typewriter_multiple_mobile": false,
+        "text_align": "center",
+        "border_thickness": 0,
+        "heading_color": "#000000",
+        "text_color": "#000000",
+        "typewriter_color": "#1a73e8",
+        "typewriter_cursor_color": "#aaaaaa",
+        "background_color": "rgba(0,0,0,0)",
+        "background_gradient": "",
+        "border_color": "#000000",
+        "padding_top": 32,
+        "padding_bottom": 32,
+        "padding_horizontal": 0,
+        "padding_horizontal_mobile": 0,
+        "margin_top": 4,
+        "margin_bottom": 4,
+        "content_width": 230
+      }
     }
   },
   "order": [
     "hero",
     "header_bg_start_trigger_EXfhXJ",
     "tabbed_featured_iEp6JM",
-    "ss_typewriter_RAhYPq",
-    "ss_shop_the_look_5_yJ7Xkw"
+    "shop_by_category_ziwjGJ",
+    "hero_k9NkYf",
+    "ss_shop_the_look_5_yJ7Xkw",
+    "ss_typewriter_RAhYPq"
   ]
 }

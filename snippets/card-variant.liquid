@@ -245,7 +245,8 @@
       {%- endif -%}
     </a>
 
-    {%- comment -%} Hover size bar (only if product has a Size option) {%- endcomment -%}
+    {%- comment -%} Hover size bar (only if product has a Size option and color is in stock) {%- endcomment -%}
+    {%- if color_has_stock -%}
     {%- if size_idx > 0 -%}
   <div class="pg-sizebar" role="group" aria-label="Choose size for {{ card_product.title }}">
     {%- for size_val in sizes -%}
@@ -300,6 +301,7 @@
       </div>
     {%- endif -%}
 {%- endif -%}
+    {%- endif -%}
   </div>
 
   <div class="pg-meta">
@@ -317,7 +319,8 @@
       </div>
     {%- endif -%}
 
-    {%- if show_card_price -%}
+    {%- if color_has_stock -%}
+      {%- if show_card_price -%}
       <{{ card_price_tag | default: 'p' }} class="pg-price" aria-label="Price: {% if is_on_sale %}Sale price {{ v.price | money }}, was {{ v.compare_at_price | money }}{% else %}{{ v.price | money }}{% endif %}">
         {%- if show_compare_price and v.compare_at_price and v.compare_at_price > v.price -%}
           <s aria-hidden="true">{{ v.compare_at_price | money }}</s><span class="pg-sale">{{ v.price | money }}</span>
@@ -325,9 +328,12 @@
           {{ v.price | money }}
         {%- endif -%}
       </{{ card_price_tag | default: 'p' }}>
+      {%- endif -%}
+    {%- else -%}
+      <span class="pg-price" style="display:inline-block;padding:4px 12px;background:#e8e8e8;color:#888;font-size:9px;font-weight:600;letter-spacing:0.8px;border-radius:20px;text-transform:uppercase;line-height:1;align-self:center;">SOLD OUT</span>
     {%- endif -%}
-    
-    {%- if size_idx > 0 or enable_size_bar -%}
+
+    {%- if color_has_stock and size_idx > 0 or color_has_stock and enable_size_bar -%}
     <button type="button" class="pg-size-toggle" aria-label="Toggle size options for {{ card_product.title }}" aria-expanded="false" data-size-toggle></button>
     {%- endif -%}
   </div>

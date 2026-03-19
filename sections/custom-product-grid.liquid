@@ -10,9 +10,13 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
 
 {% liquid
   # Resolve collection context
-  assign coll = collection
-  if coll == nil
-    assign coll = section.settings.collection | default: collections['all']
+  # Priority: 1) Collection from URL, 2) Customizer setting, 3) All products
+  if collection != blank and collection != nil
+    assign coll = collection
+  elsif section.settings.collection != blank
+    assign coll = section.settings.collection
+  else
+    assign coll = collections['all']
   endif
 
   # Visibility toggles
@@ -291,10 +295,6 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
             /* Pagination */
             --pagination-size: {{ section.settings.pagination_font_size | default: 10 }}px;
             --pagination-color: {{ section.settings.pagination_color | default: '#9B9B9B' }};
-            --pagination-current: {{ section.settings.pagination_current | default: '#111111' }};
-            --pagination-hover: {{ section.settings.pagination_hover | default: '#111111' }};
-            --pagination-spacing: {{ section.settings.pagination_spacing | default: 8 }}px;
-            --pagination-margin-top: {{ section.settings.pagination_margin_top | default: 32 }}px;
             --pagination-family: var(--font-{{ section.settings.pagination_tag | default: 'span' }}--family);
             --pagination-weight: var(--font-{{ section.settings.pagination_tag | default: 'span' }}--weight);
             --pagination-style: var(--font-{{ section.settings.pagination_tag | default: 'span' }}--style);
@@ -499,7 +499,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
         .pg-sort-button{
             display:inline-flex; align-items:center; gap:6px;
             font-size:var(--sort-size); color: var(--sort-color);
-            border:1px solid var(--sort-btn-border); border-radius:6px; background: var(--sort-btn-bg);
+            border:1px solid var(--sort-btn-border, #e5e5e5); border-radius:6px; background: var(--sort-btn-bg, #fff);
             padding:6px 10px; cursor:pointer; text-decoration:none;
         }
         /* refine button uses same button class; tokens below set sizes/colors */
@@ -570,6 +570,19 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
         #ProductGrid-{{ section.id }} .pg-refine-wrap .pg-sort-button{
             font-size: max(12px, calc(var(--refine-size) - 2px));
         }
+
+        /* Prevent long sort label from pushing to a new line — ellipsis instead */
+        #ProductGrid-{{ section.id }} [data-pg-sort-label]{
+            display: inline-block;
+            max-width: 42vw;               /* room for the Refine button */
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Let right cells actually shrink */
+        #ProductGrid-{{ section.id }} .pg-sort-wrap,
+        #ProductGrid-{{ section.id }} .pg-refine-wrap{ min-width: 0; }
         }
 
 
@@ -580,7 +593,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
         }
         .pg-drawer{
             position: fixed; top: 0; right: 0; height: 100vh;
-            width: 380px; max-width: 90vw; background: var(--drawer-bg);
+            width: 380px; max-width: 90vw; background: var(--drawer-bg, #fff);
             transform: translateX(100%); transition: transform .25s ease, box-shadow .25s ease; z-index: 10001;
             display:flex; flex-direction:column; box-shadow: none;
         }
@@ -599,14 +612,15 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
             padding:16px 18px 16px var(--refine_header_pad_l);
         }
 
-        /* Close button for both drawers (text only, no background) */
+        /* Unify the close button (boxed for both drawers) */
         .pg-drawer-close{
             background: transparent;
-            border: none;
-            padding: 6px 0;
-            cursor: pointer;
+            border: 1px solid #e5e5e5;
+            border-radius: 6px;
+            padding:6px 10px;
+            cursor:pointer;
             font-size: var(--drawer-close-size, 14px);
-            line-height: 1;
+            line-height:1;
             color: var(--drawer-close-color, #111);
         }
         #ProductGrid-{{ section.id }} .pg-drawer-close:focus{
@@ -643,8 +657,8 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
             background:none; border:0; padding:0;
             font:inherit; color:inherit; text-align:left; cursor:pointer; text-decoration:none;
         }
-        .pg-sort-link:hover{ text-decoration:underline; text-decoration-color:var(--drawer-ui-default); }
-        .pg-sort-link[aria-current="true"]{ text-decoration:underline; text-decoration-color:var(--drawer-ui-active); }
+        .pg-sort-link:hover,
+        .pg-sort-link[aria-current="true"]{ text-decoration:underline; }
 
         /* Open states */
         #ProductGrid-{{ section.id }}.is-sort-open [data-pg-sort-overlay]{ opacity:1; pointer-events:auto; }
@@ -655,6 +669,9 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
         @media (max-width: 720px){
             .pg-drawer{ width:100vw; max-width:100vw; border-radius:0; }
         }
+
+        /* Support 1-column density and mobile/desktop view groups */
+        #ProductGrid-{{ section.id }} .pg-grid[data-cols="1"]{ grid-template-columns: repeat(1, minmax(0,1fr)); }
 
         /* Dot layout for the 1-column preview */
         #ProductGrid-{{ section.id }} .pg-dots-1{ grid-template-columns:repeat(1, var(--dot)); }
@@ -667,28 +684,14 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
         }
 
         /* ===== Grid & Cards ===== */
-        /* Default grid columns based on settings */
-        #ProductGrid-{{ section.id }} .pg-grid{ 
-          display: grid; 
-          grid-template-columns: repeat({{ section.settings.default_view_desktop | default: '3' }}, minmax(0,1fr)); 
-          gap: var(--gap); 
-        }
-        @media (max-width: 720px){ 
-          #ProductGrid-{{ section.id }} .pg-grid{ 
-            grid-template-columns: repeat({{ section.settings.default_view_mobile | default: '2' }}, minmax(0,1fr)); 
-          } 
-        }
-        
-        /* Override with data-cols when set by JavaScript */
-        #ProductGrid-{{ section.id }} .pg-grid[data-cols="1"]{ grid-template-columns: repeat(1, minmax(0,1fr)); }
-        #ProductGrid-{{ section.id }} .pg-grid[data-cols="2"]{ grid-template-columns: repeat(2, minmax(0,1fr)); }
-        #ProductGrid-{{ section.id }} .pg-grid[data-cols="3"]{ grid-template-columns: repeat(3, minmax(0,1fr)); }
-        #ProductGrid-{{ section.id }} .pg-grid[data-cols="4"]{ grid-template-columns: repeat(4, minmax(0,1fr)); }
-        #ProductGrid-{{ section.id }} .pg-grid[data-cols="6"]{ grid-template-columns: repeat(6, minmax(0,1fr)); }
+        .pg-grid{ display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: var(--gap); }
+        @media (max-width: 1100px){ .pg-grid{ grid-template-columns: repeat(3, minmax(0,1fr)); } }
+        @media (max-width: 750px){ .pg-grid{ grid-template-columns: repeat(2, minmax(0,1fr)); } }
 
         .pg-card{ display:block; }
         .pg-media{ position: relative; display:block; overflow:hidden; background:#f6f6f6; aspect-ratio: 4 / 5; border-radius: var(--image-radius); }
         .pg-media img{ width:100%; height:100%; object-fit:cover; display:block; transition: transform .25s ease; }
+        .pg-card[data-available="false"] .pg-media img{ filter:grayscale(0.3) brightness(0.97); }
         /* Only apply hover scale on desktop (not on touch devices) */
         @media (hover: hover) and (pointer: fine) {
             .pg-media:hover img{ transform: scale(1.02); }
@@ -825,19 +828,6 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
           letter-spacing: {{ settings.image_preloader_spacing | default: 2 }}px;
           animation: cs-preloader-pulse 1.5s ease-in-out infinite;
           text-decoration: none;
-        }
-        
-        /* Hide product meta (title, subtitle, price) until image loads */
-        #ProductGrid-{{ section.id }} .pg-card.pg-preloader-pending .pg-meta {
-          opacity: 0;
-          visibility: hidden;
-        }
-        
-        /* Show product meta once image is loaded */
-        #ProductGrid-{{ section.id }} .pg-card.pg-preloader-loaded .pg-meta {
-          opacity: 1;
-          visibility: visible;
-          transition: opacity 0.3s ease, visibility 0.3s ease;
         }
         
         @keyframes cs-preloader-pulse {
@@ -978,7 +968,6 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
         {% endif %}
 
         /* ===== Hover size bar (scoped to this section) ===== */
-        /* ===== Hover size bar (scoped to this section) ===== */
 #ProductGrid-{{ section.id }} .pg-figure{ position:relative; }
 
 /* Overlay */
@@ -1088,7 +1077,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
 #ProductGrid-{{ section.id }} .pg-sizebar-track.fit-stretch{ justify-content:space-between; }
 #ProductGrid-{{ section.id }} .pg-sizebar-track.fit-stretch .pg-sizebtn{ 
   flex: 1 1 0; /* Fill space evenly by default */
-  min-width: max(var(--sz-btn-minw), fit-content); /* Respect user setting but never shrink smaller than content */
+  min-width: fit-content; /* But never shrink smaller than content + padding */
   text-align:center; 
 }
 
@@ -1142,17 +1131,19 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
   opacity: 0.7;
 }
 
-/* Tablet/Small Desktop: Scale down font for tighter spaces but keep user padding/min-width */
+/* Tablet/Small Desktop: Scale down font and padding for tighter spaces */
 @media (max-width: 1000px) and (min-width: 721px){
   #ProductGrid-{{ section.id }} .pg-sizebtn{
     font-size: max(10px, calc(var(--sz-btn-size) * 0.85));
+    padding: max(4px, calc(var(--sz-btn-py) * 0.8)) max(7px, calc(var(--sz-btn-px) * 0.8));
   }
 }
 
-/* Smaller Tablets: Scale down font more aggressively but keep user padding/min-width */
+/* Smaller Tablets: Scale down more aggressively */
 @media (max-width: 850px) and (min-width: 721px){
   #ProductGrid-{{ section.id }} .pg-sizebtn{
     font-size: max(9px, calc(var(--sz-btn-size) * 0.75));
+    padding: max(3px, calc(var(--sz-btn-py) * 0.7)) max(6px, calc(var(--sz-btn-px) * 0.7));
   }
 }
 
@@ -1216,9 +1207,9 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
   }
   
   #ProductGrid-{{ section.id }} .pg-sizebtn{
-    font-size: max(10px, var(--sz-btn-size-mobile)) !important;
-    padding: var(--sz-btn-py-mobile) var(--sz-btn-px-mobile) !important;
-    min-width: max(var(--sz-btn-minw-mobile), fit-content) !important;
+    font-size: 10px;
+    padding: 3px 6px;
+    min-width: max(30px, fit-content); /* Expand for long text like "One size" */
   }
   
   #ProductGrid-{{ section.id }} .pg-sz-arrow{ display:none !important; }
@@ -1227,9 +1218,9 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
 /* If user goes 4-up on phones, make chips extra compact */
 @media (max-width: 720px){
   #ProductGrid-{{ section.id }} .pg-grid[data-cols="4"] .pg-sizebtn{
-    font-size: max(10px, var(--sz-btn-size-mobile)) !important;
-    padding: var(--sz-btn-py-mobile) var(--sz-btn-px-mobile) !important;
-    min-width: max(var(--sz-btn-minw-mobile), fit-content) !important;
+    font-size: 10px;
+    padding: 3px 6px;
+    min-width: max(30px, fit-content); /* Expand for long text */
   }
 }
 
@@ -1600,24 +1591,29 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
           }
         }
 
+        .pg-grid[data-cols="2"]{ grid-template-columns: repeat(2, minmax(0,1fr)); }
+        .pg-grid[data-cols="3"]{ grid-template-columns: repeat(3, minmax(0,1fr)); }
+        .pg-grid[data-cols="4"]{ grid-template-columns: repeat(4, minmax(0,1fr)); }
+        .pg-grid[data-cols="6"]{ grid-template-columns: repeat(6, minmax(0,1fr)); }
+
         /* Hide everything except image when showing 4 columns on mobile */
         @media (max-width: 720px){
-            #ProductGrid-{{ section.id }} .pg-grid[data-cols="4"] .pg-meta,
-            #ProductGrid-{{ section.id }} .pg-grid[data-cols="4"] .pg-badge-new,
-            #ProductGrid-{{ section.id }} .pg-grid[data-cols="4"] .pg-badge-sold,
-            #ProductGrid-{{ section.id }} .pg-grid[data-cols="4"] .pg-badge-sale,
-            #ProductGrid-{{ section.id }} .pg-grid[data-cols="4"] .pg-sizebar {
+            .pg-grid[data-cols="4"] .pg-meta,
+            .pg-grid[data-cols="4"] .pg-badge-new,
+            .pg-grid[data-cols="4"] .pg-badge-sold,
+            .pg-grid[data-cols="4"] .pg-badge-sale,
+            .pg-grid[data-cols="4"] .pg-sizebar {
                 display: none !important;
             }
         }
 
         /* Hide everything except image when showing 6 columns on mobile only */
         @media (max-width: 720px){
-            #ProductGrid-{{ section.id }} .pg-grid[data-cols="6"] .pg-meta,
-            #ProductGrid-{{ section.id }} .pg-grid[data-cols="6"] .pg-badge-new,
-            #ProductGrid-{{ section.id }} .pg-grid[data-cols="6"] .pg-badge-sold,
-            #ProductGrid-{{ section.id }} .pg-grid[data-cols="6"] .pg-badge-sale,
-            #ProductGrid-{{ section.id }} .pg-grid[data-cols="6"] .pg-sizebar {
+            .pg-grid[data-cols="6"] .pg-meta,
+            .pg-grid[data-cols="6"] .pg-badge-new,
+            .pg-grid[data-cols="6"] .pg-badge-sold,
+            .pg-grid[data-cols="6"] .pg-badge-sale,
+            .pg-grid[data-cols="6"] .pg-sizebar {
                 display: none !important;
             }
         }
@@ -1649,7 +1645,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
         .pg-switch{ position:relative; display:inline-block; width:var(--toggle-w); height:var(--toggle-h); }
         .pg-switch input{ opacity:0; width:0; height:0; }
         .pg-slider{
-            position:absolute; inset:0; background:var(--drawer-ui-default); border-radius:999px; transition:.2s;
+            position:absolute; inset:0; background: var(--drawer-ui-default, #d1d1d1); border-radius:999px; transition:.2s;
         }
         .pg-slider:before{
             content:""; position:absolute;
@@ -1658,7 +1654,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
             height: calc(var(--toggle-h) - (var(--toggle-pad)*2));
             background:#fff; border-radius:50%; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,.25);
         }
-        .pg-switch input:checked + .pg-slider{ background:var(--drawer-ui-active); }
+        .pg-switch input:checked + .pg-slider{ background: var(--drawer-ui-active, #111); }
         .pg-switch input:checked + .pg-slider:before{ transform: translateX(calc(var(--toggle-w) - var(--toggle-h))); }
 
         .pg-soldout-label{
@@ -1678,8 +1674,8 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
             font-weight:600; font-size:14px; margin:0; padding:14px 18px;
         }
         .pg-acc-sum::-webkit-details-marker{ display:none; }
-        .pg-acc[open] .pg-acc-sum::after{ content:"−"; font-size:18px; font-weight:400; color:var(--drawer-ui-active); }
-        .pg-acc:not([open]) .pg-acc-sum::after{ content:"+"; font-size:18px; font-weight:400; color:var(--drawer-ui-default); }
+        .pg-acc[open] .pg-acc-sum::after{ content:"−"; font-size:18px; font-weight:400; }
+        .pg-acc:not([open]) .pg-acc-sum::after{ content:"+"; font-size:18px; font-weight:400; }
         .pg-acc-body{ padding:0 18px 18px; }
 
         .pg-colors{ display:grid; row-gap:14px; margin:0; }
@@ -1691,7 +1687,6 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
         .pg-color input{
             position:static; opacity:1; pointer-events:auto; appearance:auto;
             margin:0; width:18px; height:18px;
-            accent-color: var(--drawer-ui-active);
         }
         .pg-color span{
             font-size: var(--color_option_size);
@@ -1711,19 +1706,18 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
         .pg-view input{
             position:static; opacity:1; pointer-events:auto; appearance:auto;
             margin:0; width:18px; height:18px;
-            accent-color: var(--drawer-ui-active);
         }
 
         .pg-dots{ --dot: 10px; --gap: 4px; display:grid; gap:var(--gap); }
-        .pg-dots span{ width:var(--dot); height:var(--dot); background:var(--drawer-ui-default); border-radius:2px; }
+        .pg-dots span{ width:var(--dot); height:var(--dot); background: var(--drawer-ui-default, #d1d1d1); border-radius:2px; }
 
         .pg-dots-2{ grid-template-columns:repeat(2, var(--dot)); }
         .pg-dots-3{ grid-template-columns:repeat(3, var(--dot)); }
         .pg-dots-4{ grid-template-columns:repeat(4, var(--dot)); }
         .pg-dots-6{ grid-template-columns:repeat(6, var(--dot)); }
 
-        .pg-view input:checked + .pg-dots span{ background:var(--drawer-ui-active); }
-        .pg-view input:not(:checked):hover + .pg-dots span{ background:var(--drawer-ui-active); opacity:0.6; }
+        .pg-view input:checked + .pg-dots span{ background: var(--drawer-ui-active, #111); }
+        .pg-view input:not(:checked):hover + .pg-dots span{ background:#9a9a9a; }
 
         .pg-acc-title{ margin:0; line-height:1.2; }
         .pg-acc[data-acc="color"] .pg-acc-title{
@@ -1802,7 +1796,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
   %}
 
   {%- if show_topbar -%}
-    <div class="pg-topbar" data-title-align="{{ section.settings.title_align }}">
+    <div class="pg-topbar" data-title-align="{{ section.settings.title_align | default: 'left' }}">
       <div class="pg-left">
         {% if show_title %}
           <{{ section.settings.title_tag }} class="pg-title">{{ title_text }}</{{ section.settings.title_tag }}>
@@ -1944,7 +1938,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
     <div class="pg-views pg-views--desktop">
       <!-- 2 columns -->
       <label class="pg-view">
-        <input type="radio" name="pg-view-desktop" value="2" data-pg-view{% if section.settings.default_view_desktop == '2' %} checked{% endif %}>
+        <input type="radio" name="pg-view" value="2" data-pg-view{% if section.settings.default_view_desktop == '2' %} checked{% endif %}>
         <span class="pg-dots pg-dots-2" aria-hidden="true">
           {% for i in (1..4) %}<span></span>{% endfor %}
         </span>
@@ -1952,7 +1946,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
 
       <!-- 3 columns -->
       <label class="pg-view">
-        <input type="radio" name="pg-view-desktop" value="3" data-pg-view{% if section.settings.default_view_desktop == '3' %} checked{% endif %}>
+        <input type="radio" name="pg-view" value="3" data-pg-view{% if section.settings.default_view_desktop == '3' %} checked{% endif %}>
         <span class="pg-dots pg-dots-3" aria-hidden="true">
           {% for i in (1..6) %}<span></span>{% endfor %}
         </span>
@@ -1960,7 +1954,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
 
       <!-- 4 columns -->
       <label class="pg-view">
-        <input type="radio" name="pg-view-desktop" value="4" data-pg-view{% if section.settings.default_view_desktop == '4' %} checked{% endif %}>
+        <input type="radio" name="pg-view" value="4" data-pg-view{% if section.settings.default_view_desktop == '4' %} checked{% endif %}>
         <span class="pg-dots pg-dots-4" aria-hidden="true">
           {% for i in (1..8) %}<span></span>{% endfor %}
         </span>
@@ -1968,7 +1962,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
 
       <!-- 6 columns -->
       <label class="pg-view">
-        <input type="radio" name="pg-view-desktop" value="6" data-pg-view{% if section.settings.default_view_desktop == '6' %} checked{% endif %}>
+        <input type="radio" name="pg-view" value="6" data-pg-view{% if section.settings.default_view_desktop == '6' %} checked{% endif %}>
         <span class="pg-dots pg-dots-6" aria-hidden="true">
           {% for i in (1..12) %}<span></span>{% endfor %}
         </span>
@@ -1982,7 +1976,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
     <div class="pg-views pg-views--mobile">
       <!-- 1 column -->
       <label class="pg-view">
-        <input type="radio" name="pg-view-mobile" value="1" data-pg-view{% if section.settings.default_view_mobile == '1' %} checked{% endif %}>
+        <input type="radio" name="pg-view" value="1" data-pg-view{% if section.settings.default_view_mobile == '1' %} checked{% endif %}>
         <span class="pg-dots pg-dots-1" aria-hidden="true">
           {% for i in (1..2) %}<span></span>{% endfor %}
         </span>
@@ -1990,7 +1984,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
 
       <!-- 2 columns -->
       <label class="pg-view">
-        <input type="radio" name="pg-view-mobile" value="2" data-pg-view{% if section.settings.default_view_mobile == '2' %} checked{% endif %}>
+        <input type="radio" name="pg-view" value="2" data-pg-view{% if section.settings.default_view_mobile == '2' %} checked{% endif %}>
         <span class="pg-dots pg-dots-2" aria-hidden="true">
           {% for i in (1..4) %}<span></span>{% endfor %}
         </span>
@@ -1998,7 +1992,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
 
       <!-- 4 columns -->
       <label class="pg-view">
-        <input type="radio" name="pg-view-mobile" value="4" data-pg-view{% if section.settings.default_view_mobile == '4' %} checked{% endif %}>
+        <input type="radio" name="pg-view" value="4" data-pg-view{% if section.settings.default_view_mobile == '4' %} checked{% endif %}>
         <span class="pg-dots pg-dots-4" aria-hidden="true">
           {% for i in (1..8) %}<span></span>{% endfor %}
         </span>
@@ -2006,7 +2000,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
 
       <!-- 6 columns (image only) -->
       <label class="pg-view">
-        <input type="radio" name="pg-view-mobile" value="6" data-pg-view{% if section.settings.default_view_mobile == '6' %} checked{% endif %}>
+        <input type="radio" name="pg-view" value="6" data-pg-view{% if section.settings.default_view_mobile == '6' %} checked{% endif %}>
         <span class="pg-dots pg-dots-6" aria-hidden="true">
           {% for i in (1..12) %}<span></span>{% endfor %}
         </span>
@@ -2098,7 +2092,7 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
 
         {% else %}
           {%- comment -%} Fallback: no Color option → single card {%- endcomment -%}
-            <article class="pg-card{% if settings.enable_image_preloader and settings.preloader_product_grid %} pg-preloader-pending{% endif %}"
+            <article class="pg-card"
                 data-index="{{ card_index }}"
                 data-new="{{ is_new }}"
                 data-price="{{ product.price_min | plus: 0 }}"
@@ -2112,9 +2106,9 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
                         {%- assign has_auto_cycle = true -%}
                       {%- endif -%}
                     {%- endif -%}
-                    <a class="pg-media" href="{{ product.url }}"{% if settings.enable_image_preloader and settings.preloader_product_grid %} data-has-preloader{% endif %}{% if has_auto_cycle %} data-auto-cycle data-cycle-speed="{{ section.settings.auto_cycle_speed | default: 2 }}" data-cycle-desktop="{{ section.settings.enable_auto_cycle_desktop }}" data-cycle-mobile="{{ section.settings.enable_auto_cycle_mobile }}" data-cycle-trigger-desktop="{{ section.settings.auto_cycle_trigger_desktop | default: 'hover' }}" data-cycle-trigger-mobile="{{ section.settings.auto_cycle_trigger_mobile | default: 'always' }}"{% endif %}>
+                    <a class="pg-media" href="{{ product.url }}"{% if settings.enable_image_preloader and settings.preloader_collection %} data-has-preloader{% endif %}{% if has_auto_cycle %} data-auto-cycle data-cycle-speed="{{ section.settings.auto_cycle_speed | default: 2 }}" data-cycle-desktop="{{ section.settings.enable_auto_cycle_desktop }}" data-cycle-mobile="{{ section.settings.enable_auto_cycle_mobile }}" data-cycle-trigger-desktop="{{ section.settings.auto_cycle_trigger_desktop | default: 'hover' }}" data-cycle-trigger-mobile="{{ section.settings.auto_cycle_trigger_mobile | default: 'always' }}"{% endif %}>
                         {%- comment -%} Image Preloader {%- endcomment -%}
-                        {% if settings.enable_image_preloader and settings.preloader_product_grid %}
+                        {% if settings.enable_image_preloader and settings.preloader_collection %}
                         <div class="cs-image-preloader" data-image-preloader>
                           <span class="cs-image-preloader-text">{{ settings.image_preloader_text | default: shop.name }}</span>
                         </div>
@@ -2407,30 +2401,17 @@ Custom Product Grid — Step 2 (Client-side Sort Drawer)
       if(!root) return;
 
       // ===== IMAGE PRELOADER =====
-      {% if settings.enable_image_preloader and settings.preloader_product_grid %}
-      // Handle image load events to reveal cards
+      {% if settings.enable_image_preloader and settings.preloader_collection %}
       const pgImages = root.querySelectorAll('.pg-media img');
       pgImages.forEach((img) => {
         const preloader = img.closest('[data-has-preloader]')?.querySelector('[data-image-preloader]');
         if (!preloader) return;
         
-        // Get the parent card element
-        const card = img.closest('.pg-card');
-        
-        function markAsLoaded() {
-          preloader.classList.add('loaded');
-          // Swap pending for loaded class on the card to reveal meta
-          if (card) {
-            card.classList.remove('pg-preloader-pending');
-            card.classList.add('pg-preloader-loaded');
-          }
-        }
-        
         if (img.complete && img.naturalHeight !== 0) {
-          markAsLoaded();
+          preloader.classList.add('loaded');
         } else {
-          img.addEventListener('load', markAsLoaded);
-          img.addEventListener('error', markAsLoaded);
+          img.addEventListener('load', () => preloader.classList.add('loaded'));
+          img.addEventListener('error', () => preloader.classList.add('loaded'));
         }
       });
       {% endif %}
@@ -3015,7 +2996,18 @@ mm.addEventListener?.('change', () => {
         headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
         body: JSON.stringify({ id, quantity: 1 })
       });
-      await res.json(); // throws on non-2xx
+      
+      const data = await res.json();
+      
+      // Check if Shopify returned an error (inventory exceeded, etc.)
+      if (!res.ok) {
+        btn.classList.remove('is-loading');
+        const errorMsg = data.description || data.message || 'Could not add to cart';
+        showButtonError(btn, errorMsg.toUpperCase().slice(0, 20), originalText);
+        btn.disabled = false;
+        if (label) label.textContent = originalText;
+        return;
+      }
 
       // Show cart notification on all devices
       const notification = root.querySelector('[data-cart-notification]');
@@ -3646,7 +3638,7 @@ const update = ()=>{
 
 {% schema %}
 {
-  "name": "Product Grid",
+  "name": "Collection Grid",
   "tag": "section",
   "class": "product-grid-section",
   "settings": [
@@ -3791,14 +3783,14 @@ const update = ()=>{
       "type": "text",
       "id": "override_title",
       "label": "Custom title",
-      "default": "Featured Products",
+      "default": "Products",
       "info": "Used when 'Use collection title' is off"
     },
     {
       "type": "select",
       "id": "title_tag",
       "label": "Title tag",
-      "default": "h5",
+      "default": "h3",
       "options": [
         { "value": "h1", "label": "H1" },
         { "value": "h2", "label": "H2" },
@@ -3817,7 +3809,7 @@ const update = ()=>{
       "min": 5,
       "max": 60,
       "step": 1,
-      "default": 16
+      "default": 18
     },
     {
       "type": "color",
@@ -3939,7 +3931,7 @@ const update = ()=>{
       "type": "select",
       "id": "drawer_labels_tag",
       "label": "Tag",
-      "default": "h5",
+      "default": "h3",
       "options": [
         { "value": "h1", "label": "H1" },
         { "value": "h2", "label": "H2" },
@@ -3958,7 +3950,7 @@ const update = ()=>{
       "min": 8,
       "max": 28,
       "step": 1,
-      "default": 10
+      "default": 12
     },
     {
       "type": "color",
@@ -3998,7 +3990,7 @@ const update = ()=>{
       "min": 8,
       "max": 20,
       "step": 1,
-      "default": 10
+      "default": 12
     },
     {
       "type": "color",
@@ -4097,7 +4089,7 @@ const update = ()=>{
       "type": "select",
       "id": "card_title_tag",
       "label": "Tag",
-      "default": "h5",
+      "default": "h6",
       "options": [
         { "value": "h1", "label": "H1" },
         { "value": "h2", "label": "H2" },
@@ -4116,7 +4108,7 @@ const update = ()=>{
       "min": 8,
       "max": 24,
       "step": 1,
-      "default": 12
+      "default": 10
     },
     {
       "type": "color",
@@ -4164,7 +4156,7 @@ const update = ()=>{
       "min": 8,
       "max": 24,
       "step": 1,
-      "default": 12
+      "default": 10
     },
     {
       "type": "color",
@@ -4205,7 +4197,7 @@ const update = ()=>{
       "type": "select",
       "id": "card_subtitle_tag",
       "label": "Tag",
-      "default": "h5",
+      "default": "h6",
       "options": [
         { "value": "h1", "label": "H1" },
         { "value": "h2", "label": "H2" },
@@ -4446,7 +4438,7 @@ const update = ()=>{
       "type": "select",
       "id": "default_view_desktop",
       "label": "Default columns (desktop)",
-      "default": "4",
+      "default": "2",
       "options": [
         { "value": "2", "label": "2 columns" },
         { "value": "3", "label": "3 columns" },
@@ -5279,7 +5271,7 @@ const update = ()=>{
           "type": "select",
           "id": "btn_tag",
           "label": "Button tag",
-          "default": "h5",
+          "default": "span",
           "options": [
             { "value": "h1", "label": "H1" },
             { "value": "h2", "label": "H2" },
@@ -5442,25 +5434,8 @@ const update = ()=>{
   ],
   "presets": [
     {
-      "name": "Product Grid",
-      "category": "Collections",
-      "blocks": [
-        {
-          "type": "cart_notification"
-        },
-        {
-          "type": "new_badge"
-        },
-        {
-          "type": "sold_badge"
-        },
-        {
-          "type": "sale_badge"
-        },
-        {
-          "type": "size_bar"
-        }
-      ]
+      "name": "Collection Grid",
+      "category": "Collections"
     }
   ]
 }

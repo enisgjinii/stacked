@@ -560,7 +560,7 @@
         "drawer_bg_color": "#f8f6f2",
         "drawer_text_color": "#000000",
         "drawer_border_color": "rgba(0,0,0,0)",
-        "overlay_color": "#000000",
+        "overlay_color": "#1a73e8",
         "input_bg_color": "#ffffff",
         "input_border_color": "#dddddd",
         "input_focus_border_color": "#000000",

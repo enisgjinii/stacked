@@ -53,6 +53,7 @@
     "social_tiktok_link": "https://www.tiktok.com/@sstackd?is_from_webapp=1&sender_device=pc",
     "enable_currency_selector": true,
     "stackd_card_bg_color": "#ffffff",
+    "stackd_card_shadow_y": 4,
     "stackd_card_shadow_blur": 15,
     "stackd_card_shadow_opacity": 10,
     "stackd_card_padding_bottom": 0,

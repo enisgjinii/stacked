@@ -269,47 +269,48 @@
     color: {{ section.settings.heading_color }};
     margin: 0 0 {{ section.settings.heading_margin_bottom }}px 0;
     line-height: 1.2;
+    font-weight: {{ section.settings.heading_weight }};
   }
 
   /* Font inheritance for heading */
   #hero-section-{{ section.id }} .hero-heading.h1 {
     font-family: var(--font-h1--family);
-    font-weight: var(--font-h1--weight);
+    font-weight: {{ section.settings.heading_weight }};
     font-style: var(--font-h1--style);
   }
   #hero-section-{{ section.id }} .hero-heading.h2 {
     font-family: var(--font-h2--family);
-    font-weight: var(--font-h2--weight);
+    font-weight: {{ section.settings.heading_weight }};
     font-style: var(--font-h2--style);
   }
   #hero-section-{{ section.id }} .hero-heading.h3 {
     font-family: var(--font-h3--family);
-    font-weight: var(--font-h3--weight);
+    font-weight: {{ section.settings.heading_weight }};
     font-style: var(--font-h3--style);
   }
   #hero-section-{{ section.id }} .hero-heading.h4 {
     font-family: var(--font-h4--family);
-    font-weight: var(--font-h4--weight);
+    font-weight: {{ section.settings.heading_weight }};
     font-style: var(--font-h4--style);
   }
   #hero-section-{{ section.id }} .hero-heading.h5 {
     font-family: var(--font-h5--family);
-    font-weight: var(--font-h5--weight);
+    font-weight: {{ section.settings.heading_weight }};
     font-style: var(--font-h5--style);
   }
   #hero-section-{{ section.id }} .hero-heading.h6 {
     font-family: var(--font-h6--family);
-    font-weight: var(--font-h6--weight);
+    font-weight: {{ section.settings.heading_weight }};
     font-style: var(--font-h6--style);
   }
   #hero-section-{{ section.id }} .hero-heading.p {
     font-family: var(--font-paragraph--family);
-    font-weight: var(--font-paragraph--weight);
+    font-weight: {{ section.settings.heading_weight }};
     font-style: var(--font-paragraph--style);
   }
   #hero-section-{{ section.id }} .hero-heading.span {
     font-family: var(--font-span--family);
-    font-weight: var(--font-span--weight);
+    font-weight: {{ section.settings.heading_weight }};
     font-style: var(--font-span--style);
   }
 
@@ -372,6 +373,19 @@
     {% elsif section.settings.button_layout == 'full_width' %}
       justify-content: center;
       width: 100%;
+    {% elsif section.settings.button_layout == 'stacked' %}
+      flex-direction: column;
+      {% if section.settings.text_alignment == 'center' %}
+        align-items: center;
+      {% elsif section.settings.text_alignment == 'right' %}
+        align-items: flex-end;
+      {% else %}
+        align-items: flex-start;
+      {% endif %}
+    {% elsif section.settings.button_layout == 'stacked_full_width' %}
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
     {% elsif section.settings.text_alignment == 'center' %}
       justify-content: center;
     {% elsif section.settings.text_alignment == 'right' %}
@@ -388,6 +402,17 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+  {% endif %}
+
+  {% if section.settings.button_layout == 'stacked_full_width' %}
+  #hero-section-{{ section.id }} .hero-buttons .hero-button {
+    width: 100%;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
   }
   {% endif %}
 
@@ -426,6 +451,14 @@
     border-color: {{ section.settings.button_secondary_border_hover }};
     transform: translateY(-2px);
   }
+
+  /* Secondary Button Scale */
+  {% if section.settings.secondary_button_scale != 100 %}
+  #hero-section-{{ section.id }} .hero-button--secondary {
+    font-size: calc({{ section.settings.button_text_size }}px * {{ section.settings.secondary_button_scale }} / 100);
+    padding: calc({{ section.settings.button_padding_vertical }}px * {{ section.settings.secondary_button_scale }} / 100) calc({{ section.settings.button_padding_horizontal }}px * {{ section.settings.secondary_button_scale }} / 100);
+  }
+  {% endif %}
 
   /* Button Text Typography */
   #hero-section-{{ section.id }} .button-text {
@@ -586,10 +619,17 @@
 
     #hero-section-{{ section.id }} .hero-buttons {
       gap: calc({{ section.settings.button_gap }}px * 0.8);
-      {% if section.settings.button_layout == 'spread' or section.settings.button_layout == 'full_width' %}
+      {% if section.settings.button_layout == 'spread' or section.settings.button_layout == 'full_width' or section.settings.button_layout == 'stacked_full_width' %}
       width: 100%;
       {% endif %}
     }
+
+    {% if section.settings.secondary_button_scale != 100 %}
+    #hero-section-{{ section.id }} .hero-button--secondary {
+      font-size: calc({{ section.settings.button_text_size }}px * 0.9 * {{ section.settings.secondary_button_scale }} / 100);
+      padding: calc({{ section.settings.button_padding_vertical }}px * 0.85 * {{ section.settings.secondary_button_scale }} / 100) calc({{ section.settings.button_padding_horizontal }}px * 0.85 * {{ section.settings.secondary_button_scale }} / 100);
+    }
+    {% endif %}
 
     #hero-section-{{ section.id }} .hero-media-desktop {
       display: {% if section.settings.mobile_image != blank or section.settings.mobile_video != blank %}none{% else %}block{% endif %};
@@ -2188,6 +2228,15 @@
       "default": 56
     },
     {
+      "type": "range",
+      "id": "heading_weight",
+      "label": "Heading Font Weight",
+      "min": 100,
+      "max": 1200,
+      "step": 100,
+      "default": 700
+    },
+    {
       "type": "color",
       "id": "heading_color",
       "label": "Heading Color",
@@ -2291,9 +2340,28 @@
         {
           "value": "full_width",
           "label": "Full Width (Equal Size)"
+        },
+        {
+          "value": "stacked",
+          "label": "Stacked (Primary on Top)"
+        },
+        {
+          "value": "stacked_full_width",
+          "label": "Stacked Full Width"
         }
       ],
       "default": "default"
+    },
+    {
+      "type": "range",
+      "id": "secondary_button_scale",
+      "min": 50,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "label": "Secondary Button Size",
+      "default": 100,
+      "info": "Scale the secondary button relative to the primary (100% = same size, 50% = half size)"
     },
     {
       "type": "range",
