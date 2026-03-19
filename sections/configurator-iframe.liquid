@@ -310,6 +310,9 @@
 
           let expectedOrigin = '';
           const fallbackCurrencyCode = '{{ cart.currency.iso_code | default: localization.country.currency.iso_code | default: shop.currency }}';
+          const configuredCardImageZoom = Number('{{ settings.stackd_card_image_zoom | default: 10 }}');
+          const configuredBandModelUrl = `{{ section.settings.band_model_url | strip | escape }}`;
+          const configuredBandUploadEnabled = {{ section.settings.enable_band_upload | json }};
           const pricingPreviewProxyUrl = '/apps/stackd-preview/pricing';
           const storefrontCountryCode = '{{ localization.country.iso_code }}';
           const marketPriceCache = {};
@@ -453,6 +456,18 @@
             if (initialCurrencyCode) {
               iframeUrl.searchParams.set('market_currency', initialCurrencyCode);
             }
+
+            if (Number.isFinite(configuredCardImageZoom)) {
+              iframeUrl.searchParams.set('card_image_zoom', String(configuredCardImageZoom));
+            }
+
+            if (configuredBandModelUrl && configuredBandModelUrl.length > 0) {
+              iframeUrl.searchParams.set('band_model_url', configuredBandModelUrl);
+            } else {
+              iframeUrl.searchParams.delete('band_model_url');
+            }
+
+            iframeUrl.searchParams.set('band_upload_enabled', configuredBandUploadEnabled ? '1' : '0');
 
             const nextSrc = iframeUrl.toString();
             if (iframe.getAttribute('src') !== nextSrc) {
@@ -797,6 +812,20 @@
       "id": "iframe_title",
       "label": "Iframe title",
       "default": "STACKED configurator"
+    },
+    {
+      "type": "text",
+      "id": "band_model_url",
+      "label": "Band model URL (optional)",
+      "info": "Absolute URL or /models/... path for a replacement Whoop band .glb. Leave blank to use the app default.",
+      "default": ""
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_band_upload",
+      "label": "Allow storefront band upload (advanced)",
+      "info": "Off by default so customers cannot change the band file from the configurator UI.",
+      "default": false
     },
     {
       "type": "range",
